@@ -22,6 +22,21 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 See Arquitetura.md (architecture, in pt-BR). Summary: Tauri 2 desktop shell, React + TypeScript UI, Rust core split into crates, PDFium (via pdfium-render) as the PDF engine in isolated worker processes, lopdf + qpdf for low-level manipulation, Tesseract + OpenCV for OCR, LibreOffice headless for Office → PDF. The project is open source under GPL-3.0-or-later (decided 2026-12-07): any GPL-3.0-compatible library is allowed, proprietary SDKs are not; Ghostscript (AGPL) is used only as a separate command-line program. Every source file gets an SPDX header `GPL-3.0-or-later`. The app has no backend server: generative AI calls the Claude API directly with the user's own API key, stored in the OS credential vault (decided 2026-12-07). Open decisions are listed in Arquitetura.md section 11.
 
+## Layout
+
+- `crates/pdf-core/` — Rust PDF core (PDFium via pdfium-render). All PDFium calls run on one dedicated thread (`PdfEngine`); documents never leave it.
+- `apps/desktop/` — Tauri 2 app. `src/` is the React/TS UI (all user-facing strings in `src/i18n/pt-BR.json`), `src-tauri/` is the main process (commands, `pdfpage://` page-image protocol, recent files in SQLite).
+- `scripts/obter-pdfium.{ps1,sh}` — downloads the PDFium binary (chromium/8179, must match pdfium-render's `pdfium_latest`) into `apps/desktop/src-tauri/pdfium/` (git-ignored).
+
 ## Development commands
 
-No source code exists yet, so there are no build, test, or lint commands. Once the project is scaffolded, add the corresponding commands here.
+Run from the repo root unless noted. Requires Rust (stable, MSVC on Windows), Node 24 and pnpm.
+
+- Download PDFium (once): `scripts/obter-pdfium.ps1` (Windows) or `scripts/obter-pdfium.sh` (Linux)
+- Install UI deps: `pnpm install` in `apps/desktop`
+- Run the app in dev mode: `pnpm tauri dev` in `apps/desktop`
+- Rust tests: `cargo test --workspace`
+- UI type check: `pnpm typecheck` in `apps/desktop`
+- Installers: `pnpm tauri build` in `apps/desktop`
+
+On this Windows machine, Kaspersky blocks executables produced by cargo unless the `target` folder is excluded.

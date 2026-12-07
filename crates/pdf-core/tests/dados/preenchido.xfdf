@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xfdf xmlns="http://ns.adobe.com/xfdf/">
+  <f href="formulario.pdf"/>
+  <fields>
+    <field name="nome"><value>MARIA DA SILVA</value></field>
+    <field name="aceito"><value>Sim</value></field>
+    <field name="inexistente"><value>x</value></field>
+  </fields>
+  <annots>
+    <square page="0" rect="200,20,280,80" color="#000000" interior-color="#000000"/>
+    <text page="0" rect="100,20,120,40" title="Ana"><contents>Revisar</contents></text>
+  </annots>
+</xfdf>

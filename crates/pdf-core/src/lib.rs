@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Núcleo de leitura de PDF.
+//!
+//! Todo acesso ao PDFium acontece numa única thread dedicada ([`PdfEngine`]):
+//! o PDFium não é seguro para uso concorrente e os documentos abertos nunca
+//! saem dessa thread. A arquitetura prevê mover essa thread para um processo
+//! isolado por documento; a interface pública já foi pensada para isso
+//! (somente dados serializáveis entram e saem).
+
+mod engine;
+mod error;
+mod fdf;
+mod pdfa;
+pub mod print;
+pub mod search;
+mod types;
+
+pub use engine::{DocId, PdfEngine};
+pub use error::PdfError;
+pub use types::*;
