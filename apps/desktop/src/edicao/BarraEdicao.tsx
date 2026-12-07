@@ -2,7 +2,17 @@
 import {
   Circle,
   Crop,
+  Download,
   FileArchive,
+  FormInput,
+  Image,
+  Link,
+  MousePointerClick,
+  PanelTop,
+  Signature,
+  SquarePlus,
+  Stamp,
+  Type,
   Highlighter,
   LayoutGrid,
   Lock,
@@ -21,7 +31,7 @@ import type { DocumentInfo, TipoAnotacao } from "../api";
 import { t, type Chave } from "../i18n";
 import type { Ferramenta } from "./CamadaDesenho";
 
-export type Dialogo = "organizar" | "corte" | "compactar" | "proteger";
+export type Dialogo = "organizar" | "corte" | "compactar" | "proteger" | "cabecalho" | "marca" | "assinatura";
 
 interface Props {
   doc: DocumentInfo;
@@ -34,6 +44,7 @@ interface Props {
   aoHistorico: (refazer: boolean) => void;
   aoGirar: () => void;
   aoDialogo: (d: Dialogo) => void;
+  aoExportarDados: () => void;
 }
 
 export default function BarraEdicao(p: Props) {
@@ -71,6 +82,18 @@ export default function BarraEdicao(p: Props) {
       {ferramenta("retangulo", "anot.Square", Square)}
       {ferramenta("elipse", "anot.Circle", Circle)}
       <input type="color" value={p.cor} onChange={(e) => p.aoCor(e.target.value)} aria-label={t("barra.cor")} title={t("barra.cor")} />
+      <span className="separador" />
+      {ferramenta("objetos", "barra.editarObjetos", MousePointerClick)}
+      {ferramenta("texto", "texto.novo", Type)}
+      {ferramenta("imagem", "barra.imagem", Image)}
+      {ferramenta("link", "link.titulo", Link)}
+      {botao("assinatura.titulo", Signature, () => p.aoDialogo("assinatura"), bloqueado, p.ferramenta === "assinar")}
+      {botao("cabecalho.titulo", PanelTop, () => p.aoDialogo("cabecalho"), bloqueado)}
+      {botao("marca.titulo", Stamp, () => p.aoDialogo("marca"), bloqueado)}
+      <span className="separador" />
+      {ferramenta("formulario", "barra.preencher", FormInput)}
+      {ferramenta("campo", "campo.titulo", SquarePlus)}
+      {botao("barra.exportarDados", Download, p.aoExportarDados, bloqueado)}
       <span className="separador" />
       {botao("barra.organizar", LayoutGrid, () => p.aoDialogo("organizar"), bloqueado)}
       {botao("barra.girar", RotateCw, p.aoGirar, bloqueado)}

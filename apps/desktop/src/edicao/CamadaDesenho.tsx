@@ -3,10 +3,21 @@ import { useRef, useState } from "react";
 import type { PageSize, Rect } from "../api";
 import { paraPagina, retangulo } from "./acoes";
 
-export type Ferramenta = "nota" | "desenho" | "retangulo" | "elipse";
+/** Ferramentas que pedem um ponto ou uma área na página. */
+export type FerramentaArea = "nota" | "desenho" | "retangulo" | "elipse" | "texto" | "imagem" | "link" | "assinar" | "campo";
+/** Inclui os modos de edição de objetos e de preenchimento. */
+export type Ferramenta = FerramentaArea | "objetos" | "formulario";
+
+/** Tamanho usado quando o usuário só clica, sem arrastar (pontos, na tela). */
+const PADRAO: Partial<Record<FerramentaArea, [number, number]>> = {
+  texto: [220, 20],
+  imagem: [200, 200],
+  assinar: [170, 55],
+  campo: [130, 20],
+};
 
 interface Props {
-  ferramenta: Ferramenta;
+  ferramenta: FerramentaArea;
   tamanho: PageSize;
   escala: number;
   cor: string;
@@ -48,24 +59,32 @@ export default function CamadaDesenho({ ferramenta, tamanho, escala, cor, aoConc
       if (feitos.length > 1) aoConcluir([], [feitos.flatMap(converter)]);
     } else {
       const area = retangulo(inicio, converter(feitos[feitos.length - 1]));
+      const padrao = PADRAO[ferramenta];
       if (area[2] > 4 && area[3] > 4) aoConcluir([area], []);
+      else if (padrao) {
+        const [x, y] = feitos[0];
+        const fim: [number, number] = [x + padrao[0] * escala, y + padrao[1] * escala];
+        aoConcluir([retangulo(inicio, converter(fim))], []);
+      }
     }
   };
 
   const [a, b] = [pontos[0], pontos[pontos.length - 1]];
   const traco = { fill: "none", stroke: cor, strokeWidth: 2 * escala };
+  const area = ferramenta !== "desenho" && ferramenta !== "elipse" && ferramenta !== "nota";
   return (
     <svg className="camada-desenho" onPointerDown={iniciar} onPointerMove={mover} onPointerUp={terminar}>
       {ferramenta === "desenho" && pontos.length > 1 && (
         <polyline points={pontos.map((p) => p.join(",")).join(" ")} {...traco} />
       )}
-      {ferramenta === "retangulo" && a && (
+      {area && a && (
         <rect
           x={Math.min(a[0], b[0])}
           y={Math.min(a[1], b[1])}
           width={Math.abs(a[0] - b[0])}
           height={Math.abs(a[1] - b[1])}
           {...traco}
+          {...(ferramenta === "retangulo" ? {} : { strokeWidth: 1, strokeDasharray: "4 3", stroke: "#2563eb" })}
         />
       )}
       {ferramenta === "elipse" && a && (

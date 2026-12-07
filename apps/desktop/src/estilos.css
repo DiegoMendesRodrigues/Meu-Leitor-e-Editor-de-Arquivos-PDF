@@ -1121,3 +1121,167 @@ a:hover {
 .comentario-linha .comentario {
   flex: 1;
 }
+
+.camada-itens {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.camada-itens > * {
+  position: absolute;
+  pointer-events: auto;
+}
+
+.camada-itens button.objeto,
+.camada-itens .objeto {
+  padding: 0;
+  background: transparent;
+  border: 1px dashed #2563eb;
+  border-radius: 0;
+  cursor: text;
+}
+
+.camada-itens .objeto.imagem {
+  cursor: move;
+  touch-action: none;
+}
+
+.camada-itens .objeto:hover,
+.camada-itens .objeto.escolhido {
+  background: rgb(37 99 235 / 12%);
+}
+
+.camada-itens .objeto.texto {
+  cursor: move;
+  touch-action: none;
+}
+
+.editor-texto {
+  display: grid;
+  gap: 6px;
+}
+
+.editor-previa {
+  white-space: pre-wrap;
+  background: #fff;
+  color: #000;
+  padding: 6px;
+  min-height: 1.4em;
+  border-radius: 6px;
+}
+
+.objeto-acoes {
+  position: absolute;
+  bottom: 100%;
+  right: 0;
+  display: flex;
+  background: var(--superficie);
+}
+
+.objeto-giro {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+  border-radius: 50%;
+  background: #2563eb;
+  color: #fff;
+  cursor: grab;
+  touch-action: none;
+}
+
+.objeto-giro:active {
+  cursor: grabbing;
+}
+
+.objeto-angulo {
+  position: absolute;
+  top: calc(100% + 36px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 6px;
+  border-radius: 4px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 12px;
+}
+
+.objeto-alca {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 12px;
+  height: 12px;
+  background: #2563eb;
+  cursor: nwse-resize;
+}
+
+.campo {
+  background: rgb(37 99 235 / 10%);
+}
+
+.campo.pendente {
+  outline: 2px solid var(--perigo);
+}
+
+.campo input[type="text"],
+.campo select,
+.campo textarea {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 0 2px;
+  border: 1px solid #2563eb;
+  border-radius: 0;
+  background: #fff;
+  color: #000;
+  resize: none;
+}
+
+.campo input[type="checkbox"],
+.campo input[type="radio"] {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+.campo-assinatura {
+  font-size: 11px;
+  color: #2563eb;
+}
+
+.campo .campo-excluir {
+  position: absolute;
+  top: -2px;
+  left: 100%;
+  visibility: hidden;
+}
+
+.campo:hover .campo-excluir,
+.campo:focus-within .campo-excluir {
+  visibility: visible;
+}
+
+.quadro-assinatura {
+  width: 100%;
+  height: 150px;
+  background: #fff;
+  color: #10206b;
+  border: 1px solid var(--texto-3);
+  border-radius: 6px;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.assinatura-digitada {
+  font-family: "Dancing Script", cursive;
+  font-size: 28px;
+}

@@ -111,6 +111,13 @@ impl Fonts {
         })
     }
 
+    /// Dados de uma fonte para escrever texto novo, com as mesmas regras de
+    /// substituição usadas na leitura.
+    pub fn find(&mut self, family: &str, bold: bool, italic: bool) -> Option<Vec<u8>> {
+        let style = Wanted { weight: if bold { 700 } else { 400 }, italic, serif: false, mono: false };
+        self.resolve(family, &style).map(|(_, data)| data)
+    }
+
     fn resolve(&mut self, face: &str, style: &Wanted) -> Option<(String, Vec<u8>)> {
         let wanted = family_key(face);
         let lower = wanted.as_str();

@@ -20,3 +20,4 @@ getrandom = "0.4.4"
 
 [dev-dependencies]
 image.workspace = true
+serde_json.workspace = true

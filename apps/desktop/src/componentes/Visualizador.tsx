@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { ask, message } from "@tauri-apps/plugin-dialog";
+import { ask, message, open, save } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import {
   BookOpen,
@@ -43,7 +43,18 @@ import BarraEdicao, { type Dialogo } from "../edicao/BarraEdicao";
 import CamadaDesenho, { type Ferramenta } from "../edicao/CamadaDesenho";
 import { DialogoCompactar, DialogoCorte, DialogoNota, DialogoProteger } from "../edicao/Dialogos";
 import Organizar from "../edicao/Organizar";
-import { dataAtualPdf, mostrarErro, salvarDocumento, selecaoPorPagina } from "../edicao/acoes";
+import { CamadaFormulario, CamadaObjetos } from "../edicao/Camadas";
+import {
+  DialogoAssinatura,
+  DialogoCabecalho,
+  DialogoCampo,
+  DialogoLink,
+  DialogoMarca,
+  DialogoTextoExistente,
+  DialogoTextoNovo,
+} from "../edicao/DialogosConteudo";
+import type { Assinatura, Campo, Conteudo, ObjetoPagina } from "../edicao/tipos";
+import { FILTRO_IMAGEM, dataAtualPdf, mostrarErro, salvarDocumento, selecaoPorPagina } from "../edicao/acoes";
 import { PX_POR_PT, tamanhoExibido, topoExibido } from "./geometria";
 
 type ModoZoom = "largura" | "pagina" | "livre";
@@ -87,6 +98,13 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
   const [cor, setCor] = useState("#ffd500");
   const [dialogo, setDialogo] = useState<Dialogo | null>(null);
   const [nota, setNota] = useState<{ pagina: number; rects: Rect[] } | null>(null);
+  /** Área escolhida que aguarda os dados em um diálogo. */
+  const [areaEscolhida, setArea] = useState<{ tipo: "texto" | "link" | "campo"; pagina: number; rect: Rect; selecao?: Rect[] } | null>(null);
+  const [textoAlvo, setTextoAlvo] = useState<{ pagina: number; objeto: ObjetoPagina } | null>(null);
+  const [assinatura, setAssinatura] = useState<Assinatura | null>(null);
+  const [objetoEscolhido, setObjetoEscolhido] = useState<{ pagina: number; indice: number } | null>(null);
+  const [campos, setCampos] = useState<Campo[]>([]);
+  const [valores, setValores] = useState<Record<string, string>>({});
   const [campoPagina, setCampoPagina] = useState(String(atual + 1));
 
   const area = useRef<HTMLDivElement>(null);
@@ -351,7 +369,22 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
 
   const desenhado = (pagina: number, rects: Rect[], strokes: number[][]) => {
     if (ferramenta === "nota") setNota({ pagina, rects });
-    else if (ferramenta) {
+    else if (ferramenta === "texto" || ferramenta === "link" || ferramenta === "campo") {
+      setArea({ tipo: ferramenta, pagina, rect: rects[0] });
+      setFerramenta(null);
+    } else if (ferramenta === "imagem") {
+      setFerramenta(null);
+      void open({ multiple: false, directory: false, filters: FILTRO_IMAGEM }).then((path) => {
+        if (typeof path === "string") aplicarConteudo({ type: "addImage", page: pagina, rect: rects[0], path });
+      });
+    } else if (ferramenta === "assinar") {
+      setFerramenta(null);
+      if (assinatura) {
+        aplicarConteudo({ type: "sign", page: pagina, rect: rects[0], signature: assinatura, color: "#10206b" });
+        // Já deixa a assinatura pronta para arrastar e redimensionar.
+        setFerramenta("objetos");
+      }
+    } else if (ferramenta && ferramenta !== "objetos" && ferramenta !== "formulario") {
       const tipo = ferramenta === "desenho" ? "ink" : ferramenta === "retangulo" ? "square" : "circle";
       void anotar(pagina, tipo, rects, strokes);
     }
@@ -368,8 +401,95 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
     });
   };
 
-  const aoSalvar = (comoNovo: boolean) => void alterar(() => salvarDocumento(doc, comoNovo));
-  const aoHistorico = (refazer: boolean) => void alterar(() => api.historico(doc.id, refazer));
+  // ---- Formulários ------------------------------------------------------
+  const preenchendo = ferramenta === "formulario";
+  const pendentes = Object.entries(valores);
+
+  useEffect(() => {
+    if (!preenchendo) return;
+    let vivo = true;
+    api
+      .campos(doc.id)
+      .then(async (c) => {
+        if (!vivo) return;
+        setCampos(c);
+        if (c.length === 0) await message(t("form.semCampos"), { title: t("app.nome") });
+      })
+      .catch(mostrarErro);
+    return () => {
+      vivo = false;
+    };
+  }, [preenchendo, doc.id, doc.revision]);
+
+  const digitar = (nome: string, valor: string) => {
+    setValores((v) => ({ ...v, [nome]: valor }));
+    // Marca como alterado para o aplicativo pedir confirmação ao fechar.
+    if (!doc.modified) aoDocumento({ ...doc, modified: true });
+  };
+
+  /** Grava no documento o que foi digitado. */
+  const aplicarValores = async (): Promise<DocumentInfo> => {
+    if (pendentes.length === 0) return doc;
+    const novo = await api.editar(doc.id, { type: "fill", values: pendentes });
+    setValores({});
+    return novo;
+  };
+
+  // Sair do preenchimento grava o que foi digitado.
+  const escolherFerramenta = (f: Ferramenta | null) => {
+    if (preenchendo && f !== "formulario") void alterar(aplicarValores);
+    setObjetoEscolhido(null);
+    // Com texto selecionado, o link vai sobre ele em vez de pedir uma área.
+    if (f === "link") {
+      const [primeira] = selecaoPorPagina(paginas.current, doc.pages, escala);
+      if (primeira) {
+        const [pagina, rects] = primeira;
+        window.getSelection()?.removeAllRanges();
+        setFerramenta(null);
+        setArea({ tipo: "link", pagina, rect: rects[0], selecao: rects });
+        return;
+      }
+    }
+    setFerramenta(f);
+  };
+
+  const exportarDados = async () => {
+    const destino = await save({
+      defaultPath: doc.path.replace(/\.[^.\\/]+$/, ".xfdf"),
+      filters: [{ name: "XFDF", extensions: ["xfdf"] }],
+    });
+    if (!destino) return;
+    await alterar(async () => {
+      const novo = await aplicarValores();
+      await api.exportarDados(doc.id, destino);
+      return novo;
+    });
+  };
+
+  const aoSalvar = (comoNovo: boolean) =>
+    void alterar(async () => {
+      const pronto = await aplicarValores();
+      if (preenchendo) {
+        const faltam = (await api.campos(doc.id)).filter((c) => c.required && (!c.value || c.value === "Off"));
+        const nomes = [...new Set(faltam.map((c) => c.name))].join(", ");
+        if (nomes && !(await ask(t("form.faltam", { campos: nomes }), { title: t("barra.salvar"), kind: "warning" }))) {
+          return pronto;
+        }
+      }
+      return (await salvarDocumento(pronto, comoNovo)) ?? pronto;
+    });
+
+  // ---- Conteúdo ---------------------------------------------------------
+  const aplicarConteudo = (content: Conteudo) => {
+    setArea(null);
+    setTextoAlvo(null);
+    setDialogo(null);
+    void editar({ type: "content", content });
+  };
+  const aoHistorico = (refazer: boolean) => {
+    setObjetoEscolhido(null);
+    void alterar(() => api.historico(doc.id, refazer));
+  };
 
   // ---- Links ------------------------------------------------------------
   const aoLink = useCallback(
@@ -401,11 +521,11 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
         // Evita a impressão da própria janela pelo WebView.
         e.preventDefault();
         setImpressao(true);
-      } else if (impressao || dialogo || nota) {
+      } else if (impressao || dialogo || nota || areaEscolhida || textoAlvo) {
         return;
       } else if (ctrl && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        if (doc.modified || e.shiftKey) aoSalvar(e.shiftKey);
+        if (doc.modified || e.shiftKey || pendentes.length) aoSalvar(e.shiftKey);
       } else if (ctrl && !digitando(e) && e.key.toLowerCase() === "z") {
         e.preventDefault();
         aoHistorico(e.shiftKey);
@@ -420,7 +540,7 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
         e.preventDefault();
         void alternarTelaCheia();
       } else if (e.key === "Escape" && !digitando(e)) {
-        if (ferramenta) setFerramenta(null);
+        if (ferramenta) escolherFerramenta(null);
         else if (leitura) setLeitura(false);
         else if (telaCheia) void alternarTelaCheia();
       } else if (ctrl && (e.key === "=" || e.key === "+")) {
@@ -454,7 +574,7 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [resultado, leitura, telaCheia, alternarTelaCheia, passoZoom, aplicarModo, aoFechar, irPara, layout, total, impressao, dialogo, nota, ferramenta, doc]);
+  }, [resultado, leitura, telaCheia, alternarTelaCheia, passoZoom, aplicarModo, aoFechar, irPara, layout, total, impressao, dialogo, nota, ferramenta, doc, areaEscolhida, textoAlvo, valores]);
 
   // ---- Páginas exibidas --------------------------------------------------
   const linhas: number[][] = useMemo(() => {
@@ -628,7 +748,8 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
           ferramenta={ferramenta}
           cor={cor}
           aoCor={setCor}
-          aoFerramenta={setFerramenta}
+          aoFerramenta={escolherFerramenta}
+          aoExportarDados={() => void exportarDados()}
           aoMarcar={(tipo) => void marcarSelecao(tipo)}
           aoSalvar={aoSalvar}
           aoHistorico={aoHistorico}
@@ -670,14 +791,41 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
                     doc={doc.id}
                     revisao={doc.revision}
                     sobreposicao={
-                      ferramenta && (
-                        <CamadaDesenho
-                          ferramenta={ferramenta}
+                      ferramenta === "objetos" ? (
+                        <CamadaObjetos
+                          doc={doc.id}
+                          revisao={doc.revision}
+                          pagina={i}
                           tamanho={doc.pages[i]}
                           escala={escala}
-                          cor={cor}
-                          aoConcluir={(rects, strokes) => desenhado(i, rects, strokes)}
+                          aoEditarTexto={(objeto) => setTextoAlvo({ pagina: i, objeto })}
+                          aoAlterar={aplicarConteudo}
+                          escolhido={objetoEscolhido?.pagina === i ? objetoEscolhido.indice : null}
+                          aoEscolher={(indice) => setObjetoEscolhido(indice === null ? null : { pagina: i, indice })}
                         />
+                      ) : preenchendo ? (
+                        <CamadaFormulario
+                          campos={campos.filter((c) => c.page === i)}
+                          valores={valores}
+                          tamanho={doc.pages[i]}
+                          escala={escala}
+                          aoMudar={digitar}
+                          aoExcluir={(name) =>
+                            void ask(t("form.confirmarExclusao", { campo: name }), { title: t("form.excluir") }).then(
+                              (sim) => void (sim && editar({ type: "deleteField", name })),
+                            )
+                          }
+                        />
+                      ) : (
+                        ferramenta && (
+                          <CamadaDesenho
+                            ferramenta={ferramenta}
+                            tamanho={doc.pages[i]}
+                            escala={escala}
+                            cor={cor}
+                            aoConcluir={(rects, strokes) => desenhado(i, rects, strokes)}
+                          />
+                        )
                       )
                     }
                     indice={i}
@@ -724,6 +872,56 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
             setFerramenta(null);
             void anotar(nota.pagina, "note", nota.rects, [], texto);
           }}
+        />
+      )}
+      {dialogo === "cabecalho" && (
+        <DialogoCabecalho doc={doc} atual={atual} aoAplicar={aplicarConteudo} aoFechar={() => setDialogo(null)} />
+      )}
+      {dialogo === "marca" && (
+        <DialogoMarca doc={doc} atual={atual} aoAplicar={aplicarConteudo} aoFechar={() => setDialogo(null)} />
+      )}
+      {dialogo === "assinatura" && (
+        <DialogoAssinatura
+          aoFechar={() => setDialogo(null)}
+          aoEscolher={(escolhida) => {
+            setAssinatura(escolhida);
+            setDialogo(null);
+            escolherFerramenta("assinar");
+          }}
+        />
+      )}
+      {areaEscolhida?.tipo === "texto" && (
+        <DialogoTextoNovo pagina={areaEscolhida.pagina} rect={areaEscolhida.rect} aoAplicar={aplicarConteudo} aoFechar={() => setArea(null)} />
+      )}
+      {areaEscolhida?.tipo === "link" && (
+        <DialogoLink
+          doc={doc}
+          sobreTexto={!!areaEscolhida.selecao}
+          aoFechar={() => setArea(null)}
+          aoConfirmar={(url, target, underline) => {
+            setArea(null);
+            const rects = areaEscolhida.selecao ?? [areaEscolhida.rect];
+            void editar({ type: "link", page: areaEscolhida.pagina, rects, underline, url, target });
+          }}
+        />
+      )}
+      {areaEscolhida?.tipo === "campo" && (
+        <DialogoCampo
+          pagina={areaEscolhida.pagina}
+          rect={areaEscolhida.rect}
+          aoFechar={() => setArea(null)}
+          aoConfirmar={(field) => {
+            setArea(null);
+            void editar({ type: "createField", field });
+          }}
+        />
+      )}
+      {textoAlvo && (
+        <DialogoTextoExistente
+          pagina={textoAlvo.pagina}
+          objeto={textoAlvo.objeto}
+          aoAplicar={aplicarConteudo}
+          aoFechar={() => setTextoAlvo(null)}
         />
       )}
       {propriedades && <Propriedades doc={doc} aoFechar={() => setPropriedades(false)} />}

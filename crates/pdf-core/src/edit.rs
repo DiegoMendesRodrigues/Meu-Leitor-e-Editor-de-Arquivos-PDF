@@ -16,7 +16,9 @@ use lopdf::{
 };
 use serde::Deserialize;
 
+use crate::content::ContentOp;
 use crate::error::PdfError;
+use crate::forms::{self, NewField};
 use crate::types::Rect;
 
 const MAX_PAGES: usize = 20_000;
@@ -97,6 +99,23 @@ pub enum Operation {
     /// `index` é a posição na lista de anotações da página.
     DeleteAnnotation { page: u32, index: u32 },
     Compress { dpi: u32, quality: u8 },
+    /// Link sobre uma área, para um endereço ou uma página.
+    Link {
+        page: u32,
+        rects: Vec<Rect>,
+        /// Acrescenta um sublinhado azul sob a área.
+        #[serde(default)]
+        underline: bool,
+        #[serde(default)]
+        url: String,
+        #[serde(default)]
+        target: Option<u32>,
+    },
+    Fill { values: Vec<(String, String)> },
+    CreateField { field: NewField },
+    DeleteField { name: String },
+    /// Texto, imagens, carimbos e assinaturas: aplicados pelo PDFium.
+    Content { content: ContentOp },
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -160,6 +179,32 @@ pub fn apply(doc: &mut Document, operation: &Operation) -> Result<(), PdfError> 
             compress(doc, *dpi, *quality);
             Ok(())
         }
+        Operation::Link { page, rects, underline, url, target } => {
+            if rects.is_empty() {
+                return Err(failed("área não informada"));
+            }
+            for rect in rects {
+                link(doc, *page, rect, url, *target)?;
+            }
+            if *underline {
+                let mark = NewAnnotation {
+                    page: *page,
+                    kind: AnnotationKind::Underline,
+                    rects: rects.clone(),
+                    strokes: Vec::new(),
+                    color: "#2563eb".into(),
+                    contents: String::new(),
+                    author: String::new(),
+                    date: String::new(),
+                };
+                annotate(doc, &mark)?;
+            }
+            Ok(())
+        }
+        Operation::Fill { values } => forms::fill(doc, values),
+        Operation::CreateField { field } => forms::create(doc, field),
+        Operation::DeleteField { name } => forms::delete(doc, name),
+        Operation::Content { .. } => Err(failed("conteúdo é aplicado pelo motor")),
     }
 }
 
@@ -482,6 +527,38 @@ fn delete_annotation(doc: &mut Document, page: u32, index: u32) -> Result<(), Pd
         }
         doc.objects.remove(&id);
     }
+    doc.get_dictionary_mut(page).map_err(failed)?.set("Annots", list);
+    Ok(())
+}
+
+fn link(doc: &mut Document, page: u32, rect: &Rect, url: &str, target: Option<u32>) -> Result<(), PdfError> {
+    let page = selected(doc, &[page])?[0];
+    let [x, y, w, h] = *rect;
+    if !rect.iter().all(|v| v.is_finite()) || w < 1.0 || h < 1.0 {
+        return Err(failed("área inválida"));
+    }
+    let [left, _, _, top] = visible_box(doc, page);
+    let action = match target {
+        Some(t) => {
+            let destination = selected(doc, &[t])?[0];
+            dictionary! { "S" => "GoTo", "D" => vec![destination.into(), "Fit".into()] }
+        }
+        None => {
+            let lower = url.trim().to_ascii_lowercase();
+            // Nada de "file:" ou "javascript:" em links criados pelo aplicativo.
+            if !["http://", "https://", "mailto:"].iter().any(|s| lower.starts_with(s)) {
+                return Err(PdfError::InvalidLink);
+            }
+            dictionary! { "S" => "URI", "URI" => Object::String(url.trim().into(), StringFormat::Literal) }
+        }
+    };
+    let id = doc.add_object(dictionary! {
+        "Type" => "Annot", "Subtype" => "Link", "P" => page, "A" => action,
+        "Border" => vec![0.into(), 0.into(), 0.into()],
+        "Rect" => reals([left + x, top - y - h, left + x + w, top - y]),
+    });
+    let mut list = page_annots(doc, page);
+    list.push(id.into());
     doc.get_dictionary_mut(page).map_err(failed)?.set("Annots", list);
     Ok(())
 }

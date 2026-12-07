@@ -10,7 +10,8 @@ fn motor() -> &'static PdfEngine {
     static MOTOR: std::sync::OnceLock<PdfEngine> = std::sync::OnceLock::new();
     MOTOR.get_or_init(|| {
         let pasta = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../apps/desktop/src-tauri/pdfium");
-        PdfEngine::start(vec![pasta], Vec::new()).expect("PDFium não encontrado: rode scripts/obter-pdfium")
+        let fontes = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../apps/desktop/src-tauri/fontes");
+        PdfEngine::start(vec![pasta], vec![fontes]).expect("PDFium não encontrado: rode scripts/obter-pdfium")
     })
 }
 
@@ -180,4 +181,143 @@ fn edita_salva_protege_e_junta() {
     pdf_core::merge(&[original, pasta.join("extraida.pdf")], &pasta.join("junto.pdf")).unwrap();
     assert_eq!(motor.open(pasta.join("junto.pdf"), None).unwrap().pages.len(), 3);
     std::fs::remove_dir_all(pasta).unwrap();
+}
+
+#[test]
+fn edita_conteudo_formularios_e_assinaturas() {
+    use pdf_core::edit::Operation;
+    use serde_json::{Value, json};
+
+    let raiz = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let motor = motor();
+    let doc = motor.open(raiz.join("tests/dados/duas-paginas.pdf"), None).unwrap();
+    let id = doc.id;
+    let aplicar = |op: Value| {
+        let op: Operation = serde_json::from_value(op).unwrap();
+        motor.edit(id, op).unwrap()
+    };
+    let conteudo = |c: Value| aplicar(json!({"type": "content", "content": c}));
+    let estilo = json!({"font": "Arial", "size": 14, "color": "#112233"});
+    let texto = |p: u32| motor.page_text(id, p).unwrap().iter().map(|s| s.text.clone()).collect::<Vec<_>>().join(" ");
+    let objetos = |p: u32| motor.page_objects(id, p).unwrap();
+
+    let trecho = |texto: &str| json!({"text": texto, "color": "#112233"});
+    let editar = |index: u32, runs: Value| conteudo(json!({"type": "editText", "page": 0, "index": index, "runs": runs}));
+    let achar = |t: &str| objetos(0).into_iter().find(|o| o.text == t).unwrap_or_else(|| panic!("sem {t}: {:?}", objetos(0)));
+
+    conteudo(json!({"type": "addText", "page": 0, "rect": [50, 300, 200, 20], "runs": [trecho("Ação nova")],
+        "font": "Arial", "size": 14}));
+    let novo = achar("Ação nova");
+    assert!((novo.rect[0] - 50.0).abs() < 3.0 && (novo.rect[1] - 300.0).abs() < 8.0, "{:?}", novo.rect);
+
+    // Mesmos caracteres e estilo: mantém o objeto.
+    editar(novo.index, json!([trecho("nova Ação")]));
+    // Duas linhas, com uma palavra colorida, em negrito e sublinhada.
+    editar(achar("nova Ação").index, json!([
+        trecho("Zebra "),
+        {"text": "azul", "color": "#0000ff", "bold": true, "italic": true, "underline": true},
+        trecho("\nSegunda linha"),
+    ]));
+    let (zebra, azul, segunda) = (achar("Zebra"), achar("azul"), achar("Segunda linha"));
+    assert!(azul.bold && azul.italic && azul.underline && !zebra.underline);
+    assert_eq!(azul.color, "#0000ff");
+    assert!(azul.rect[0] > zebra.rect[0] + zebra.rect[2] && segunda.rect[1] > zebra.rect[1] + 8.0);
+
+    // Mover leva o sublinhado junto; girar troca largura por altura.
+    conteudo(json!({"type": "transform", "page": 0, "index": azul.index, "dx": 100, "dy": 50}));
+    let movido = achar("azul");
+    assert!((movido.rect[0] - azul.rect[0] - 100.0).abs() < 1.0 && (movido.rect[1] - azul.rect[1] - 50.0).abs() < 1.0);
+    assert!(movido.underline);
+    conteudo(json!({"type": "transform", "page": 0, "index": segunda.index, "rotate": 90}));
+    let girada = achar("Segunda linha");
+    assert!(girada.rect[3] > girada.rect[2], "{:?}", girada.rect);
+
+    for t in ["Zebra", "azul", "Segunda linha"] {
+        editar(achar(t).index, json!([]));
+    }
+    assert!(!texto(0).contains("Zebra"));
+
+    let imagem = std::env::temp_dir().join(format!("meu-leitor-img-{}.png", std::process::id()));
+    image::RgbImage::from_pixel(40, 20, image::Rgb([200, 0, 0])).save(&imagem).unwrap();
+    conteudo(json!({"type": "addImage", "page": 0, "rect": [100, 100, 80, 40], "path": imagem}));
+    let figura = objetos(0).into_iter().find(|o| o.kind == "image").expect("imagem");
+    conteudo(json!({"type": "editImage", "page": 0, "index": figura.index, "rect": [10, 20, 120, 60]}));
+    let movida = objetos(0).into_iter().find(|o| o.kind == "image").unwrap();
+    assert!(movida.rect.iter().zip([10.0, 20.0, 120.0, 60.0]).all(|(a, b)| (a - b).abs() < 1.0), "{:?}", movida.rect);
+    conteudo(json!({"type": "editImage", "page": 0, "index": movida.index, "delete": true}));
+    assert!(objetos(0).iter().all(|o| o.kind != "image"));
+
+    conteudo(json!({"type": "stamps", "pages": [0, 1], "stamps": [{"position": "bc", "text": "Folha {n} de {total}"}],
+        "style": estilo, "margin": 20, "firstNumber": 1, "date": "07/12/2026"}));
+    assert!(texto(1).contains("Folha 2 de 2"), "{}", texto(1));
+    conteudo(json!({"type": "watermark", "pages": [0], "text": "RASCUNHO", "style": estilo, "opacity": 0.3, "angle": 45}));
+    conteudo(json!({"type": "watermark", "pages": [1], "text": "CANTO", "style": estilo, "opacity": 0.5, "angle": 0, "position": "br"}));
+    let canto = objetos(1).into_iter().find(|o| o.text == "CANTO").unwrap();
+    assert!(canto.rect[0] > doc.pages[1].width / 2.0 && canto.rect[1] > doc.pages[1].height / 2.0, "{:?}", canto.rect);
+    assert!(texto(0).contains("RASCUNHO"));
+
+    conteudo(json!({"type": "sign", "page": 0, "rect": [50, 400, 200, 60], "color": "#000080",
+        "signature": {"kind": "draw", "strokes": [[0, 0, 10, 20, 30, 5]]}}));
+    conteudo(json!({"type": "sign", "page": 0, "rect": [50, 500, 200, 60], "color": "#000080",
+        "signature": {"kind": "typed", "name": "Maria da Silva"}}));
+    // Cada assinatura é um bloco que pode ser movido e redimensionado.
+    let blocos: Vec<_> = objetos(0).into_iter().filter(|o| o.kind == "block").collect();
+    assert_eq!(blocos.len(), 2);
+    conteudo(json!({"type": "editImage", "page": 0, "index": blocos[1].index, "rect": [20, 600, 300, 90]}));
+    let maior = objetos(0).into_iter().filter(|o| o.kind == "block").nth(1).unwrap();
+    assert!((maior.rect[0] - 20.0).abs() < 2.0 && maior.rect[2] > blocos[1].rect[2], "{:?}", maior.rect);
+    let png = image::load_from_memory(&motor.render_png(id, 0, 600).unwrap()).unwrap().into_rgb8();
+    let escala = png.width() as f32 / doc.pages[0].width;
+    let azuis = png.enumerate_pixels()
+        .filter(|(_, y, c)| *y as f32 > 600.0 * escala && c.0[2] > 90 && c.0[0] < 90)
+        .count();
+    assert!(azuis > 30, "assinatura não desenhada");
+    conteudo(json!({"type": "sign", "page": 0, "rect": [300, 500, 80, 40], "color": "#000000",
+        "signature": {"kind": "image", "path": imagem}}));
+
+    aplicar(json!({"type": "link", "page": 0, "rects": [[10, 10, 50, 20]], "underline": true, "url": "https://example.com/"}));
+    assert!(motor.page_links(id, 0).unwrap().iter().any(|l| l.uri.as_deref() == Some("https://example.com/")));
+
+    // Formulário com cálculo, caixa, grupo de opções e lista.
+    let campo = |c: Value| aplicar(json!({"type": "createField", "field": c}));
+    campo(json!({"page": 1, "rect": [50, 50, 100, 20], "kind": "text", "name": "a", "required": true}));
+    campo(json!({"page": 1, "rect": [50, 80, 100, 20], "kind": "text", "name": "b"}));
+    campo(json!({"page": 1, "rect": [50, 110, 100, 20], "kind": "text", "name": "total",
+        "calculation": {"op": "SUM", "fields": ["a", "b"]}}));
+    campo(json!({"page": 1, "rect": [50, 140, 14, 14], "kind": "checkbox", "name": "aceito"}));
+    campo(json!({"page": 1, "rect": [50, 170, 14, 14], "kind": "radio", "name": "cor", "value": "azul"}));
+    campo(json!({"page": 1, "rect": [80, 170, 14, 14], "kind": "radio", "name": "cor", "value": "verde"}));
+    campo(json!({"page": 1, "rect": [50, 200, 100, 20], "kind": "choice", "name": "uf", "options": ["SP", "RJ"]}));
+    assert_eq!(motor.fields(id).unwrap().len(), 7);
+
+    aplicar(json!({"type": "fill", "values": [["a", "1.000,50"], ["b", "2"], ["aceito", "Yes"], ["cor", "verde"], ["uf", "RJ"]]}));
+    let campos = motor.fields(id).unwrap();
+    let valor = |n: &str| campos.iter().find(|c| c.name == n).unwrap().value.clone();
+    assert_eq!(valor("total"), "1002,50");
+    assert_eq!((valor("aceito"), valor("cor"), valor("uf")), ("Yes".into(), "verde".into(), "RJ".into()));
+    assert!(campos.iter().find(|c| c.name == "a").unwrap().required);
+
+    // O valor preenchido aparece desenhado na página.
+    let tinta = |png: Vec<u8>| {
+        let img = image::load_from_memory(&png).unwrap().into_rgb8();
+        let escala = img.width() as f32 / motor.fields(id).map(|_| doc.pages[1].width).unwrap();
+        let mut escuros = 0;
+        for y in (52.0 * escala) as u32..(68.0 * escala) as u32 {
+            for x in (52.0 * escala) as u32..(148.0 * escala) as u32 {
+                escuros += u32::from(img.get_pixel(x, y).0[0] < 100);
+            }
+        }
+        escuros
+    };
+    assert!(tinta(motor.render_png(id, 1, 800).unwrap()) > 20, "campo preenchido sem desenho");
+
+    let xfdf = imagem.with_extension("xfdf");
+    motor.export_form(id, xfdf.clone()).unwrap();
+    assert!(std::fs::read_to_string(&xfdf).unwrap().contains("<field name=\"uf\"><value>RJ</value>"));
+
+    aplicar(json!({"type": "deleteField", "name": "cor"}));
+    assert_eq!(motor.fields(id).unwrap().len(), 5);
+    let _ = std::fs::remove_file(imagem);
+    let _ = std::fs::remove_file(xfdf);
+    motor.close(id).unwrap();
 }

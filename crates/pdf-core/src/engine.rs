@@ -17,6 +17,8 @@ use crate::fonts::Fonts;
 use crate::pdfa;
 use crate::print::{parse_ranges, place};
 use crate::search::{CharBox, PageIndex, normalize_query};
+use crate::content::{self, PageObject};
+use crate::forms::{self, FieldInfo};
 use crate::types::*;
 
 pub type DocId = u32;
@@ -71,6 +73,8 @@ impl Session {
 
 struct State {
     pdfium: &'static Pdfium,
+    /// Fontes para texto novo.
+    fonts: Fonts,
     docs: HashMap<DocId, OpenDoc>,
 }
 
@@ -135,7 +139,7 @@ impl PdfEngine {
         thread::Builder::new()
             .name("pdfium".into())
             .spawn(move || {
-                let pdfium = match bind(&library_dirs, font_dirs) {
+                let pdfium = match bind(&library_dirs, font_dirs.clone()) {
                     Ok(p) => {
                         let _ = ready_tx.send(Ok(()));
                         p
@@ -145,7 +149,7 @@ impl PdfEngine {
                         return;
                     }
                 };
-                let mut state = State { pdfium, docs: HashMap::new() };
+                let mut state = State { pdfium, fonts: Fonts::new(font_dirs), docs: HashMap::new() };
                 while let Ok(job) = rx.recv() {
                     job(&mut state);
                 }
@@ -257,9 +261,23 @@ impl PdfEngine {
     /// Aplica uma alteração. O processamento acontece fora da thread do PDFium.
     pub fn edit(&self, id: DocId, operation: Operation) -> Result<DocumentInfo, PdfError> {
         let (bytes, revision) = self.snapshot(id)?;
-        let mut source = edit::load(&bytes)?;
-        edit::apply(&mut source, &operation)?;
-        let new = Arc::new(edit::save(&mut source)?);
+        let new = match operation {
+            Operation::Content { content } => {
+                // Recusa o que o lopdf não conseguiria regravar depois.
+                edit::load(&bytes)?;
+                self.call(move |st| {
+                    let mut doc = st.pdfium.load_pdf_from_byte_vec(bytes.to_vec(), None)?;
+                    content::apply(st.pdfium, &mut doc, &mut st.fonts, &content)?;
+                    Ok(doc.save_to_bytes()?)
+                })?
+            }
+            other => {
+                let mut source = edit::load(&bytes)?;
+                edit::apply(&mut source, &other)?;
+                edit::save(&mut source)?
+            }
+        };
+        let new = Arc::new(new);
         self.call(move |st| {
             let od = st.docs.get_mut(&id).ok_or(PdfError::UnknownDocument)?;
             if od.session.revision != revision {
@@ -276,6 +294,28 @@ impl PdfEngine {
             }
             st.reload(id, session)
         })
+    }
+
+    /// Textos e imagens de uma página, para edição.
+    pub fn page_objects(&self, id: DocId, page: u32) -> Result<Vec<PageObject>, PdfError> {
+        self.call(move |st| {
+            let od = st.docs.get(&id).ok_or(PdfError::UnknownDocument)?;
+            content::objects(&get_page(&od.doc, page)?)
+        })
+    }
+
+    /// Campos de formulário. Documentos protegidos não são listados.
+    pub fn fields(&self, id: DocId) -> Result<Vec<FieldInfo>, PdfError> {
+        let (bytes, _) = self.snapshot(id)?;
+        Ok(forms::list(&edit::load(&bytes)?))
+    }
+
+    /// Grava os dados do formulário em XFDF.
+    pub fn export_form(&self, id: DocId, destination: PathBuf) -> Result<(), PdfError> {
+        let (bytes, _) = self.snapshot(id)?;
+        let path = self.call(move |st| Ok(st.docs.get(&id).ok_or(PdfError::UnknownDocument)?.info.path.clone()))?;
+        let name = Path::new(&path).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        write_atomic(&destination, forms::export_xfdf(&edit::load(&bytes)?, &name).as_bytes())
     }
 
     /// Desfaz (`redo = false`) ou refaz a última alteração.
@@ -445,7 +485,7 @@ impl PdfEngine {
             let text = p.text()?;
             let mut spans = Vec::new();
             for seg in text.segments().iter() {
-                let t = seg.text();
+                let t = seg.text().replace('\u{a0}', " ");
                 if t.trim().is_empty() {
                     continue;
                 }

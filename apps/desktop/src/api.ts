@@ -3,6 +3,8 @@
 import { invoke } from "@tauri-apps/api/core";
 
 /** `[x, y, largura, altura]` em pontos, página sem rotação, origem no topo. */
+import type { Assinatura, Campo, Conteudo, Modelo, NovoCampo, ObjetoPagina } from "./edicao/tipos";
+
 export type Rect = [number, number, number, number];
 
 export interface PageSize {
@@ -134,7 +136,12 @@ export type Operacao =
   | { type: "crop"; pages: number[]; top: number; right: number; bottom: number; left: number }
   | { type: "annotate"; annotation: NovaAnotacao }
   | { type: "deleteAnnotation"; page: number; index: number }
-  | { type: "compress"; dpi: number; quality: number };
+  | { type: "compress"; dpi: number; quality: number }
+  | { type: "link"; page: number; rects: Rect[]; underline: boolean; url: string; target: number | null }
+  | { type: "fill"; values: [string, string][] }
+  | { type: "createField"; field: NovoCampo }
+  | { type: "deleteField"; name: string }
+  | { type: "content"; content: Conteudo };
 
 export interface Protecao {
   openPassword: string;
@@ -178,6 +185,12 @@ export const api = {
   dividir: (id: number, aCada: number, pasta: string) => invoke<number>("dividir", { id, aCada, pasta }),
   juntar: (arquivos: string[], destino: string) => invoke<void>("juntar", { arquivos, destino }),
   paginasDoArquivo: (caminho: string) => invoke<number>("paginas_do_arquivo", { caminho }),
+  objetosPagina: (id: number, pagina: number) => invoke<ObjetoPagina[]>("objetos_pagina", { id, pagina }),
+  campos: (id: number) => invoke<Campo[]>("campos", { id }),
+  exportarDados: (id: number, destino: string) => invoke<void>("exportar_dados", { id, destino }),
+  listarAssinaturas: () => invoke<Modelo[]>("listar_assinaturas"),
+  salvarAssinatura: (nome: string, assinatura: Assinatura) => invoke<void>("salvar_assinatura", { nome, assinatura }),
+  removerAssinatura: (id: number) => invoke<void>("remover_assinatura", { id }),
   listarRecentes: () => invoke<Recente[]>("listar_recentes"),
   removerRecente: (caminho: string) => invoke<void>("remover_recente", { caminho }),
   guardarPagina: (caminho: string, pagina: number) => invoke<void>("guardar_pagina", { caminho, pagina }),

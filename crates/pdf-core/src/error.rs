@@ -41,6 +41,14 @@ pub enum PdfError {
     InvalidRange,
     #[error("o documento não permite impressão")]
     PrintForbidden,
+    #[error("não foi possível ler a imagem")]
+    InvalidImage,
+    #[error("endereço de link inválido")]
+    InvalidLink,
+    #[error("nome de campo vazio, com ponto ou já usado")]
+    FieldName,
+    #[error("o cofre do sistema não está disponível")]
+    Vault,
     #[error("{0}")]
     Other(String),
 }
@@ -66,6 +74,10 @@ impl PdfError {
             PdfError::ProtectedReference => "dados_protegido",
             PdfError::InvalidRange => "intervalo",
             PdfError::PrintForbidden => "impressao_proibida",
+            PdfError::InvalidImage => "imagem_invalida",
+            PdfError::InvalidLink => "link_invalido",
+            PdfError::FieldName => "nome_campo",
+            PdfError::Vault => "cofre",
             PdfError::Other(_) => "outro",
         }
     }

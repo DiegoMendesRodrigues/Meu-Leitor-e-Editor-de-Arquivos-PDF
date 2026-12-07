@@ -7,7 +7,9 @@
 //! isolado por documento; a interface pública já foi pensada para isso
 //! (somente dados serializáveis entram e saem).
 
+pub mod content;
 pub mod edit;
+pub mod forms;
 mod engine;
 mod error;
 mod fdf;

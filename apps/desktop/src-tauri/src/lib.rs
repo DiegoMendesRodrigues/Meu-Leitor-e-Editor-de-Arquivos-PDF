@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Processo principal: liga a interface ao motor de PDF.
 
+mod assinaturas;
 mod impressao;
 mod recentes;
 
@@ -10,16 +11,20 @@ use std::sync::{Arc, Mutex};
 use pdf_core::{
     AnnotationInfo, DocumentInfo, PageLink, PdfEngine, PdfError, SearchResult, TextSpan,
 };
+use pdf_core::content::{PageObject, Signature};
 use pdf_core::edit::{Operation, Protection};
+use pdf_core::forms::FieldInfo;
 use serde::Serialize;
 use tauri::http::{Response, StatusCode, header};
 use tauri::{AppHandle, Manager, State};
 
+use assinaturas::{Modelo, Modelos};
 use recentes::{Recente, Recentes};
 
 struct Estado {
     motor: Result<Arc<PdfEngine>, String>,
     recentes: Mutex<Recentes>,
+    assinaturas: Option<Mutex<Modelos>>,
     arquivo_inicial: Mutex<Option<String>>,
 }
 
@@ -229,6 +234,43 @@ async fn paginas_do_arquivo(estado: State<'_, Estado>, caminho: String) -> Resul
 }
 
 #[tauri::command]
+async fn objetos_pagina(estado: State<'_, Estado>, id: u32, pagina: u32) -> Result<Vec<PageObject>, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.page_objects(id, pagina)).await
+}
+
+#[tauri::command]
+async fn campos(estado: State<'_, Estado>, id: u32) -> Result<Vec<FieldInfo>, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.fields(id)).await
+}
+
+#[tauri::command]
+async fn exportar_dados(estado: State<'_, Estado>, id: u32, destino: String) -> Result<(), PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.export_form(id, PathBuf::from(destino))).await
+}
+
+fn modelos<'a>(estado: &'a State<'_, Estado>) -> Result<std::sync::MutexGuard<'a, Modelos>, PdfError> {
+    estado.assinaturas.as_ref().and_then(|m| m.lock().ok()).ok_or(PdfError::Vault)
+}
+
+#[tauri::command]
+fn listar_assinaturas(estado: State<'_, Estado>) -> Result<Vec<Modelo>, PdfError> {
+    modelos(&estado)?.listar()
+}
+
+#[tauri::command]
+fn salvar_assinatura(estado: State<'_, Estado>, nome: String, assinatura: Signature) -> Result<(), PdfError> {
+    modelos(&estado)?.salvar(&nome, assinatura)
+}
+
+#[tauri::command]
+fn remover_assinatura(estado: State<'_, Estado>, id: i64) -> Result<(), PdfError> {
+    modelos(&estado)?.remover(id)
+}
+
+#[tauri::command]
 fn listar_recentes(estado: State<'_, Estado>) -> Vec<Recente> {
     estado.recentes.lock().unwrap().listar()
 }
@@ -310,8 +352,15 @@ pub fn run() {
                 })
                 .unwrap_or_else(Recentes::em_memoria);
             let arquivo_inicial = std::env::args().skip(1).find(|a| !a.starts_with('-'));
+            let assinaturas = app
+                .path()
+                .app_data_dir()
+                .ok()
+                .and_then(|dir| Modelos::abrir(&dir.join("assinaturas.sqlite")).ok())
+                .map(Mutex::new);
             app.manage(Estado {
                 motor,
+                assinaturas,
                 recentes: Mutex::new(recentes),
                 arquivo_inicial: Mutex::new(arquivo_inicial),
             });
@@ -337,6 +386,12 @@ pub fn run() {
             paginas_do_arquivo,
             imprimir,
             listar_impressoras,
+            objetos_pagina,
+            campos,
+            exportar_dados,
+            listar_assinaturas,
+            salvar_assinatura,
+            remover_assinatura,
             listar_recentes,
             remover_recente,
             guardar_pagina,

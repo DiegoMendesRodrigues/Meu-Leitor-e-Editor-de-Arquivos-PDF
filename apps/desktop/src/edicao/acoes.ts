@@ -6,6 +6,8 @@ import { t, temChave } from "../i18n";
 
 export const FILTRO_PDF = [{ name: "Documentos PDF", extensions: ["pdf"] }];
 
+export const FILTRO_IMAGEM = [{ name: "Imagens", extensions: ["png", "jpg", "jpeg"] }];
+
 export function mensagemErro(e: unknown): string {
   if (ehErroPdf(e)) {
     const chave = `erro.${e.code}`;
