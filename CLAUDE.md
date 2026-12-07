@@ -33,6 +33,7 @@ See Arquitetura.md (architecture, in pt-BR). Summary: Tauri 2 desktop shell, Rea
 Run from the repo root unless noted. Requires Rust (stable, MSVC on Windows), Node 24 and pnpm.
 
 - Download PDFium (once): `scripts/obter-pdfium.ps1` (Windows) or `scripts/obter-pdfium.sh` (Linux)
+- Download bundled fonts (once, ~40 MB): `scripts/obter-fontes.ps1` or `.sh` (list in `scripts/fontes.txt`)
 - Install UI deps: `pnpm install` in `apps/desktop`
 - Run the app in dev mode: `pnpm tauri dev` in `apps/desktop`
 - Rust tests: `cargo test --workspace`

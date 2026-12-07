@@ -10,6 +10,7 @@
 mod engine;
 mod error;
 mod fdf;
+mod fonts;
 mod pdfa;
 pub mod print;
 pub mod search;

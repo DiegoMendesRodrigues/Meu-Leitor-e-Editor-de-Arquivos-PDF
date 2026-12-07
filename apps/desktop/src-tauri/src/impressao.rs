@@ -248,7 +248,7 @@ mod windows {
         #[ignore = "exige a impressora 'Microsoft Print to PDF'"]
         fn imprime_na_impressora_virtual() {
             let raiz = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-            let motor = PdfEngine::start(vec![raiz.join("pdfium")]).unwrap();
+            let motor = PdfEngine::start(vec![raiz.join("pdfium")], Vec::new()).unwrap();
             let doc = motor
                 .open(raiz.join("../../../crates/pdf-core/tests/dados/duas-paginas.pdf"), None)
                 .unwrap();

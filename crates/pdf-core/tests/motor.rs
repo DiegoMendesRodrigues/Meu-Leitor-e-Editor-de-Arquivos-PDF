@@ -8,7 +8,7 @@ use pdf_core::PdfEngine;
 #[test]
 fn abre_renderiza_extrai_e_pesquisa() {
     let raiz = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let motor = PdfEngine::start(vec![raiz.join("../../apps/desktop/src-tauri/pdfium")])
+    let motor = PdfEngine::start(vec![raiz.join("../../apps/desktop/src-tauri/pdfium")], Vec::new())
         .expect("PDFium não encontrado: rode scripts/obter-pdfium");
 
     let doc = motor
@@ -52,7 +52,7 @@ fn abre_renderiza_extrai_e_pesquisa() {
 #[test]
 fn aplica_xfdf_ao_pdf_de_referencia() {
     let raiz = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let motor = PdfEngine::start(vec![raiz.join("../../apps/desktop/src-tauri/pdfium")]).unwrap();
+    let motor = PdfEngine::start(vec![raiz.join("../../apps/desktop/src-tauri/pdfium")], Vec::new()).unwrap();
     let doc = motor.open_data(raiz.join("tests/dados/preenchido.xfdf"), None).unwrap();
     assert_eq!(doc.ignored_data, Some(1));
     assert_eq!(motor.annotations(doc.id).unwrap().len(), 2);
