@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { ask } from "@tauri-apps/plugin-dialog";
+import { ask, message } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import {
   BookOpen,
@@ -23,13 +23,27 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import { api, type DocumentInfo, type PageLink, type Rect, type SearchResult } from "../api";
-import { t } from "../i18n";
+import {
+  api,
+  type DocumentInfo,
+  type NovaAnotacao,
+  type Operacao,
+  type PageLink,
+  type Rect,
+  type SearchResult,
+  type TipoAnotacao,
+} from "../api";
+import { formatarTamanho, t } from "../i18n";
 import BarraPesquisa from "./BarraPesquisa";
 import DialogoImpressao from "./DialogoImpressao";
 import Pagina, { limparCacheDocumento } from "./Pagina";
 import PainelLateral, { type Aba } from "./PainelLateral";
 import Propriedades from "./Propriedades";
+import BarraEdicao, { type Dialogo } from "../edicao/BarraEdicao";
+import CamadaDesenho, { type Ferramenta } from "../edicao/CamadaDesenho";
+import { DialogoCompactar, DialogoCorte, DialogoNota, DialogoProteger } from "../edicao/Dialogos";
+import Organizar from "../edicao/Organizar";
+import { dataAtualPdf, mostrarErro, salvarDocumento, selecaoPorPagina } from "../edicao/acoes";
 import { PX_POR_PT, tamanhoExibido, topoExibido } from "./geometria";
 
 type ModoZoom = "largura" | "pagina" | "livre";
@@ -46,6 +60,7 @@ interface Props {
   paginaInicial: number;
   aoAbrir: () => void;
   aoFechar: () => void;
+  aoDocumento: (doc: DocumentInfo) => void;
 }
 
 function digitando(e: KeyboardEvent): boolean {
@@ -53,7 +68,7 @@ function digitando(e: KeyboardEvent): boolean {
   return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
 }
 
-export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar }: Props) {
+export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, aoDocumento }: Props) {
   const total = doc.pages.length;
   const [zoom, setZoom] = useState(1);
   const [modoZoom, setModoZoom] = useState<ModoZoom>("largura");
@@ -68,6 +83,10 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar }: 
   const [telaCheia, setTelaCheia] = useState(false);
   const [propriedades, setPropriedades] = useState(false);
   const [impressao, setImpressao] = useState(false);
+  const [ferramenta, setFerramenta] = useState<Ferramenta | null>(null);
+  const [cor, setCor] = useState("#ffd500");
+  const [dialogo, setDialogo] = useState<Dialogo | null>(null);
+  const [nota, setNota] = useState<{ pagina: number; rects: Rect[] } | null>(null);
   const [campoPagina, setCampoPagina] = useState(String(atual + 1));
 
   const area = useRef<HTMLDivElement>(null);
@@ -279,6 +298,79 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar }: 
     setTelaCheia(novo);
   }, []);
 
+  // ---- Edição -----------------------------------------------------------
+  const ocupado = useRef(false);
+  /** Executa uma alteração por vez e atualiza o documento na tela. */
+  const alterar = useCallback(
+    async (acao: () => Promise<DocumentInfo | null>) => {
+      if (ocupado.current) return null;
+      ocupado.current = true;
+      try {
+        const novo = await acao();
+        if (novo) {
+          guardarPosicao();
+          setResultado(null);
+          setAtual((a) => Math.min(a, novo.pages.length - 1));
+          aoDocumento(novo);
+        }
+        return novo;
+      } catch (e) {
+        await mostrarErro(e);
+        return null;
+      } finally {
+        ocupado.current = false;
+      }
+    },
+    [aoDocumento],
+  );
+  const editar = (op: Operacao) => alterar(() => api.editar(doc.id, op));
+
+  // As páginas são recriadas a cada revisão: volta ao mesmo ponto da rolagem.
+  useLayoutEffect(() => {
+    const el = area.current;
+    if (el && posicaoRelativa.current !== null) {
+      el.scrollTop = posicaoRelativa.current * el.scrollHeight;
+      posicaoRelativa.current = null;
+    }
+  }, [doc.revision]);
+
+  const anotar = (page: number, kind: TipoAnotacao, rects: Rect[], strokes: number[][], contents = "") => {
+    const annotation: NovaAnotacao = { page, kind, rects, strokes, color: cor, contents, author: "", date: dataAtualPdf() };
+    return editar({ type: "annotate", annotation });
+  };
+
+  const marcarSelecao = async (kind: TipoAnotacao) => {
+    const selecao = selecaoPorPagina(paginas.current, doc.pages, escala);
+    if (selecao.size === 0) {
+      await message(t("barra.selecione"), { title: t("app.nome") });
+      return;
+    }
+    window.getSelection()?.removeAllRanges();
+    for (const [pagina, rects] of selecao) await anotar(pagina, kind, rects, []);
+  };
+
+  const desenhado = (pagina: number, rects: Rect[], strokes: number[][]) => {
+    if (ferramenta === "nota") setNota({ pagina, rects });
+    else if (ferramenta) {
+      const tipo = ferramenta === "desenho" ? "ink" : ferramenta === "retangulo" ? "square" : "circle";
+      void anotar(pagina, tipo, rects, strokes);
+    }
+  };
+
+  const aplicarDialogo = (op: Operacao) => {
+    setDialogo(null);
+    const antes = doc.fileSize;
+    void editar(op).then((novo) => {
+      if (novo && op.type === "compress") {
+        const valores = { antes: formatarTamanho(antes), depois: formatarTamanho(novo.fileSize) };
+        void message(t("compactar.resultado", valores), { title: t("compactar.titulo") });
+      }
+    });
+  };
+
+  const aoSalvar = (comoNovo: boolean) => void alterar(() => salvarDocumento(doc, comoNovo));
+  const aoHistorico = (refazer: boolean) => void alterar(() => api.historico(doc.id, refazer));
+
   // ---- Links ------------------------------------------------------------
   const aoLink = useCallback(
     async (link: PageLink) => {
@@ -309,8 +401,17 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar }: 
         // Evita a impressão da própria janela pelo WebView.
         e.preventDefault();
         setImpressao(true);
-      } else if (impressao) {
+      } else if (impressao || dialogo || nota) {
         return;
+      } else if (ctrl && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        if (doc.modified || e.shiftKey) aoSalvar(e.shiftKey);
+      } else if (ctrl && !digitando(e) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        aoHistorico(e.shiftKey);
+      } else if (ctrl && !digitando(e) && e.key.toLowerCase() === "y") {
+        e.preventDefault();
+        aoHistorico(true);
       } else if (e.key === "F3" && resultado && resultado.hits.length > 0) {
         e.preventDefault();
         const n = resultado.hits.length;
@@ -319,7 +420,8 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar }: 
         e.preventDefault();
         void alternarTelaCheia();
       } else if (e.key === "Escape" && !digitando(e)) {
-        if (leitura) setLeitura(false);
+        if (ferramenta) setFerramenta(null);
+        else if (leitura) setLeitura(false);
         else if (telaCheia) void alternarTelaCheia();
       } else if (ctrl && (e.key === "=" || e.key === "+")) {
         e.preventDefault();
@@ -352,7 +454,7 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar }: 
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [resultado, leitura, telaCheia, alternarTelaCheia, passoZoom, aplicarModo, aoFechar, irPara, layout, total, impressao]);
+  }, [resultado, leitura, telaCheia, alternarTelaCheia, passoZoom, aplicarModo, aoFechar, irPara, layout, total, impressao, dialogo, nota, ferramenta, doc]);
 
   // ---- Páginas exibidas --------------------------------------------------
   const linhas: number[][] = useMemo(() => {
@@ -399,6 +501,7 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar }: 
             <span className="barra-nome" title={doc.path}>
               <FileText size={16} aria-hidden />
               {doc.title || doc.fileName}
+              {doc.modified && <span title={t("barra.naoSalvo")}> •</span>}
               {doc.pdfa && <span className="selo">{doc.pdfa}</span>}
             </span>
           </div>
@@ -519,8 +622,26 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar }: 
         </header>
       )}
 
+      {!leitura && (
+        <BarraEdicao
+          doc={doc}
+          ferramenta={ferramenta}
+          cor={cor}
+          aoCor={setCor}
+          aoFerramenta={setFerramenta}
+          aoMarcar={(tipo) => void marcarSelecao(tipo)}
+          aoSalvar={aoSalvar}
+          aoHistorico={aoHistorico}
+          aoGirar={() => void editar({ type: "rotate", pages: [atual], degrees: 90 })}
+          aoDialogo={setDialogo}
+        />
+      )}
+
       <div className="corpo">
-        {aba && !leitura && <PainelLateral doc={doc} aba={aba} atual={atual} aoMudarAba={setAba} irPara={irPara} />}
+        {aba && !leitura && <PainelLateral doc={doc} aba={aba} atual={atual} aoMudarAba={setAba}
+            irPara={irPara}
+            aoExcluirAnotacao={(page, index) => void editar({ type: "deleteAnnotation", page, index })}
+          />}
 
         <div className="area-wrap">
           {pesquisaAberta && !leitura && (
@@ -545,8 +666,20 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar }: 
               <div className="linha" key={linha.join("-")}>
                 {linha.map((i) => (
                   <Pagina
-                    key={i}
+                    key={`${doc.revision}-${i}`}
                     doc={doc.id}
+                    revisao={doc.revision}
+                    sobreposicao={
+                      ferramenta && (
+                        <CamadaDesenho
+                          ferramenta={ferramenta}
+                          tamanho={doc.pages[i]}
+                          escala={escala}
+                          cor={cor}
+                          aoConcluir={(rects, strokes) => desenhado(i, rects, strokes)}
+                        />
+                      )
+                    }
                     indice={i}
                     tamanho={doc.pages[i]}
                     escala={escala}
@@ -575,6 +708,24 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar }: 
       </div>
 
       {impressao && <DialogoImpressao doc={doc} atual={atual} aoFechar={() => setImpressao(false)} />}
+      {dialogo === "organizar" && <Organizar doc={doc} aoAplicar={aplicarDialogo} aoFechar={() => setDialogo(null)} />}
+      {dialogo === "corte" && (
+        <DialogoCorte doc={doc} atual={atual} aoAplicar={aplicarDialogo} aoFechar={() => setDialogo(null)} />
+      )}
+      {dialogo === "compactar" && <DialogoCompactar doc={doc} aoAplicar={aplicarDialogo} aoFechar={() => setDialogo(null)} />}
+      {dialogo === "proteger" && (
+        <DialogoProteger doc={doc} aoDocumento={aoDocumento} aoFechar={() => setDialogo(null)} />
+      )}
+      {nota && (
+        <DialogoNota
+          aoFechar={() => setNota(null)}
+          aoConfirmar={(texto) => {
+            setNota(null);
+            setFerramenta(null);
+            void anotar(nota.pagina, "note", nota.rects, [], texto);
+          }}
+        />
+      )}
       {propriedades && <Propriedades doc={doc} aoFechar={() => setPropriedades(false)} />}
     </div>
   );

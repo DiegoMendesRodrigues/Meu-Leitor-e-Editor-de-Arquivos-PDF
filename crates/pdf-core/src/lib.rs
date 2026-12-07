@@ -7,6 +7,7 @@
 //! isolado por documento; a interface pública já foi pensada para isso
 //! (somente dados serializáveis entram e saem).
 
+pub mod edit;
 mod engine;
 mod error;
 mod fdf;
@@ -16,6 +17,6 @@ pub mod print;
 pub mod search;
 mod types;
 
-pub use engine::{DocId, PdfEngine};
+pub use engine::{DocId, PdfEngine, merge};
 pub use error::PdfError;
 pub use types::*;

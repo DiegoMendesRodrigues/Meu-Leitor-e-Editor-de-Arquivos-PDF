@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { memo, useEffect, useRef, useState, type RefObject } from "react";
+import { memo, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { api, urlPagina, type PageLink, type PageSize, type Rect, type TextSpan } from "../api";
 import { t } from "../i18n";
 import { tamanhoExibido, transformacaoCamada } from "./geometria";
@@ -26,8 +26,8 @@ function larguraEm100px(texto: string): number {
   return canvas.measureText(texto).width;
 }
 
-async function carregarDados(doc: number, pagina: number): Promise<DadosPagina> {
-  const chave = `${doc}:${pagina}`;
+async function carregarDados(doc: number, pagina: number, revisao: number): Promise<DadosPagina> {
+  const chave = `${doc}:${revisao}:${pagina}`;
   const existente = cache.get(chave);
   if (existente) return existente;
   const [spans, links] = await Promise.all([api.textoPagina(doc, pagina), api.linksPagina(doc, pagina)]);
@@ -48,6 +48,9 @@ export function limparCacheDocumento(doc: number) {
 
 interface Props {
   doc: number;
+  revisao: number;
+  /** Desenho de anotações, quando há uma ferramenta ativa. */
+  sobreposicao?: ReactNode;
   indice: number;
   tamanho: PageSize;
   /** Pixels CSS por ponto PDF. */
@@ -59,7 +62,7 @@ interface Props {
   aoLink: (link: PageLink) => void;
 }
 
-function Pagina({ doc, indice, tamanho, escala, raiz, destaques, ativo, registrar, aoLink }: Props) {
+function Pagina({ doc, revisao, sobreposicao, indice, tamanho, escala, raiz, destaques, ativo, registrar, aoLink }: Props) {
   const ref = useRef<HTMLDivElement | null>(null);
   const [perto, setPerto] = useState(false);
   const [src, setSrc] = useState<string | null>(null);
@@ -71,7 +74,7 @@ function Pagina({ doc, indice, tamanho, escala, raiz, destaques, ativo, registra
   const dpr = window.devicePixelRatio || 1;
   // Arredonda para múltiplos de 16 px: evita pedir nova imagem a cada pequeno ajuste.
   const larguraPx = Math.ceil((largura * dpr) / 16) * 16;
-  const url = urlPagina(doc, indice, larguraPx);
+  const url = urlPagina(doc, indice, larguraPx, revisao);
 
   // Só trabalha nas páginas visíveis ou próximas da área visível.
   useEffect(() => {
@@ -106,13 +109,13 @@ function Pagina({ doc, indice, tamanho, escala, raiz, destaques, ativo, registra
   useEffect(() => {
     if (!perto || dados) return;
     let cancelado = false;
-    carregarDados(doc, indice)
+    carregarDados(doc, indice, revisao)
       .then((d) => !cancelado && setDados(d))
       .catch(() => {});
     return () => {
       cancelado = true;
     };
-  }, [perto, dados, doc, indice]);
+  }, [perto, dados, doc, indice, revisao]);
 
   const caixa = (r: Rect) => ({
     left: r[0] * escala,
@@ -172,6 +175,7 @@ function Pagina({ doc, indice, tamanho, escala, raiz, destaques, ativo, registra
           ))}
         </div>
       )}
+      {sobreposicao}
     </div>
   );
 }

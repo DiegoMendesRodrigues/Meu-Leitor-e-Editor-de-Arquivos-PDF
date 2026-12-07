@@ -41,6 +41,13 @@ export interface DocumentInfo {
   attachments: AttachmentInfo[];
   /** Só em FDF/XFDF: itens que não puderam ser aplicados. */
   ignoredData: number | null;
+  /** Muda a cada alteração. */
+  revision: number;
+  modified: boolean;
+  canUndo: boolean;
+  canRedo: boolean;
+  protected: boolean;
+  signed: boolean;
 }
 
 export interface TextSpan {
@@ -56,6 +63,7 @@ export interface PageLink {
 
 export interface AnnotationInfo {
   page: number;
+  index: number;
   kind: string;
   contents: string | null;
   author: string | null;
@@ -102,6 +110,41 @@ export interface TrabalhoImpressao {
   frenteVerso: boolean;
 }
 
+export type OrigemPagina =
+  | { from: "doc"; page: number; rotate: number }
+  | { from: "file"; file: number; page: number; rotate: number }
+  | { from: "blank"; width: number; height: number };
+
+export type TipoAnotacao = "highlight" | "underline" | "strikeOut" | "note" | "ink" | "square" | "circle";
+
+export interface NovaAnotacao {
+  page: number;
+  kind: TipoAnotacao;
+  rects: Rect[];
+  strokes: number[][];
+  color: string;
+  contents: string;
+  author: string;
+  date: string;
+}
+
+export type Operacao =
+  | { type: "arrange"; pages: OrigemPagina[]; files: string[] }
+  | { type: "rotate"; pages: number[]; degrees: number }
+  | { type: "crop"; pages: number[]; top: number; right: number; bottom: number; left: number }
+  | { type: "annotate"; annotation: NovaAnotacao }
+  | { type: "deleteAnnotation"; page: number; index: number }
+  | { type: "compress"; dpi: number; quality: number };
+
+export interface Protecao {
+  openPassword: string;
+  ownerPassword: string;
+  print: boolean;
+  copy: boolean;
+  modify: boolean;
+  annotate: boolean;
+}
+
 /** Erro vindo do Rust: `code` é estável, `detail` é técnico. */
 export interface ErroPdf {
   code: string;
@@ -126,6 +169,15 @@ export const api = {
   imprimir: (id: number, nome: string, trabalho: TrabalhoImpressao) =>
     invoke<boolean>("imprimir", { id, nome, trabalho }),
   listarImpressoras: () => invoke<string[]>("listar_impressoras"),
+  editar: (id: number, operacao: Operacao) => invoke<DocumentInfo>("editar", { id, operacao }),
+  historico: (id: number, refazer: boolean) => invoke<DocumentInfo>("historico", { id, refazer }),
+  salvar: (id: number, destino: string | null) => invoke<DocumentInfo>("salvar", { id, destino }),
+  proteger: (id: number, protecao: Protecao | null) => invoke<DocumentInfo>("proteger", { id, protecao }),
+  removerProtecao: (id: number, senha: string) => invoke<DocumentInfo>("remover_protecao", { id, senha }),
+  extrair: (id: number, paginas: number[], destino: string) => invoke<void>("extrair", { id, paginas, destino }),
+  dividir: (id: number, aCada: number, pasta: string) => invoke<number>("dividir", { id, aCada, pasta }),
+  juntar: (arquivos: string[], destino: string) => invoke<void>("juntar", { arquivos, destino }),
+  paginasDoArquivo: (caminho: string) => invoke<number>("paginas_do_arquivo", { caminho }),
   listarRecentes: () => invoke<Recente[]>("listar_recentes"),
   removerRecente: (caminho: string) => invoke<void>("remover_recente", { caminho }),
   guardarPagina: (caminho: string, pagina: number) => invoke<void>("guardar_pagina", { caminho, pagina }),
@@ -136,6 +188,6 @@ const BASE_IMAGEM = navigator.userAgent.includes("Windows")
   : "pdfpage://localhost";
 
 /** Endereço da imagem da página, renderizada com `larguraPx` pixels de largura. */
-export function urlPagina(doc: number, pagina: number, larguraPx: number): string {
-  return `${BASE_IMAGEM}/${doc}/${pagina}/${Math.max(16, Math.round(larguraPx))}`;
+export function urlPagina(doc: number, pagina: number, larguraPx: number, revisao: number): string {
+  return `${BASE_IMAGEM}/${doc}/${pagina}/${Math.max(16, Math.round(larguraPx))}?r=${revisao}`;
 }

@@ -10,6 +10,7 @@ use image::{DynamicImage, ImageEncoder, RgbImage, imageops};
 use image::codecs::png::{CompressionType, FilterType, PngEncoder};
 use pdfium_render::prelude::*;
 
+use crate::edit::{self, Operation, PageSource, Protection};
 use crate::error::PdfError;
 use crate::fdf;
 use crate::fonts::Fonts;
@@ -25,6 +26,8 @@ const MAX_OUTLINE_ITEMS: usize = 20_000;
 const MAX_OUTLINE_DEPTH: usize = 64;
 const MAX_RENDER_WIDTH: i32 = 10_000;
 const MAX_SEARCH_HITS: usize = 5_000;
+const MAX_UNDO: usize = 30;
+const MAX_UNDO_BYTES: usize = 512 * 1024 * 1024;
 
 type Job = Box<dyn FnOnce(&mut State) + Send>;
 
@@ -33,11 +36,86 @@ struct OpenDoc {
     /// Tamanhos sem rotação, usados para converter coordenadas.
     sizes: Vec<PageSize>,
     index: HashMap<u32, Arc<PageIndex>>,
+    /// Canto inferior esquerdo da área visível de cada página.
+    origins: Vec<(f32, f32)>,
+    info: DocumentInfo,
+    session: Session,
+}
+
+/// Estado de edição. Os bytes só existem depois da primeira alteração.
+#[derive(Default)]
+struct Session {
+    current: Option<Arc<Vec<u8>>>,
+    undo: Vec<Arc<Vec<u8>>>,
+    redo: Vec<Arc<Vec<u8>>>,
+    revision: u32,
+    /// Revisão gravada em disco (identificada pelos bytes).
+    saved: Option<Arc<Vec<u8>>>,
+    /// Proteção a aplicar ao salvar.
+    protection: Option<Protection>,
+    /// A proteção original foi retirada ou há uma nova a gravar.
+    protection_changed: bool,
+    /// O arquivo original proíbe a impressão.
+    print_forbidden: bool,
+}
+
+impl Session {
+    fn modified(&self) -> bool {
+        let content = match (&self.current, &self.saved) {
+            (Some(c), Some(s)) => !Arc::ptr_eq(c, s),
+            _ => false,
+        };
+        content || self.protection_changed
+    }
 }
 
 struct State {
     pdfium: &'static Pdfium,
     docs: HashMap<DocId, OpenDoc>,
+}
+
+impl State {
+    fn insert(&mut self, id: DocId, doc: PdfDocument<'static>, info: DocumentInfo, session: Session) -> DocumentInfo {
+        let origins = doc
+            .pages()
+            .iter()
+            .map(|p| {
+                p.boundaries()
+                    .bounding()
+                    .map(|b| (b.bounds.left().value, b.bounds.bottom().value))
+                    .unwrap_or((0.0, 0.0))
+            })
+            .collect();
+        let od = OpenDoc {
+            doc,
+            sizes: info.pages.clone(),
+            index: HashMap::new(),
+            origins,
+            info: info.clone(),
+            session,
+        };
+        self.docs.insert(id, od);
+        info
+    }
+
+    /// Troca o conteúdo exibido pelos bytes atuais da sessão.
+    fn reload(&mut self, id: DocId, mut session: Session) -> Result<DocumentInfo, PdfError> {
+        let bytes = session.current.clone().ok_or(PdfError::UnknownDocument)?;
+        let old = self.docs.get(&id).ok_or(PdfError::UnknownDocument)?.info.clone();
+        let doc = self
+            .pdfium
+            .load_pdf_from_byte_vec(bytes.to_vec(), None)
+            .map_err(|e| PdfError::Open(format!("{e:?}")))?;
+        let mut info = describe(id, Path::new(&old.path), &doc, old.pdfa, bytes.len() as u64)?;
+        session.revision += 1;
+        info.ignored_data = old.ignored_data;
+        info.protected = old.protected;
+        info.revision = session.revision;
+        info.modified = session.modified();
+        info.can_undo = !session.undo.is_empty();
+        info.can_redo = !session.redo.is_empty();
+        Ok(self.insert(id, doc, info, session))
+    }
 }
 
 /// Dono exclusivo do PDFium. Cada chamada vira uma tarefa executada, em ordem,
@@ -109,9 +187,19 @@ impl PdfEngine {
                     other => PdfError::Open(format!("{other:?}")),
                 }
             })?;
-            let info = describe(id, &path, &doc, pdfa, file_size)?;
-            st.docs.insert(id, OpenDoc { doc, sizes: info.pages.clone(), index: HashMap::new() });
-            Ok(info)
+            let mut info = describe(id, &path, &doc, pdfa, file_size)?;
+            // Revisões que a biblioteca não reconhece (AES-256) vêm como erro.
+            info.protected = !matches!(
+                doc.permissions().security_handler_revision(),
+                Ok(PdfSecurityHandlerRevision::Unprotected)
+            );
+            let print_allowed = !info.protected
+                || std::fs::read(&path)
+                    .ok()
+                    .and_then(|bytes| permission_bits(st.pdfium, &bytes, password.as_deref()))
+                    .is_none_or(|bits| bits & PERMISSION_PRINT != 0);
+            let session = Session { print_forbidden: !print_allowed, ..Session::default() };
+            Ok(st.insert(id, doc, info, session))
         })
     }
 
@@ -140,9 +228,184 @@ impl PdfEngine {
                 .map_err(|e| PdfError::Open(format!("{e:?}")))?;
             let mut info = describe(id, &data_file, &doc, None, file_size)?;
             info.ignored_data = Some(ignored);
-            st.docs.insert(id, OpenDoc { doc, sizes: info.pages.clone(), index: HashMap::new() });
-            Ok(info)
+            Ok(st.insert(id, doc, info, Session::default()))
         })
+    }
+
+    /// Bytes atuais do documento, lendo o arquivo na primeira alteração.
+    fn snapshot(&self, id: DocId) -> Result<(Arc<Vec<u8>>, u32), PdfError> {
+        self.call(move |st| {
+            let od = st.docs.get_mut(&id).ok_or(PdfError::UnknownDocument)?;
+            if od.info.protected {
+                return Err(PdfError::ProtectedDocument);
+            }
+            if od.session.current.is_none() {
+                let bytes = if od.info.ignored_data.is_some() {
+                    // Dados FDF/XFDF aplicados só existem em memória.
+                    od.doc.save_to_bytes()?
+                } else {
+                    std::fs::read(&od.info.path).map_err(|_| PdfError::FileNotFound)?
+                };
+                let bytes = Arc::new(bytes);
+                od.session.current = Some(bytes.clone());
+                od.session.saved = Some(bytes);
+            }
+            Ok((od.session.current.clone().ok_or(PdfError::UnknownDocument)?, od.session.revision))
+        })
+    }
+
+    /// Aplica uma alteração. O processamento acontece fora da thread do PDFium.
+    pub fn edit(&self, id: DocId, operation: Operation) -> Result<DocumentInfo, PdfError> {
+        let (bytes, revision) = self.snapshot(id)?;
+        let mut source = edit::load(&bytes)?;
+        edit::apply(&mut source, &operation)?;
+        let new = Arc::new(edit::save(&mut source)?);
+        self.call(move |st| {
+            let od = st.docs.get_mut(&id).ok_or(PdfError::UnknownDocument)?;
+            if od.session.revision != revision {
+                return Err(PdfError::Other("o documento mudou durante a operação".into()));
+            }
+            let mut session = std::mem::take(&mut od.session);
+            if let Some(previous) = session.current.replace(new) {
+                session.undo.push(previous);
+            }
+            session.redo.clear();
+            let mut total: usize = session.undo.iter().map(|b| b.len()).sum();
+            while session.undo.len() > MAX_UNDO || (total > MAX_UNDO_BYTES && session.undo.len() > 1) {
+                total -= session.undo.remove(0).len();
+            }
+            st.reload(id, session)
+        })
+    }
+
+    /// Desfaz (`redo = false`) ou refaz a última alteração.
+    pub fn history(&self, id: DocId, redo: bool) -> Result<DocumentInfo, PdfError> {
+        self.call(move |st| {
+            let od = st.docs.get_mut(&id).ok_or(PdfError::UnknownDocument)?;
+            let target = if redo { od.session.redo.pop() } else { od.session.undo.pop() };
+            let Some(target) = target else {
+                return Ok(od.info.clone());
+            };
+            let mut session = std::mem::take(&mut od.session);
+            if let Some(current) = session.current.replace(target) {
+                if redo { session.undo.push(current) } else { session.redo.push(current) }
+            }
+            st.reload(id, session)
+        })
+    }
+
+    /// Define a proteção que será gravada ao salvar (`None` grava sem proteção).
+    pub fn set_protection(&self, id: DocId, protection: Option<Protection>) -> Result<DocumentInfo, PdfError> {
+        let (bytes, _) = self.snapshot(id)?;
+        if let Some(p) = &protection {
+            // Valida já, para não falhar só na hora de salvar.
+            edit::protect(&bytes, p)?;
+        }
+        self.call(move |st| {
+            let od = st.docs.get_mut(&id).ok_or(PdfError::UnknownDocument)?;
+            od.session.protection = protection;
+            od.session.protection_changed = true;
+            od.info.modified = true;
+            Ok(od.info.clone())
+        })
+    }
+
+    /// Libera a edição de um documento protegido. Exige a senha do proprietário.
+    pub fn remove_protection(&self, id: DocId, owner_password: String) -> Result<DocumentInfo, PdfError> {
+        let path = self.call(move |st| {
+            Ok(st.docs.get(&id).ok_or(PdfError::UnknownDocument)?.info.path.clone())
+        })?;
+        let original = std::fs::read(&path).map_err(|_| PdfError::FileNotFound)?;
+        let check = original.clone();
+        let password = owner_password.clone();
+        self.call(move |st| match permission_bits(st.pdfium, &check, Some(&password)) {
+            Some(bits) if bits & PERMISSION_ALL == PERMISSION_ALL => Ok(()),
+            _ => Err(PdfError::NotOwner),
+        })?;
+        let mut plain = lopdf::Document::load_mem_with_options(
+            &original,
+            lopdf::LoadOptions::with_password(&owner_password),
+        )
+        .map_err(|e| PdfError::Open(e.to_string()))?;
+        if plain.is_encrypted() {
+            return Err(PdfError::NotOwner);
+        }
+        let plain = Arc::new(edit::save(&mut plain)?);
+        self.call(move |st| {
+            let od = st.docs.get_mut(&id).ok_or(PdfError::UnknownDocument)?;
+            od.info.protected = false;
+            let session = Session {
+                current: Some(plain.clone()),
+                saved: Some(plain),
+                revision: od.session.revision,
+                protection_changed: true,
+                ..Session::default()
+            };
+            st.reload(id, session)
+        })
+    }
+
+    /// Grava em `destination` (ou no próprio arquivo), de forma atômica.
+    pub fn save(&self, id: DocId, destination: Option<PathBuf>) -> Result<DocumentInfo, PdfError> {
+        let (bytes, _) = self.snapshot(id)?;
+        let (path, protection, from_data) = self.call(move |st| {
+            let od = st.docs.get(&id).ok_or(PdfError::UnknownDocument)?;
+            Ok((PathBuf::from(&od.info.path), od.session.protection.clone(), od.info.ignored_data.is_some()))
+        })?;
+        // Um FDF/XFDF nunca é sobrescrito com o PDF.
+        if destination.is_none() && from_data {
+            return Err(PdfError::NeedsDestination);
+        }
+        let target = destination.unwrap_or(path);
+        let output = match &protection {
+            Some(p) => edit::protect(&bytes, p)?,
+            None => bytes.to_vec(),
+        };
+        write_atomic(&target, &output)?;
+        self.call(move |st| {
+            let od = st.docs.get_mut(&id).ok_or(PdfError::UnknownDocument)?;
+            od.session.saved = od.session.current.clone();
+            od.session.protection_changed = false;
+            od.info.path = target.to_string_lossy().into_owned();
+            od.info.file_name = target.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            od.info.ignored_data = None;
+            od.info.file_size = output.len() as u64;
+            od.info.modified = false;
+            Ok(od.info.clone())
+        })
+    }
+
+    /// Grava um novo PDF só com as páginas indicadas.
+    pub fn extract(&self, id: DocId, pages: Vec<u32>, destination: PathBuf) -> Result<(), PdfError> {
+        let (bytes, _) = self.snapshot(id)?;
+        let mut source = edit::load(&bytes)?;
+        let pages = pages.into_iter().map(|page| PageSource::Doc { page, rotate: 0 }).collect();
+        edit::apply(&mut source, &Operation::Arrange { pages, files: Vec::new() })?;
+        write_atomic(&destination, &edit::save(&mut source)?)
+    }
+
+    /// Divide em arquivos de `every` páginas dentro de `folder`. Não sobrescreve.
+    pub fn split(&self, id: DocId, every: u32, folder: PathBuf) -> Result<u32, PdfError> {
+        let (bytes, _) = self.snapshot(id)?;
+        let (stem, total) = self.call(move |st| {
+            let od = st.docs.get(&id).ok_or(PdfError::UnknownDocument)?;
+            let stem = Path::new(&od.info.file_name).file_stem().map(|s| s.to_string_lossy().into_owned());
+            Ok((stem.unwrap_or_else(|| "documento".into()), od.sizes.len() as u32))
+        })?;
+        let every = every.max(1);
+        let parts = total.div_ceil(every);
+        let names: Vec<PathBuf> = (0..parts).map(|i| folder.join(format!("{stem} - parte {}.pdf", i + 1))).collect();
+        if names.iter().any(|n| n.exists()) {
+            return Err(PdfError::AlreadyExists);
+        }
+        for (i, name) in names.iter().enumerate() {
+            let first = i as u32 * every;
+            let mut source = edit::load(&bytes)?;
+            let pages = (first..total.min(first + every)).map(|page| PageSource::Doc { page, rotate: 0 }).collect();
+            edit::apply(&mut source, &Operation::Arrange { pages, files: Vec::new() })?;
+            write_atomic(name, &edit::save(&mut source)?)?;
+        }
+        Ok(parts)
     }
 
     pub fn close(&self, id: DocId) -> Result<(), PdfError> {
@@ -177,6 +440,7 @@ impl PdfEngine {
         self.call(move |st| {
             let od = st.docs.get(&id).ok_or(PdfError::UnknownDocument)?;
             let size = od.sizes.get(page as usize).ok_or(PdfError::PageOutOfRange)?.clone();
+            let origin = od.origins[page as usize];
             let p = get_page(&od.doc, page)?;
             let text = p.text()?;
             let mut spans = Vec::new();
@@ -185,7 +449,7 @@ impl PdfEngine {
                 if t.trim().is_empty() {
                     continue;
                 }
-                spans.push(TextSpan { text: t, rect: to_rect(&seg.bounds(), &size) });
+                spans.push(TextSpan { text: t, rect: to_rect(&seg.bounds(), &size, origin) });
             }
             Ok(spans)
         })
@@ -199,7 +463,7 @@ impl PdfEngine {
             let mut out = Vec::new();
             for link in p.links().iter() {
                 let Ok(rect) = link.rect() else { continue };
-                let mut target = PageLink { rect: to_rect(&rect, &size), page: None, uri: None };
+                let mut target = PageLink { rect: to_rect(&rect, &size, od.origins[page as usize]), page: None, uri: None };
                 if let Some(dest) = link.destination() {
                     target.page = dest.page_index().ok().map(|i| i as u32);
                 } else if let Some(action) = link.action() {
@@ -226,7 +490,7 @@ impl PdfEngine {
             let mut out = Vec::new();
             for (index, page) in od.doc.pages().iter().enumerate() {
                 let size = &od.sizes[index];
-                for annot in page.annotations().iter() {
+                for (position, annot) in page.annotations().iter().enumerate() {
                     let kind = annot.annotation_type();
                     if matches!(
                         kind,
@@ -239,11 +503,12 @@ impl PdfEngine {
                     }
                     out.push(AnnotationInfo {
                         page: index as u32,
+                        index: position as u32,
                         kind: format!("{kind:?}"),
                         contents: annot.contents().filter(|c| !c.trim().is_empty()),
                         author: annot.creator().filter(|c| !c.trim().is_empty()),
                         modified: annot.modification_date(),
-                        rect: annot.bounds().ok().map(|r| to_rect(&r, size)),
+                        rect: annot.bounds().ok().map(|r| to_rect(&r, size, od.origins[index])),
                     });
                 }
             }
@@ -287,10 +552,7 @@ impl PdfEngine {
     pub fn print_pages(&self, id: DocId, ranges: String) -> Result<Vec<u32>, PdfError> {
         self.call(move |st| {
             let od = st.docs.get(&id).ok_or(PdfError::UnknownDocument)?;
-            let permissions = od.doc.permissions();
-            if !permissions.can_print_high_quality().unwrap_or(true)
-                && !permissions.can_print_only_low_quality().unwrap_or(false)
-            {
+            if od.session.print_forbidden {
                 return Err(PdfError::PrintForbidden);
             }
             parse_ranges(&ranges, od.sizes.len() as u32)
@@ -385,6 +647,56 @@ fn compose_sheet(
     Ok(sheet)
 }
 
+/// Grava num arquivo temporário na mesma pasta e depois substitui o destino.
+fn write_atomic(target: &Path, bytes: &[u8]) -> Result<(), PdfError> {
+    let mut temporary = target.as_os_str().to_owned();
+    temporary.push(".tmp-meuleitor");
+    let temporary = PathBuf::from(temporary);
+    let result = std::fs::write(&temporary, bytes).and_then(|()| std::fs::rename(&temporary, target));
+    result.map_err(|e| {
+        let _ = std::fs::remove_file(&temporary);
+        PdfError::Save(e.to_string())
+    })
+}
+
+/// Junta vários PDFs num arquivo novo.
+pub fn merge(files: &[PathBuf], destination: &Path) -> Result<(), PdfError> {
+    let (first, rest) = files.split_first().ok_or(PdfError::FileNotFound)?;
+    let count = |path: &PathBuf| -> Result<u32, PdfError> {
+        let bytes = std::fs::read(path).map_err(|_| PdfError::FileNotFound)?;
+        Ok(edit::load(&bytes)?.get_pages().len() as u32)
+    };
+    let mut pages: Vec<PageSource> = (0..count(first)?).map(|page| PageSource::Doc { page, rotate: 0 }).collect();
+    for (file, path) in rest.iter().enumerate() {
+        pages.extend((0..count(path)?).map(|page| PageSource::File { file, page, rotate: 0 }));
+    }
+    let bytes = std::fs::read(first).map_err(|_| PdfError::FileNotFound)?;
+    let mut doc = edit::load(&bytes)?;
+    edit::apply(&mut doc, &Operation::Arrange { pages, files: rest.to_vec() })?;
+    write_atomic(destination, &edit::save(&mut doc)?)
+}
+
+/// Bits de permissão do PDF (tabela 22 da especificação); `None` se a senha não
+/// abrir o arquivo. Com a senha do proprietário todos vêm ligados. A consulta é
+/// direta porque a biblioteca de alto nível não reconhece o AES-256.
+fn permission_bits(pdfium: &Pdfium, bytes: &[u8], password: Option<&str>) -> Option<u32> {
+    let bindings = pdfium.bindings();
+    // SAFETY: `bytes` vive até o documento ser fechado, logo abaixo.
+    unsafe {
+        let handle = bindings.FPDF_LoadMemDocument64(bytes, password);
+        if handle.is_null() {
+            return None;
+        }
+        let bits = bindings.FPDF_GetDocPermissions(handle) as u32;
+        bindings.FPDF_CloseDocument(handle);
+        Some(bits)
+    }
+}
+
+const PERMISSION_PRINT: u32 = 1 << 2;
+/// Imprimir, modificar, copiar e anotar.
+const PERMISSION_ALL: u32 = 0b111100;
+
 fn bind(dirs: &[PathBuf], font_dirs: Vec<PathBuf>) -> Result<&'static Pdfium, PdfError> {
     let ready = |bindings| {
         let mut pdfium = Pdfium::new(bindings);
@@ -421,6 +733,7 @@ fn page_index(od: &mut OpenDoc, page: u32) -> Result<Arc<PageIndex>, PdfError> {
         return Ok(i.clone());
     }
     let size = od.sizes[page as usize].clone();
+    let origin = od.origins[page as usize];
     let p = get_page(&od.doc, page)?;
     let text = p.text()?;
     let chars = text
@@ -428,7 +741,7 @@ fn page_index(od: &mut OpenDoc, page: u32) -> Result<Arc<PageIndex>, PdfError> {
         .iter()
         .filter_map(|c| {
             let ch = c.unicode_char()?;
-            let rect = c.loose_bounds().ok().map(|r| to_rect(&r, &size));
+            let rect = c.loose_bounds().ok().map(|r| to_rect(&r, &size, origin));
             Some(CharBox { ch, rect })
         })
         .collect();
@@ -439,9 +752,9 @@ fn page_index(od: &mut OpenDoc, page: u32) -> Result<Arc<PageIndex>, PdfError> {
 
 /// Converte um retângulo do PDFium (origem embaixo) para `[x, y, l, a]` com
 /// origem no topo, no espaço sem rotação.
-fn to_rect(r: &PdfRect, size: &PageSize) -> Rect {
-    let left = r.left().value;
-    let top = r.top().value;
+fn to_rect(r: &PdfRect, size: &PageSize, origin: (f32, f32)) -> Rect {
+    let left = r.left().value - origin.0;
+    let top = r.top().value - origin.1;
     [left, size.height - top, r.width().value.abs(), r.height().value.abs()]
 }
 
@@ -509,6 +822,12 @@ fn describe(
         outline,
         attachments,
         ignored_data: None,
+        revision: 0,
+        modified: false,
+        can_undo: false,
+        can_redo: false,
+        protected: false,
+        signed: !doc.signatures().is_empty(),
     })
 }
 

@@ -15,6 +15,7 @@ interface Props {
   versao: string;
   aoEscolher: () => void;
   aoAbrirCaminho: (caminho: string) => void;
+  aoJuntar: () => void;
 }
 
 function pasta(caminho: string): string {
@@ -22,7 +23,7 @@ function pasta(caminho: string): string {
   return i > 0 ? caminho.slice(0, i) : caminho;
 }
 
-export default function Inicio({ versao, aoEscolher, aoAbrirCaminho }: Props) {
+export default function Inicio({ versao, aoEscolher, aoAbrirCaminho, aoJuntar }: Props) {
   const [recentes, setRecentes] = useState<Recente[] | null>(null);
 
   useEffect(() => {
@@ -44,6 +45,7 @@ export default function Inicio({ versao, aoEscolher, aoAbrirCaminho }: Props) {
           <FolderOpen size={20} aria-hidden />
           {t("inicio.abrir")}
         </button>
+        <button onClick={aoJuntar}>{t("inicio.juntar")}</button>
       </section>
 
       <section className="inicio-recentes" aria-labelledby="titulo-recentes">

@@ -979,3 +979,145 @@ a:hover {
   gap: 8px;
   margin-top: 4px;
 }
+
+.barra-edicao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--superficie-2);
+}
+
+.barra-edicao input[type="color"] {
+  width: 28px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.barra-edicao .dica {
+  font-size: 12px;
+  color: var(--texto-3);
+}
+
+.pagina {
+  position: relative;
+}
+
+.camada-desenho {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 5;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.form-impressao .rotulo {
+  min-width: 190px;
+}
+
+.form-impressao textarea {
+  font: inherit;
+  resize: vertical;
+}
+
+.organizar {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  background: var(--superficie);
+}
+
+.organizar-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+}
+
+.organizar-barra button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.organizar-barra input {
+  width: 56px;
+}
+
+.organizar-barra .espaco {
+  flex: 1;
+}
+
+.organizar > .dica {
+  margin: 0 16px;
+  font-size: 12px;
+  color: var(--texto-3);
+}
+
+.organizar-grade {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 12px;
+  margin: 0;
+  padding: 16px;
+  overflow: auto;
+  list-style: none;
+  user-select: none;
+}
+
+.organizar-grade li {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+
+.organizar-folha {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.organizar-folha img {
+  box-shadow: var(--sombra-2);
+}
+
+.organizar-marcador {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  border: 1px dashed var(--texto-3);
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+
+.juntar-lista li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.juntar-lista li span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.comentario-linha {
+  display: flex;
+  align-items: flex-start;
+}
+
+.comentario-linha .comentario {
+  flex: 1;
+}

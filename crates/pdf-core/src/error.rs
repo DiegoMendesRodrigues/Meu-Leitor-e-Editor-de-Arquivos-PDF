@@ -19,6 +19,20 @@ pub enum PdfError {
     UnknownDocument,
     #[error("página inexistente")]
     PageOutOfRange,
+    #[error("não foi possível gravar o arquivo: {0}")]
+    Save(String),
+    #[error("escolha onde salvar o PDF")]
+    NeedsDestination,
+    #[error("já existem arquivos com esses nomes na pasta escolhida")]
+    AlreadyExists,
+    #[error("o documento está protegido; remova a proteção para alterá-lo")]
+    ProtectedDocument,
+    #[error("senha do proprietário incorreta")]
+    NotOwner,
+    #[error("informe uma senha do proprietário diferente da senha de abertura")]
+    OwnerPasswordRequired,
+    #[error("as margens deixam a página pequena demais")]
+    CropTooLarge,
     #[error("o PDF indicado pelo arquivo de dados não foi encontrado")]
     ReferenceNotFound,
     #[error("dados de formulário não podem ser aplicados a um PDF protegido")]
@@ -41,6 +55,13 @@ impl PdfError {
             PdfError::Open(_) => "abrir",
             PdfError::UnknownDocument => "documento_desconhecido",
             PdfError::PageOutOfRange => "pagina_inexistente",
+            PdfError::Save(_) => "salvar",
+            PdfError::NeedsDestination => "falta_destino",
+            PdfError::AlreadyExists => "ja_existe",
+            PdfError::ProtectedDocument => "protegido",
+            PdfError::NotOwner => "senha_proprietario",
+            PdfError::OwnerPasswordRequired => "falta_senha_proprietario",
+            PdfError::CropTooLarge => "corte_grande",
             PdfError::ReferenceNotFound => "pdf_de_referencia",
             PdfError::ProtectedReference => "dados_protegido",
             PdfError::InvalidRange => "intervalo",

@@ -9,6 +9,8 @@ import Inicio from "./componentes/Inicio";
 import Visualizador from "./componentes/Visualizador";
 import DialogoSenha from "./componentes/DialogoSenha";
 import Aviso from "./componentes/Aviso";
+import DialogoJuntar from "./componentes/DialogoJuntar";
+import { podeDescartar } from "./edicao/acoes";
 
 interface Aberto {
   doc: DocumentInfo;
@@ -24,6 +26,7 @@ export default function App() {
   const [erro, setErro] = useState<{ titulo?: string; mensagem: string; detalhe?: string } | null>(null);
   const [arrastando, setArrastando] = useState(false);
   const [abrindo, setAbrindo] = useState(false);
+  const [juntando, setJuntando] = useState(false);
   const abertoRef = useRef<Aberto | null>(null);
   abertoRef.current = aberto;
 
@@ -33,6 +36,7 @@ export default function App() {
       setErro({ mensagem: t("erro.formato") });
       return;
     }
+    if (!(await podeDescartar(abertoRef.current?.doc))) return;
     setAbrindo(true);
     try {
       const r = await api.abrir(caminho, senha, pdf);
@@ -76,8 +80,13 @@ export default function App() {
     if (typeof escolhido === "string") await abrirCaminho(escolhido);
   }, [abrirCaminho]);
 
-  const fecharDocumento = useCallback(() => {
+  const atualizarDocumento = useCallback((doc: DocumentInfo) => {
+    setAberto((a) => (a && a.doc.id === doc.id ? { ...a, doc } : a));
+  }, []);
+
+  const fecharDocumento = useCallback(async () => {
     const atual = abertoRef.current;
+    if (!(await podeDescartar(atual?.doc))) return;
     if (atual) void api.fechar(atual.doc.id);
     setAberto(null);
   }, []);
@@ -112,6 +121,16 @@ export default function App() {
     };
   }, [abrirCaminho]);
 
+  // Fechar a janela com alterações não salvas pede confirmação.
+  useEffect(() => {
+    const desligar = getCurrentWindow().onCloseRequested(async (ev) => {
+      if (!(await podeDescartar(abertoRef.current?.doc))) ev.preventDefault();
+    });
+    return () => {
+      void desligar.then((f) => f());
+    };
+  }, []);
+
   // Ctrl+O em qualquer tela.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -132,11 +151,19 @@ export default function App() {
           doc={aberto.doc}
           paginaInicial={aberto.paginaInicial}
           aoAbrir={escolherArquivo}
-          aoFechar={fecharDocumento}
+          aoFechar={() => void fecharDocumento()}
+          aoDocumento={atualizarDocumento}
         />
       ) : (
-        <Inicio versao={inicial?.versao ?? ""} aoEscolher={escolherArquivo} aoAbrirCaminho={abrirCaminho} />
+        <Inicio
+          versao={inicial?.versao ?? ""}
+          aoEscolher={escolherArquivo}
+          aoAbrirCaminho={abrirCaminho}
+          aoJuntar={() => setJuntando(true)}
+        />
       )}
+
+      {juntando && <DialogoJuntar aoJuntado={(c) => void abrirCaminho(c)} aoFechar={() => setJuntando(false)} />}
 
       {arrastando && (
         <div className="soltar" aria-live="polite">

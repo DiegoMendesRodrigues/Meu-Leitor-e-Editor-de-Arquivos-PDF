@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { memo, useEffect, useRef, useState } from "react";
 import { save, message } from "@tauri-apps/plugin-dialog";
-import { Bookmark, ChevronDown, ChevronRight, Download, LayoutGrid, MessageSquare, Paperclip } from "lucide-react";
+import { Bookmark, ChevronDown, ChevronRight, Download, LayoutGrid, MessageSquare, Paperclip, Trash2 } from "lucide-react";
 import { api, urlPagina, type AnnotationInfo, type DocumentInfo, type OutlineItem } from "../api";
 import { dataPdf, formatarData, formatarTamanho, t, temChave } from "../i18n";
 import { tamanhoExibido } from "./geometria";
@@ -14,6 +14,7 @@ interface Props {
   atual: number;
   aoMudarAba: (aba: Aba) => void;
   irPara: (pagina: number) => void;
+  aoExcluirAnotacao: (pagina: number, indice: number) => void;
 }
 
 const ABAS: { id: Aba; icone: typeof LayoutGrid; rotulo: Parameters<typeof t>[0] }[] = [
@@ -23,7 +24,7 @@ const ABAS: { id: Aba; icone: typeof LayoutGrid; rotulo: Parameters<typeof t>[0]
   { id: "comentarios", icone: MessageSquare, rotulo: "painel.comentarios" },
 ];
 
-export default function PainelLateral({ doc, aba, atual, aoMudarAba, irPara }: Props) {
+export default function PainelLateral({ doc, aba, atual, aoMudarAba, irPara, aoExcluirAnotacao }: Props) {
   return (
     <aside className="painel" aria-label={t("barra.painel")}>
       <div className="painel-abas" role="tablist">
@@ -48,7 +49,7 @@ export default function PainelLateral({ doc, aba, atual, aoMudarAba, irPara }: P
         {aba === "miniaturas" && <Miniaturas doc={doc} atual={atual} irPara={irPara} />}
         {aba === "marcadores" && <Marcadores itens={doc.outline} atual={atual} irPara={irPara} />}
         {aba === "anexos" && <Anexos doc={doc} />}
-        {aba === "comentarios" && <Comentarios doc={doc} irPara={irPara} />}
+        {aba === "comentarios" && <Comentarios doc={doc} irPara={irPara} aoExcluir={aoExcluirAnotacao} />}
       </div>
     </aside>
   );
@@ -85,7 +86,7 @@ const Miniaturas = memo(function Miniaturas({
               aria-label={t("painel.paginaN", { n: i + 1 })}
             >
               <img
-                src={urlPagina(doc.id, i, LARGURA_MINIATURA * dpr)}
+                src={urlPagina(doc.id, i, LARGURA_MINIATURA * dpr, doc.revision)}
                 width={LARGURA_MINIATURA}
                 height={Math.round((LARGURA_MINIATURA * h) / w)}
                 loading="lazy"
@@ -186,7 +187,15 @@ function Anexos({ doc }: { doc: DocumentInfo }) {
   );
 }
 
-function Comentarios({ doc, irPara }: { doc: DocumentInfo; irPara: (p: number) => void }) {
+function Comentarios({
+  doc,
+  irPara,
+  aoExcluir,
+}: {
+  doc: DocumentInfo;
+  irPara: (p: number) => void;
+  aoExcluir: (pagina: number, indice: number) => void;
+}) {
   const [itens, setItens] = useState<AnnotationInfo[] | null>(null);
   useEffect(() => {
     let cancelado = false;
@@ -197,7 +206,7 @@ function Comentarios({ doc, irPara }: { doc: DocumentInfo; irPara: (p: number) =
     return () => {
       cancelado = true;
     };
-  }, [doc.id]);
+  }, [doc.id, doc.revision]);
 
   if (!itens) return <p className="vazio">{t("painel.carregando")}</p>;
   if (itens.length === 0) return <p className="vazio">{t("painel.semComentarios")}</p>;
@@ -207,7 +216,7 @@ function Comentarios({ doc, irPara }: { doc: DocumentInfo; irPara: (p: number) =
         const chave = `anot.${a.kind}`;
         const data = dataPdf(a.modified);
         return (
-          <li key={i}>
+          <li key={i} className="comentario-linha">
             <button className="comentario" onClick={() => irPara(a.page)}>
               <span className="comentario-topo">
                 <strong>{temChave(chave) ? t(chave) : t("anot.outro")}</strong>
@@ -220,6 +229,16 @@ function Comentarios({ doc, irPara }: { doc: DocumentInfo; irPara: (p: number) =
                 </small>
               )}
             </button>
+            {!doc.protected && (
+              <button
+                className="icone pequeno"
+                onClick={() => aoExcluir(a.page, a.index)}
+                title={t("painel.excluirComentario")}
+                aria-label={t("painel.excluirComentario")}
+              >
+                <Trash2 size={14} />
+              </button>
+            )}
           </li>
         );
       })}

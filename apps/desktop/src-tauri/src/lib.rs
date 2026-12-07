@@ -10,6 +10,7 @@ use std::sync::{Arc, Mutex};
 use pdf_core::{
     AnnotationInfo, DocumentInfo, PageLink, PdfEngine, PdfError, SearchResult, TextSpan,
 };
+use pdf_core::edit::{Operation, Protection};
 use serde::Serialize;
 use tauri::http::{Response, StatusCode, header};
 use tauri::{AppHandle, Manager, State};
@@ -158,6 +159,76 @@ async fn listar_impressoras() -> Result<Vec<String>, PdfError> {
 }
 
 #[tauri::command]
+async fn editar(estado: State<'_, Estado>, id: u32, operacao: Operation) -> Result<DocumentInfo, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.edit(id, operacao)).await
+}
+
+#[tauri::command]
+async fn historico(estado: State<'_, Estado>, id: u32, refazer: bool) -> Result<DocumentInfo, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.history(id, refazer)).await
+}
+
+#[tauri::command]
+async fn salvar(estado: State<'_, Estado>, id: u32, destino: Option<String>) -> Result<DocumentInfo, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.save(id, destino.map(PathBuf::from))).await
+}
+
+#[tauri::command]
+async fn proteger(
+    estado: State<'_, Estado>,
+    id: u32,
+    protecao: Option<Protection>,
+) -> Result<DocumentInfo, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.set_protection(id, protecao)).await
+}
+
+#[tauri::command]
+async fn remover_protecao(estado: State<'_, Estado>, id: u32, senha: String) -> Result<DocumentInfo, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.remove_protection(id, senha)).await
+}
+
+#[tauri::command]
+async fn extrair(estado: State<'_, Estado>, id: u32, paginas: Vec<u32>, destino: String) -> Result<(), PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.extract(id, paginas, PathBuf::from(destino))).await
+}
+
+#[tauri::command]
+async fn dividir(estado: State<'_, Estado>, id: u32, a_cada: u32, pasta: String) -> Result<u32, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.split(id, a_cada, PathBuf::from(pasta))).await
+}
+
+#[tauri::command]
+async fn juntar(arquivos: Vec<String>, destino: String) -> Result<(), PdfError> {
+    em_segundo_plano(move || {
+        let arquivos: Vec<PathBuf> = arquivos.into_iter().map(PathBuf::from).collect();
+        pdf_core::merge(&arquivos, &PathBuf::from(destino))
+    })
+    .await
+}
+
+/// Número de páginas e tamanhos de um arquivo a inserir.
+#[tauri::command]
+async fn paginas_do_arquivo(estado: State<'_, Estado>, caminho: String) -> Result<u32, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || {
+        let doc = motor.open(PathBuf::from(caminho), None)?;
+        motor.close(doc.id)?;
+        if doc.protected {
+            return Err(PdfError::ProtectedDocument);
+        }
+        Ok(doc.pages.len() as u32)
+    })
+    .await
+}
+
+#[tauri::command]
 fn listar_recentes(estado: State<'_, Estado>) -> Vec<Recente> {
     estado.recentes.lock().unwrap().listar()
 }
@@ -255,6 +326,15 @@ pub fn run() {
             anotacoes,
             pesquisar,
             salvar_anexo,
+            editar,
+            historico,
+            salvar,
+            proteger,
+            remover_protecao,
+            extrair,
+            dividir,
+            juntar,
+            paginas_do_arquivo,
             imprimir,
             listar_impressoras,
             listar_recentes,

@@ -16,6 +16,7 @@ unicode-normalization.workspace = true
 lopdf = "0.48.0"
 roxmltree = "0.21.2"
 fontdb = "0.24.0"
+getrandom = "0.4.4"
 
 [dev-dependencies]
 image.workspace = true
