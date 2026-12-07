@@ -1,0 +1,258 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Processo principal: liga a interface ao motor de PDF.
+
+mod impressao;
+mod recentes;
+
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+
+use pdf_core::{
+    AnnotationInfo, DocumentInfo, PageLink, PdfEngine, PdfError, SearchResult, TextSpan,
+};
+use serde::Serialize;
+use tauri::http::{Response, StatusCode, header};
+use tauri::{AppHandle, Manager, State};
+
+use recentes::{Recente, Recentes};
+
+struct Estado {
+    motor: Result<Arc<PdfEngine>, String>,
+    recentes: Mutex<Recentes>,
+    arquivo_inicial: Mutex<Option<String>>,
+}
+
+impl Estado {
+    fn motor(&self) -> Result<Arc<PdfEngine>, PdfError> {
+        self.motor.clone().map_err(PdfError::Library)
+    }
+}
+
+/// Executa trabalho bloqueante do motor fora da thread da interface.
+async fn em_segundo_plano<T: Send + 'static>(
+    f: impl FnOnce() -> Result<T, PdfError> + Send + 'static,
+) -> Result<T, PdfError> {
+    tauri::async_runtime::spawn_blocking(f)
+        .await
+        .map_err(|e| PdfError::Other(e.to_string()))?
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct EstadoInicial {
+    erro_motor: Option<String>,
+    arquivo_inicial: Option<String>,
+    versao: String,
+}
+
+#[tauri::command]
+fn estado_inicial(app: AppHandle, estado: State<'_, Estado>) -> EstadoInicial {
+    EstadoInicial {
+        erro_motor: estado.motor.as_ref().err().cloned(),
+        arquivo_inicial: estado.arquivo_inicial.lock().unwrap().take(),
+        versao: app.package_info().version.to_string(),
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Aberto {
+    documento: DocumentInfo,
+    ultima_pagina: u32,
+}
+
+#[tauri::command]
+async fn abrir_documento(
+    estado: State<'_, Estado>,
+    caminho: String,
+    senha: Option<String>,
+    pdf: Option<String>,
+) -> Result<Aberto, PdfError> {
+    let motor = estado.motor()?;
+    let documento = em_segundo_plano(move || {
+        let caminho = PathBuf::from(caminho);
+        let dados = caminho
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("fdf") || e.eq_ignore_ascii_case("xfdf"));
+        if dados {
+            motor.open_data(caminho, pdf.map(PathBuf::from))
+        } else {
+            motor.open(caminho, senha)
+        }
+    })
+    .await?;
+    let ultima_pagina = estado.recentes.lock().unwrap().registrar(
+        &documento.path,
+        &documento.file_name,
+        documento.pages.len() as u32,
+    );
+    Ok(Aberto { documento, ultima_pagina })
+}
+
+#[tauri::command]
+async fn fechar_documento(estado: State<'_, Estado>, id: u32) -> Result<(), PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.close(id)).await
+}
+
+#[tauri::command]
+async fn texto_pagina(estado: State<'_, Estado>, id: u32, pagina: u32) -> Result<Vec<TextSpan>, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.page_text(id, pagina)).await
+}
+
+#[tauri::command]
+async fn links_pagina(estado: State<'_, Estado>, id: u32, pagina: u32) -> Result<Vec<PageLink>, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.page_links(id, pagina)).await
+}
+
+#[tauri::command]
+async fn anotacoes(estado: State<'_, Estado>, id: u32) -> Result<Vec<AnnotationInfo>, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.annotations(id)).await
+}
+
+#[tauri::command]
+async fn pesquisar(estado: State<'_, Estado>, id: u32, termo: String) -> Result<SearchResult, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.search(id, termo)).await
+}
+
+#[tauri::command]
+async fn salvar_anexo(
+    estado: State<'_, Estado>,
+    id: u32,
+    indice: u32,
+    destino: String,
+) -> Result<(), PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.save_attachment(id, indice, PathBuf::from(destino))).await
+}
+
+/// Imprime o documento. Devolve `false` se o usuário cancelar no diálogo do
+/// sistema.
+#[tauri::command]
+async fn imprimir(
+    janela: tauri::WebviewWindow,
+    estado: State<'_, Estado>,
+    id: u32,
+    nome: String,
+    trabalho: impressao::Trabalho,
+) -> Result<bool, PdfError> {
+    let motor = estado.motor()?;
+    #[cfg(windows)]
+    let dono = janela.hwnd().map_err(|e| PdfError::Other(e.to_string()))?.0 as isize;
+    #[cfg(not(windows))]
+    let dono = {
+        let _ = janela;
+        0
+    };
+    em_segundo_plano(move || impressao::imprimir(&motor, id, &nome, &trabalho, dono)).await
+}
+
+/// Impressoras instaladas (usado no Linux; no Windows o diálogo é o do sistema).
+#[tauri::command]
+async fn listar_impressoras() -> Result<Vec<String>, PdfError> {
+    em_segundo_plano(|| Ok(impressao::impressoras())).await
+}
+
+#[tauri::command]
+fn listar_recentes(estado: State<'_, Estado>) -> Vec<Recente> {
+    estado.recentes.lock().unwrap().listar()
+}
+
+#[tauri::command]
+fn remover_recente(estado: State<'_, Estado>, caminho: String) {
+    estado.recentes.lock().unwrap().remover(&caminho);
+}
+
+#[tauri::command]
+fn guardar_pagina(estado: State<'_, Estado>, caminho: String, pagina: u32) {
+    estado.recentes.lock().unwrap().guardar_pagina(&caminho, pagina);
+}
+
+/// Pastas onde procurar a biblioteca PDFium, em ordem de preferência.
+fn pastas_pdfium(app: &AppHandle) -> Vec<PathBuf> {
+    let mut pastas = Vec::new();
+    if let Ok(r) = app.path().resource_dir() {
+        pastas.push(r.join("pdfium"));
+    }
+    if let Some(exe) = std::env::current_exe().ok().and_then(|p| p.parent().map(PathBuf::from)) {
+        pastas.push(exe.join("pdfium"));
+        pastas.push(exe);
+    }
+    // Durante o desenvolvimento: a pasta baixada por scripts/obter-pdfium.
+    pastas.push(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("pdfium"));
+    pastas
+}
+
+/// Imagem de página: `pdfpage://localhost/<documento>/<pagina>/<largura>`.
+fn renderizar_pagina(app: &AppHandle, caminho: &str) -> Response<Vec<u8>> {
+    let erro = |status: StatusCode| Response::builder().status(status).body(Vec::new()).unwrap();
+    let partes: Vec<u32> = caminho.trim_matches('/').split('/').filter_map(|p| p.parse().ok()).collect();
+    let [id, pagina, largura] = partes[..] else {
+        return erro(StatusCode::BAD_REQUEST);
+    };
+    let Ok(motor) = app.state::<Estado>().motor() else {
+        return erro(StatusCode::SERVICE_UNAVAILABLE);
+    };
+    match motor.render_png(id, pagina, largura) {
+        Ok(png) => Response::builder()
+            .header(header::CONTENT_TYPE, "image/png")
+            .header(header::CACHE_CONTROL, "max-age=600")
+            .body(png)
+            .unwrap(),
+        Err(PdfError::UnknownDocument | PdfError::PageOutOfRange) => erro(StatusCode::NOT_FOUND),
+        Err(_) => erro(StatusCode::INTERNAL_SERVER_ERROR),
+    }
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .register_asynchronous_uri_scheme_protocol("pdfpage", |ctx, request, responder| {
+            let app = ctx.app_handle().clone();
+            let caminho = request.uri().path().to_string();
+            std::thread::spawn(move || responder.respond(renderizar_pagina(&app, &caminho)));
+        })
+        .setup(|app| {
+            let handle = app.handle();
+            let motor = PdfEngine::start(pastas_pdfium(handle)).map(Arc::new).map_err(|e| e.to_string());
+            let recentes = app
+                .path()
+                .app_data_dir()
+                .ok()
+                .and_then(|dir| {
+                    std::fs::create_dir_all(&dir).ok()?;
+                    Recentes::abrir(&dir.join("recentes.sqlite")).ok()
+                })
+                .unwrap_or_else(Recentes::em_memoria);
+            let arquivo_inicial = std::env::args().skip(1).find(|a| !a.starts_with('-'));
+            app.manage(Estado {
+                motor,
+                recentes: Mutex::new(recentes),
+                arquivo_inicial: Mutex::new(arquivo_inicial),
+            });
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            estado_inicial,
+            abrir_documento,
+            fechar_documento,
+            texto_pagina,
+            links_pagina,
+            anotacoes,
+            pesquisar,
+            salvar_anexo,
+            imprimir,
+            listar_impressoras,
+            listar_recentes,
+            remover_recente,
+            guardar_pagina,
+        ])
+        .run(tauri::generate_context!())
+        .expect("erro ao iniciar o aplicativo");
+}

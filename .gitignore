@@ -13,6 +13,9 @@ dist/
 # Tauri
 apps/desktop/src-tauri/gen/
 
+# PDFium baixado por scripts/obter-pdfium (binário de terceiros)
+apps/desktop/src-tauri/pdfium/
+
 # Sistema e editores
 .DS_Store
 Thumbs.db

@@ -1,0 +1,3 @@
+# PDFs não podem ter o fim de linha convertido (quebra a tabela de referências).
+*.pdf binary
+*.sh text eol=lf

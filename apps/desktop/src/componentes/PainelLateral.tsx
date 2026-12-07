@@ -1,0 +1,228 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import { memo, useEffect, useRef, useState } from "react";
+import { save, message } from "@tauri-apps/plugin-dialog";
+import { Bookmark, ChevronDown, ChevronRight, Download, LayoutGrid, MessageSquare, Paperclip } from "lucide-react";
+import { api, urlPagina, type AnnotationInfo, type DocumentInfo, type OutlineItem } from "../api";
+import { dataPdf, formatarData, formatarTamanho, t, temChave } from "../i18n";
+import { tamanhoExibido } from "./geometria";
+
+export type Aba = "miniaturas" | "marcadores" | "anexos" | "comentarios";
+
+interface Props {
+  doc: DocumentInfo;
+  aba: Aba;
+  atual: number;
+  aoMudarAba: (aba: Aba) => void;
+  irPara: (pagina: number) => void;
+}
+
+const ABAS: { id: Aba; icone: typeof LayoutGrid; rotulo: Parameters<typeof t>[0] }[] = [
+  { id: "miniaturas", icone: LayoutGrid, rotulo: "painel.miniaturas" },
+  { id: "marcadores", icone: Bookmark, rotulo: "painel.marcadores" },
+  { id: "anexos", icone: Paperclip, rotulo: "painel.anexos" },
+  { id: "comentarios", icone: MessageSquare, rotulo: "painel.comentarios" },
+];
+
+export default function PainelLateral({ doc, aba, atual, aoMudarAba, irPara }: Props) {
+  return (
+    <aside className="painel" aria-label={t("barra.painel")}>
+      <div className="painel-abas" role="tablist">
+        {ABAS.map(({ id, icone: Icone, rotulo }) => (
+          <button
+            key={id}
+            role="tab"
+            aria-selected={aba === id}
+            className={aba === id ? "aba ativa" : "aba"}
+            onClick={() => aoMudarAba(id)}
+            title={t(rotulo)}
+            aria-label={t(rotulo)}
+          >
+            <Icone size={18} />
+            {id === "anexos" && doc.attachments.length > 0 && (
+              <span className="contador">{doc.attachments.length}</span>
+            )}
+          </button>
+        ))}
+      </div>
+      <div className="painel-conteudo" role="tabpanel">
+        {aba === "miniaturas" && <Miniaturas doc={doc} atual={atual} irPara={irPara} />}
+        {aba === "marcadores" && <Marcadores itens={doc.outline} atual={atual} irPara={irPara} />}
+        {aba === "anexos" && <Anexos doc={doc} />}
+        {aba === "comentarios" && <Comentarios doc={doc} irPara={irPara} />}
+      </div>
+    </aside>
+  );
+}
+
+const LARGURA_MINIATURA = 132;
+
+const Miniaturas = memo(function Miniaturas({
+  doc,
+  atual,
+  irPara,
+}: {
+  doc: DocumentInfo;
+  atual: number;
+  irPara: (p: number) => void;
+}) {
+  const lista = useRef<HTMLOListElement>(null);
+  const dpr = window.devicePixelRatio || 1;
+
+  useEffect(() => {
+    lista.current?.children[atual]?.scrollIntoView({ block: "nearest" });
+  }, [atual]);
+
+  return (
+    <ol className="miniaturas" ref={lista}>
+      {doc.pages.map((p, i) => {
+        const [w, h] = tamanhoExibido(p);
+        return (
+          <li key={i}>
+            <button
+              className={i === atual ? "miniatura atual" : "miniatura"}
+              onClick={() => irPara(i)}
+              aria-current={i === atual ? "page" : undefined}
+              aria-label={t("painel.paginaN", { n: i + 1 })}
+            >
+              <img
+                src={urlPagina(doc.id, i, LARGURA_MINIATURA * dpr)}
+                width={LARGURA_MINIATURA}
+                height={Math.round((LARGURA_MINIATURA * h) / w)}
+                loading="lazy"
+                decoding="async"
+                alt=""
+                draggable={false}
+              />
+              <span>{i + 1}</span>
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+  );
+});
+
+function Marcadores({ itens, atual, irPara }: { itens: OutlineItem[]; atual: number; irPara: (p: number) => void }) {
+  if (itens.length === 0) return <p className="vazio">{t("painel.semMarcadores")}</p>;
+  return (
+    <ul className="arvore" role="tree">
+      {itens.map((item, i) => (
+        <ItemMarcador key={i} item={item} atual={atual} irPara={irPara} nivel={1} />
+      ))}
+    </ul>
+  );
+}
+
+function ItemMarcador({
+  item,
+  atual,
+  irPara,
+  nivel,
+}: {
+  item: OutlineItem;
+  atual: number;
+  irPara: (p: number) => void;
+  nivel: number;
+}) {
+  const [aberto, setAberto] = useState(nivel === 1 && item.children.length <= 12);
+  const temFilhos = item.children.length > 0;
+  return (
+    <li role="treeitem" aria-expanded={temFilhos ? aberto : undefined} aria-level={nivel}>
+      <div className={item.page === atual ? "marcador atual" : "marcador"}>
+        {temFilhos ? (
+          <button className="icone pequeno" onClick={() => setAberto(!aberto)} aria-label={item.title} tabIndex={-1}>
+            {aberto ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+          </button>
+        ) : (
+          <span className="recuo" />
+        )}
+        <button className="marcador-titulo" onClick={() => item.page !== null && irPara(item.page)} title={item.title}>
+          {item.title || "—"}
+        </button>
+      </div>
+      {temFilhos && aberto && (
+        <ul role="group">
+          {item.children.map((c, i) => (
+            <ItemMarcador key={i} item={c} atual={atual} irPara={irPara} nivel={nivel + 1} />
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}
+
+function Anexos({ doc }: { doc: DocumentInfo }) {
+  if (doc.attachments.length === 0) return <p className="vazio">{t("painel.semAnexos")}</p>;
+  const salvar = async (indice: number, nome: string) => {
+    const destino = await save({ defaultPath: nome, title: t("painel.salvarAnexo") });
+    if (!destino) return;
+    try {
+      await api.salvarAnexo(doc.id, indice, destino);
+      await message(t("painel.anexoSalvo"), { title: t("painel.anexos"), kind: "info" });
+    } catch (e) {
+      await message(String((e as { detail?: string }).detail ?? e), { title: t("erro.titulo"), kind: "error" });
+    }
+  };
+  return (
+    <ul className="lista">
+      {doc.attachments.map((a) => (
+        <li key={a.index} className="anexo">
+          <Paperclip size={16} aria-hidden />
+          <span className="anexo-nome" title={a.name}>
+            {a.name}
+            <small>{formatarTamanho(a.size)}</small>
+          </span>
+          <button
+            className="icone"
+            onClick={() => salvar(a.index, a.name)}
+            title={t("painel.salvarAnexo")}
+            aria-label={`${t("painel.salvarAnexo")}: ${a.name}`}
+          >
+            <Download size={16} />
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Comentarios({ doc, irPara }: { doc: DocumentInfo; irPara: (p: number) => void }) {
+  const [itens, setItens] = useState<AnnotationInfo[] | null>(null);
+  useEffect(() => {
+    let cancelado = false;
+    api
+      .anotacoes(doc.id)
+      .then((r) => !cancelado && setItens(r))
+      .catch(() => !cancelado && setItens([]));
+    return () => {
+      cancelado = true;
+    };
+  }, [doc.id]);
+
+  if (!itens) return <p className="vazio">{t("painel.carregando")}</p>;
+  if (itens.length === 0) return <p className="vazio">{t("painel.semComentarios")}</p>;
+  return (
+    <ul className="lista">
+      {itens.map((a, i) => {
+        const chave = `anot.${a.kind}`;
+        const data = dataPdf(a.modified);
+        return (
+          <li key={i}>
+            <button className="comentario" onClick={() => irPara(a.page)}>
+              <span className="comentario-topo">
+                <strong>{temChave(chave) ? t(chave) : t("anot.outro")}</strong>
+                <small>{t("painel.paginaN", { n: a.page + 1 })}</small>
+              </span>
+              {a.contents && <span className="comentario-texto">{a.contents}</span>}
+              {(a.author || data) && (
+                <small className="comentario-autor">
+                  {[a.author, data && formatarData(data)].filter(Boolean).join(" · ")}
+                </small>
+              )}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

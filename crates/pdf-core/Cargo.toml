@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "pdf-core"
+description = "Núcleo de leitura de PDF (PDFium) do Meu Leitor e Editor de Arquivos PDF"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+pdfium-render.workspace = true
+image.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+unicode-normalization.workspace = true
+lopdf = "0.48.0"
+roxmltree = "0.21.2"
