@@ -15,6 +15,9 @@ apps/desktop/src-tauri/gen/
 
 # PDFium baixado por scripts/obter-pdfium (binário de terceiros)
 apps/desktop/src-tauri/pdfium/
+# Fontes baixadas por scripts/obter-fontes
+apps/desktop/src-tauri/fontes/*
+!apps/desktop/src-tauri/fontes/LEIA-ME.txt
 
 # Sistema e editores
 .DS_Store

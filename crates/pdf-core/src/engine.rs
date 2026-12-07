@@ -12,6 +12,7 @@ use pdfium_render::prelude::*;
 
 use crate::error::PdfError;
 use crate::fdf;
+use crate::fonts::Fonts;
 use crate::pdfa;
 use crate::print::{parse_ranges, place};
 use crate::search::{CharBox, PageIndex, normalize_query};
@@ -48,14 +49,15 @@ pub struct PdfEngine {
 
 impl PdfEngine {
     /// Carrega o PDFium da primeira pasta de `library_dirs` que o contiver;
-    /// se nenhuma tiver, tenta a biblioteca do sistema.
-    pub fn start(library_dirs: Vec<PathBuf>) -> Result<Self, PdfError> {
+    /// se nenhuma tiver, tenta a biblioteca do sistema. `font_dirs` são as
+    /// pastas das fontes que acompanham o aplicativo.
+    pub fn start(library_dirs: Vec<PathBuf>, font_dirs: Vec<PathBuf>) -> Result<Self, PdfError> {
         let (tx, rx) = mpsc::channel::<Job>();
         let (ready_tx, ready_rx) = mpsc::channel::<Result<(), PdfError>>();
         thread::Builder::new()
             .name("pdfium".into())
             .spawn(move || {
-                let pdfium = match bind(&library_dirs) {
+                let pdfium = match bind(&library_dirs, font_dirs) {
                     Ok(p) => {
                         let _ = ready_tx.send(Ok(()));
                         p
@@ -383,7 +385,12 @@ fn compose_sheet(
     Ok(sheet)
 }
 
-fn bind(dirs: &[PathBuf]) -> Result<&'static Pdfium, PdfError> {
+fn bind(dirs: &[PathBuf], font_dirs: Vec<PathBuf>) -> Result<&'static Pdfium, PdfError> {
+    let ready = |bindings| {
+        let mut pdfium = Pdfium::new(bindings);
+        pdfium.set_custom_font_provider(Box::new(Fonts::new(font_dirs)));
+        &*Box::leak(Box::new(pdfium))
+    };
     let mut last_err = String::new();
     for dir in dirs {
         let lib = Pdfium::pdfium_platform_library_name_at_path(dir);
@@ -391,12 +398,12 @@ fn bind(dirs: &[PathBuf]) -> Result<&'static Pdfium, PdfError> {
             continue;
         }
         match Pdfium::bind_to_library(&lib) {
-            Ok(b) => return Ok(Box::leak(Box::new(Pdfium::new(b)))),
+            Ok(b) => return Ok(ready(b)),
             Err(e) => last_err = format!("{}: {e:?}", lib.display()),
         }
     }
     match Pdfium::bind_to_system_library() {
-        Ok(b) => Ok(Box::leak(Box::new(Pdfium::new(b)))),
+        Ok(b) => Ok(ready(b)),
         Err(e) if last_err.is_empty() => Err(PdfError::Library(format!("{e:?}"))),
         Err(_) => Err(PdfError::Library(last_err)),
     }

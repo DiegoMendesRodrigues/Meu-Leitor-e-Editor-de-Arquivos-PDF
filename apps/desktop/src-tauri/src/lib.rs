@@ -187,6 +187,14 @@ fn pastas_pdfium(app: &AppHandle) -> Vec<PathBuf> {
     pastas
 }
 
+/// Pastas das fontes que acompanham o aplicativo (instalado ou em desenvolvimento).
+fn pastas_fontes(app: &AppHandle) -> Vec<PathBuf> {
+    let instaladas = app.path().resource_dir().ok().map(|r| r.join("fontes"));
+    let desenvolvimento = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("fontes");
+    // A primeira que existir: carregar as duas duplicaria as fontes.
+    instaladas.into_iter().chain([desenvolvimento]).find(|p| p.is_dir()).into_iter().collect()
+}
+
 /// Imagem de página: `pdfpage://localhost/<documento>/<pagina>/<largura>`.
 fn renderizar_pagina(app: &AppHandle, caminho: &str) -> Response<Vec<u8>> {
     let erro = |status: StatusCode| Response::builder().status(status).body(Vec::new()).unwrap();
@@ -220,7 +228,7 @@ pub fn run() {
         })
         .setup(|app| {
             let handle = app.handle();
-            let motor = PdfEngine::start(pastas_pdfium(handle)).map(Arc::new).map_err(|e| e.to_string());
+            let motor = PdfEngine::start(pastas_pdfium(handle), pastas_fontes(handle)).map(Arc::new).map_err(|e| e.to_string());
             let recentes = app
                 .path()
                 .app_data_dir()

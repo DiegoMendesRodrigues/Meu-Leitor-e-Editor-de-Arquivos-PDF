@@ -1,0 +1,2 @@
+Fontes que acompanham o aplicativo. Baixe-as com scripts/obter-fontes.ps1 ou .sh.
+Cada família tem sua licença no arquivo LICENCA-*.txt.

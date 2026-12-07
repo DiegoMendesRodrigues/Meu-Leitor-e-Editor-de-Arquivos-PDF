@@ -15,3 +15,7 @@ thiserror.workspace = true
 unicode-normalization.workspace = true
 lopdf = "0.48.0"
 roxmltree = "0.21.2"
+fontdb = "0.24.0"
+
+[dev-dependencies]
+image.workspace = true
