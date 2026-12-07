@@ -1,0 +1,27 @@
+# Material de apoio (não versionar)
+/Apoio/
+
+# Rust
+/target/
+**/target/
+
+# Node / interface
+node_modules/
+dist/
+*.log
+
+# Tauri
+apps/desktop/src-tauri/gen/
+
+# Sistema e editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Segredos
+.env
+.env.*
+*.pfx
+*.p12
