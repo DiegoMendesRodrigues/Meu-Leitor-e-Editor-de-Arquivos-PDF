@@ -44,7 +44,7 @@ fn invalid() -> PdfError {
 }
 
 /// Texto PDF: UTF-16BE com marca, UTF-8 com marca ou, no restante, Latin-1.
-fn decode(bytes: &[u8]) -> String {
+pub(crate) fn decode(bytes: &[u8]) -> String {
     if let Some(rest) = bytes.strip_prefix(&[0xFE, 0xFF]) {
         let units: Vec<u16> = rest.chunks_exact(2).map(|c| u16::from_be_bytes([c[0], c[1]])).collect();
         String::from_utf16_lossy(&units)
@@ -55,7 +55,7 @@ fn decode(bytes: &[u8]) -> String {
     }
 }
 
-fn pdf_string(text: &str) -> Object {
+pub(crate) fn pdf_string(text: &str) -> Object {
     let bytes = if text.is_ascii() {
         text.as_bytes().to_vec()
     } else {
@@ -526,7 +526,7 @@ fn resolve<'a>(doc: &'a Document, o: &'a Object) -> Option<&'a Object> {
 }
 
 /// Campos finais do formulário: nome completo, id e ids dos controles na tela.
-fn form_fields(doc: &Document) -> Vec<(String, ObjectId, Vec<ObjectId>)> {
+pub(crate) fn form_fields(doc: &Document) -> Vec<(String, ObjectId, Vec<ObjectId>)> {
     let roots = doc
         .catalog()
         .ok()
@@ -574,7 +574,7 @@ fn form_fields(doc: &Document) -> Vec<(String, ObjectId, Vec<ObjectId>)> {
 }
 
 /// `/FT` é herdado dos campos pais.
-fn field_type(doc: &Document, mut id: ObjectId) -> Vec<u8> {
+pub(crate) fn field_type(doc: &Document, mut id: ObjectId) -> Vec<u8> {
     for _ in 0..MAX_DEPTH {
         let Ok(dict) = doc.get_dictionary(id) else { break };
         if let Ok(ft) = dict.get(b"FT").and_then(Object::as_name) {

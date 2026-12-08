@@ -9,37 +9,57 @@ import Inicio from "./componentes/Inicio";
 import Visualizador from "./componentes/Visualizador";
 import DialogoSenha from "./componentes/DialogoSenha";
 import Aviso from "./componentes/Aviso";
+import DialogoJuntar from "./componentes/DialogoJuntar";
+import DialogoCriar from "./componentes/DialogoCriar";
+import { FileText, Home, Plus, X } from "lucide-react";
+import type { Acao } from "./edicao/BarraEdicao";
+import { podeDescartar } from "./edicao/acoes";
 
 interface Aberto {
   doc: DocumentInfo;
   paginaInicial: number;
+  pedido: { acao: Acao; n: number } | null;
 }
 
 const EXTENSOES = ["pdf", "fdf", "xfdf"];
 
 export default function App() {
   const [inicial, setInicial] = useState<EstadoInicial | null>(null);
-  const [aberto, setAberto] = useState<Aberto | null>(null);
+  const [abertos, setAbertos] = useState<Aberto[]>([]);
+  /** Documento na tela; `null` é a tela inicial. */
+  const [ativo, setAtivo] = useState<number | null>(null);
+  const pedidos = useRef(0);
   const [pedirSenha, setPedirSenha] = useState<{ caminho: string; incorreta: boolean } | null>(null);
   const [erro, setErro] = useState<{ titulo?: string; mensagem: string; detalhe?: string } | null>(null);
   const [arrastando, setArrastando] = useState(false);
   const [abrindo, setAbrindo] = useState(false);
-  const abertoRef = useRef<Aberto | null>(null);
-  abertoRef.current = aberto;
+  const [juntando, setJuntando] = useState(false);
+  const [criando, setCriando] = useState(false);
+  const abertosRef = useRef<Aberto[]>([]);
+  abertosRef.current = abertos;
+  const ativoRef = useRef<number | null>(null);
+  ativoRef.current = ativo;
 
-  const abrirCaminho = useCallback(async (caminho: string, senha?: string, pdf?: string) => {
+  const abrirCaminho = useCallback(async (caminho: string, senha?: string, pdf?: string, acao?: Acao) => {
     const ext = caminho.split(".").pop()?.toLowerCase() ?? "";
     if (!EXTENSOES.includes(ext)) {
       setErro({ mensagem: t("erro.formato") });
       return;
     }
+    const pedido = acao ? { acao, n: ++pedidos.current } : null;
+    // Já aberto: só mostra a aba.
+    const existente = abertosRef.current.find((a) => a.doc.path === caminho);
+    if (existente) {
+      setAbertos((l) => l.map((a) => (a === existente ? { ...a, pedido } : a)));
+      setAtivo(existente.doc.id);
+      return;
+    }
     setAbrindo(true);
     try {
       const r = await api.abrir(caminho, senha, pdf);
-      const anterior = abertoRef.current;
-      if (anterior) void api.fechar(anterior.doc.id);
       setPedirSenha(null);
-      setAberto({ doc: r.documento, paginaInicial: r.ultimaPagina });
+      setAbertos((l) => [...l, { doc: r.documento, paginaInicial: r.ultimaPagina, pedido }]);
+      setAtivo(r.documento.id);
       if (r.documento.ignoredData) {
         setErro({ titulo: t("dados.titulo"), mensagem: t("dados.ignorados", { n: r.documento.ignoredData }) });
       }
@@ -52,7 +72,7 @@ export default function App() {
           title: t("dados.escolherPdf"),
           filters: [{ name: "Documentos PDF", extensions: ["pdf"] }],
         });
-        if (typeof escolhido === "string") await abrirCaminho(caminho, undefined, escolhido);
+        if (typeof escolhido === "string") await abrirCaminho(caminho, undefined, escolhido, acao);
       } else if (ehErroPdf(e) && (e.code === "senha_necessaria" || e.code === "senha_incorreta")) {
         setPedirSenha({ caminho, incorreta: e.code === "senha_incorreta" });
       } else if (ehErroPdf(e)) {
@@ -67,19 +87,30 @@ export default function App() {
     }
   }, []);
 
-  const escolherArquivo = useCallback(async () => {
-    const escolhido = await open({
-      multiple: false,
-      directory: false,
-      filters: [{ name: "Documentos PDF", extensions: EXTENSOES }],
-    });
-    if (typeof escolhido === "string") await abrirCaminho(escolhido);
-  }, [abrirCaminho]);
+  const escolherArquivo = useCallback(
+    async (acao?: Acao) => {
+      const escolhido = await open({
+        multiple: false,
+        directory: false,
+        filters: [{ name: "Documentos PDF", extensions: EXTENSOES }],
+      });
+      if (typeof escolhido === "string") await abrirCaminho(escolhido, undefined, undefined, acao);
+    },
+    [abrirCaminho],
+  );
 
-  const fecharDocumento = useCallback(() => {
-    const atual = abertoRef.current;
-    if (atual) void api.fechar(atual.doc.id);
-    setAberto(null);
+  const atualizarDocumento = useCallback((doc: DocumentInfo) => {
+    setAbertos((l) => l.map((a) => (a.doc.id === doc.id ? { ...a, doc } : a)));
+  }, []);
+
+  const fecharDocumento = useCallback(async (id: number) => {
+    const lista = abertosRef.current;
+    const posicao = lista.findIndex((a) => a.doc.id === id);
+    if (posicao < 0 || !(await podeDescartar(lista[posicao].doc))) return;
+    void api.fechar(id);
+    const resto = lista.filter((a) => a.doc.id !== id);
+    setAbertos(resto);
+    if (ativoRef.current === id) setAtivo(resto[Math.min(posicao, resto.length - 1)]?.doc.id ?? null);
   }, []);
 
   useEffect(() => {
@@ -92,9 +123,10 @@ export default function App() {
 
   // Título da janela acompanha o documento aberto.
   useEffect(() => {
-    const nome = aberto ? aberto.doc.title || aberto.doc.fileName : null;
+    const doc = abertos.find((a) => a.doc.id === ativo)?.doc;
+    const nome = doc ? doc.title || doc.fileName : null;
     void getCurrentWindow().setTitle(nome ? `${nome} — ${t("app.nome")}` : t("app.nome"));
-  }, [aberto]);
+  }, [abertos, ativo]);
 
   // Arrastar e soltar arquivos na janela.
   useEffect(() => {
@@ -112,6 +144,21 @@ export default function App() {
     };
   }, [abrirCaminho]);
 
+  // Fechar a janela com alterações não salvas pede confirmação.
+  useEffect(() => {
+    const desligar = getCurrentWindow().onCloseRequested(async (ev) => {
+      for (const { doc } of abertosRef.current) {
+        if (!(await podeDescartar(doc))) {
+          ev.preventDefault();
+          return;
+        }
+      }
+    });
+    return () => {
+      void desligar.then((f) => f());
+    };
+  }, []);
+
   // Ctrl+O em qualquer tela.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -126,17 +173,68 @@ export default function App() {
 
   return (
     <div className="app" aria-busy={abrindo}>
-      {aberto ? (
-        <Visualizador
-          key={aberto.doc.id}
-          doc={aberto.doc}
-          paginaInicial={aberto.paginaInicial}
-          aoAbrir={escolherArquivo}
-          aoFechar={fecharDocumento}
-        />
-      ) : (
-        <Inicio versao={inicial?.versao ?? ""} aoEscolher={escolherArquivo} aoAbrirCaminho={abrirCaminho} />
-      )}
+      <nav className="abas">
+        <button
+          className={ativo === null ? "aba-inicio ligado" : "aba-inicio"}
+          onClick={() => setAtivo(null)}
+          aria-label={t("barra.inicio")}
+          title={t("barra.inicio")}
+        >
+          <Home size={18} />
+        </button>
+        {abertos.map(({ doc }) => (
+          <div key={doc.id} className={doc.id === ativo ? "aba-doc ligado" : "aba-doc"}>
+            <button onClick={() => setAtivo(doc.id)} title={doc.path} aria-current={doc.id === ativo ? "page" : undefined}>
+              <FileText size={16} aria-hidden />
+              <span>
+                {doc.fileName}
+                {doc.modified && " •"}
+              </span>
+            </button>
+            <button onClick={() => void fecharDocumento(doc.id)} aria-label={`${t("prop.fechar")}: ${doc.fileName}`} title={t("prop.fechar")}>
+              <X size={14} />
+            </button>
+          </div>
+        ))}
+        <button className="aba-nova" onClick={() => void escolherArquivo()} aria-label={t("barra.abrir")} title={t("barra.abrir")}>
+          <Plus size={18} />
+        </button>
+      </nav>
+
+      <div className="vistas">
+        {ativo === null && (
+          <div className="vista">
+            <Inicio
+              versao={inicial?.versao ?? ""}
+              aoEscolher={() => void escolherArquivo()}
+              aoAbrirCaminho={(c) => void abrirCaminho(c)}
+              aoFerramenta={(a) => void escolherArquivo(a)}
+              aoJuntar={() => setJuntando(true)}
+              aoCriar={() => setCriando(true)}
+            />
+          </div>
+        )}
+        {/* Os documentos ficam montados para guardar zoom, posição e ferramenta. */}
+        {abertos.map(({ doc, paginaInicial, pedido }) => (
+          <div key={doc.id} className={doc.id === ativo ? "vista" : "vista oculta"}>
+            <Visualizador
+              doc={doc}
+              ativa={doc.id === ativo}
+              pedido={pedido}
+              paginaInicial={paginaInicial}
+              aoAbrir={() => void escolherArquivo()}
+              aoFechar={() => void fecharDocumento(doc.id)}
+              aoDocumento={atualizarDocumento}
+              aoAbrirCaminho={(c) => void abrirCaminho(c)}
+              aoCriar={() => setCriando(true)}
+            />
+          </div>
+        ))}
+      </div>
+
+      {juntando && <DialogoJuntar aoJuntado={(c) => void abrirCaminho(c)} aoFechar={() => setJuntando(false)} />}
+
+      {criando && <DialogoCriar aoCriado={(c) => void abrirCaminho(c)} aoFechar={() => setCriando(false)} />}
 
       {arrastando && (
         <div className="soltar" aria-live="polite">

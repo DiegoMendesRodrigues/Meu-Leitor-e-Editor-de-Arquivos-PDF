@@ -18,6 +18,12 @@ apps/desktop/src-tauri/pdfium/
 # Fontes baixadas por scripts/obter-fontes
 apps/desktop/src-tauri/fontes/*
 !apps/desktop/src-tauri/fontes/LEIA-ME.txt
+# Modelos baixados por scripts/obter-modelos
+apps/desktop/src-tauri/modelos/*
+!apps/desktop/src-tauri/modelos/LEIA-ME.txt
+# Voz baixada por scripts/obter-voz
+apps/desktop/src-tauri/voz/*
+!apps/desktop/src-tauri/voz/LEIA-ME.txt
 
 # Sistema e editores
 .DS_Store
@@ -31,3 +37,6 @@ desktop.ini
 .env.*
 *.pfx
 *.p12
+
+# Certificado autoassinado e descartável usado pelos testes.
+!crates/pdf-core/tests/dados/teste.pfx

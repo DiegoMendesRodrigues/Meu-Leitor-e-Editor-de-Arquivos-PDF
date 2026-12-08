@@ -39,7 +39,7 @@ Versão 1.1 · 07/12/2026 · Responde à seção "Arquitetura Tecnológica" do [
 | Assinatura digital (PAdES) | `cms`, `x509-cert`, `p12`, `cryptoki` (PKCS#11), API de certificados do Windows | MIT/Apache-2.0 |
 | Leitura em voz alta | Vozes do sistema (Windows OneCore; Linux speech-dispatcher) + **Piper** com voz pt-BR embutida | MIT |
 | Fontes | `fontdb` + `rustybuzz` | MIT |
-| IA | API Claude (opcional, com consentimento) | — |
+| IA | API Claude, API da OpenAI (ChatGPT) ou API do DeepSeek, à escolha do usuário (opcional, com consentimento) | — |
 | Dados locais (recentes, preferências, modelos de assinatura) | **SQLite** (`rusqlite`) | Domínio público |
 
 ### Por que Tauri + Rust + PDFium
@@ -275,9 +275,13 @@ O mesmo pipeline (passos 1 a 7) alimenta as exportações para RTF, HTML, Excel 
 
 ### 13. Inteligência artificial
 
-- Provedor: API Claude. `claude-sonnet-5-5` para resumos e perguntas; `claude-haiku-5-5` para classificação rápida.
+- Provedores (decidido em 08/12/2026): o usuário escolhe entre o Claude, o ChatGPT e o DeepSeek, com as mesmas funções nos três. A escolha fica acima das abas Assistente e Dados confidenciais.
+  - API Claude (Messages): `claude-sonnet-5-5` para resumos e perguntas; `claude-haiku-5-5` para classificação rápida.
+  - API da OpenAI (Responses, com `store: false`): `gpt-6.2-sol` para resumos e perguntas; `gpt-6-luna` para classificação rápida.
+  - API do DeepSeek (Chat Completions, formato OpenAI): `deepseek-flash` para tudo; raciocínio leve nas perguntas, sem raciocínio na classificação. Só há saída em JSON livre (`json_object`), então o formato da lista vai descrito no pedido. A API não tem opção para não guardar os pedidos.
+  - As respostas vêm em Markdown simples (títulos, negrito, itálico, listas), exibido formatado; as citações de página trazem um trecho copiado do documento, que é destacado no PDF ao clicar.
 - **Recurso opcional, desligado por padrão.** No primeiro uso, o aplicativo informa que o texto do documento será enviado para processamento externo e pede consentimento.
-- **Chave de API (decidido em 07/12/2026):** o usuário informa a própria chave da API Claude em Configurações → Inteligência artificial. A chave fica no cofre do sistema (Windows Credential Manager / Secret Service), nunca em arquivo de configuração nem nos registros de erro. O aplicativo chama a API diretamente, sem servidor intermediário; o custo do uso é da conta do usuário.
+- **Chave de API (decidido em 07/12/2026):** o usuário informa a própria chave da API (Claude, OpenAI e/ou DeepSeek, uma para cada serviço) em Configurações → Inteligência artificial. A chave fica no cofre do sistema (Windows Credential Manager / Secret Service), nunca em arquivo de configuração nem nos registros de erro. O aplicativo chama a API diretamente, sem servidor intermediário; o custo do uso é da conta do usuário.
 - Sem chave configurada, os botões de IA continuam visíveis e levam a uma tela que explica como obter a chave e o que será enviado. Os recursos de IA local (layout, OCR, voz, dados confidenciais por regras) funcionam sempre, com ou sem chave.
 - Antes de cada envio grande (resumo de documento extenso), o aplicativo mostra a estimativa de tamanho do envio e pede confirmação.
 - Documentos extensos: divisão em trechos por página, resumo por trecho e depois resumo geral.

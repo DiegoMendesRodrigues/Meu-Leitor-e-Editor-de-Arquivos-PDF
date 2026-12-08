@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Processo principal: liga a interface ao motor de PDF.
 
+mod assinaturas;
+mod ia;
 mod impressao;
 mod recentes;
 
@@ -10,15 +12,31 @@ use std::sync::{Arc, Mutex};
 use pdf_core::{
     AnnotationInfo, DocumentInfo, PageLink, PdfEngine, PdfError, SearchResult, TextSpan,
 };
+use pdf_core::archive::Level;
+use pdf_core::content::{PageObject, Signature};
+use pdf_core::convert::Format;
+use pdf_core::ocr::Word;
+use pdf_core::scan::Treatment;
+use pdf_core::edit::{Operation, Protection};
+use pdf_core::forms::FieldInfo;
+use pdf_core::compare::Comparison;
+use pdf_core::security::Finding;
+use pdf_core::sign::{SignRequest, SignatureReport, StoreCertificate};
 use serde::Serialize;
+use pdf_core::access::{Issue, Tag};
+use pdf_core::sensitive::Sensitive;
+use pdf_core::standards::{Problem, Standard};
 use tauri::http::{Response, StatusCode, header};
+use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, State};
 
+use assinaturas::{Modelo, Modelos};
 use recentes::{Recente, Recentes};
 
 struct Estado {
     motor: Result<Arc<PdfEngine>, String>,
     recentes: Mutex<Recentes>,
+    assinaturas: Option<Mutex<Modelos>>,
     arquivo_inicial: Mutex<Option<String>>,
 }
 
@@ -158,6 +176,369 @@ async fn listar_impressoras() -> Result<Vec<String>, PdfError> {
 }
 
 #[tauri::command]
+async fn editar(estado: State<'_, Estado>, id: u32, operacao: Operation) -> Result<DocumentInfo, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.edit(id, operacao)).await
+}
+
+#[tauri::command]
+async fn historico(estado: State<'_, Estado>, id: u32, refazer: bool) -> Result<DocumentInfo, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.history(id, refazer)).await
+}
+
+#[tauri::command]
+async fn salvar(estado: State<'_, Estado>, id: u32, destino: Option<String>) -> Result<DocumentInfo, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.save(id, destino.map(PathBuf::from))).await
+}
+
+#[tauri::command]
+async fn proteger(
+    estado: State<'_, Estado>,
+    id: u32,
+    protecao: Option<Protection>,
+) -> Result<DocumentInfo, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.set_protection(id, protecao)).await
+}
+
+#[tauri::command]
+async fn remover_protecao(estado: State<'_, Estado>, id: u32, senha: String) -> Result<DocumentInfo, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.remove_protection(id, senha)).await
+}
+
+#[tauri::command]
+async fn extrair(estado: State<'_, Estado>, id: u32, paginas: Vec<u32>, destino: String) -> Result<(), PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.extract(id, paginas, PathBuf::from(destino))).await
+}
+
+#[tauri::command]
+async fn dividir(estado: State<'_, Estado>, id: u32, a_cada: u32, pasta: String) -> Result<u32, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.split(id, a_cada, PathBuf::from(pasta))).await
+}
+
+#[tauri::command]
+async fn juntar(arquivos: Vec<String>, destino: String) -> Result<(), PdfError> {
+    em_segundo_plano(move || {
+        let arquivos: Vec<PathBuf> = arquivos.into_iter().map(PathBuf::from).collect();
+        pdf_core::merge(&arquivos, &PathBuf::from(destino))
+    })
+    .await
+}
+
+/// Número de páginas e tamanhos de um arquivo a inserir.
+#[tauri::command]
+async fn paginas_do_arquivo(estado: State<'_, Estado>, caminho: String) -> Result<u32, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || {
+        let doc = motor.open(PathBuf::from(caminho), None)?;
+        motor.close(doc.id)?;
+        if doc.protected {
+            return Err(PdfError::ProtectedDocument);
+        }
+        Ok(doc.pages.len() as u32)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn objetos_pagina(estado: State<'_, Estado>, id: u32, pagina: u32) -> Result<Vec<PageObject>, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.page_objects(id, pagina)).await
+}
+
+#[tauri::command]
+async fn campos(estado: State<'_, Estado>, id: u32) -> Result<Vec<FieldInfo>, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.fields(id)).await
+}
+
+#[tauri::command]
+async fn exportar_dados(estado: State<'_, Estado>, id: u32, destino: String) -> Result<(), PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.export_form(id, PathBuf::from(destino))).await
+}
+
+#[tauri::command]
+async fn exportar(
+    app: AppHandle,
+    estado: State<'_, Estado>,
+    id: u32,
+    formato: Format,
+    paginas: String,
+    dpi: u32,
+    destino: String,
+) -> Result<u32, PdfError> {
+    let motor = estado.motor()?;
+    let pastas = pastas_modelos(&app);
+    em_segundo_plano(move || {
+        let paginas = motor.print_pages(id, paginas)?;
+        motor.export(id, formato, paginas, dpi, PathBuf::from(destino), &pastas)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn reconhecer(estado: State<'_, Estado>, id: u32, paginas: Vec<u32>) -> Result<Vec<(u32, Vec<Word>)>, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.recognize(id, paginas)).await
+}
+
+#[tauri::command]
+async fn salvar_pdfa(estado: State<'_, Estado>, id: u32, nivel: Level, destino: String) -> Result<(), PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.to_pdfa(id, nivel, PathBuf::from(destino))).await
+}
+
+#[tauri::command]
+async fn criar_pdf(
+    estado: State<'_, Estado>,
+    arquivos: Vec<String>,
+    tratamento: Option<Treatment>,
+    destino: String,
+) -> Result<(), PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || {
+        let destino = PathBuf::from(destino);
+        if arquivos.is_empty() {
+            return motor.create_blank(destino);
+        }
+        motor.create_pdf(arquivos.into_iter().map(PathBuf::from).collect(), tratamento, destino)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn pdf_da_web(url: String, destino: String) -> Result<(), PdfError> {
+    em_segundo_plano(move || pdf_core::import::web_to_pdf(&url, &PathBuf::from(destino))).await
+}
+
+#[tauri::command]
+async fn verificar_seguranca(estado: State<'_, Estado>, id: u32) -> Result<Vec<Finding>, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.security_check(id)).await
+}
+
+#[tauri::command]
+async fn certificados() -> Result<Vec<StoreCertificate>, PdfError> {
+    em_segundo_plano(pdf_core::sign::store_certificates).await
+}
+
+#[tauri::command]
+async fn certificados_token(biblioteca: String) -> Result<Vec<StoreCertificate>, PdfError> {
+    em_segundo_plano(move || pdf_core::sign::token_certificates(std::path::Path::new(&biblioteca))).await
+}
+
+#[tauri::command]
+async fn assinar(estado: State<'_, Estado>, id: u32, pedido: SignRequest, destino: String) -> Result<(), PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.sign(id, pedido, PathBuf::from(destino))).await
+}
+
+#[tauri::command]
+async fn validar_assinaturas(estado: State<'_, Estado>, id: u32) -> Result<Vec<SignatureReport>, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.signatures(id)).await
+}
+
+#[tauri::command]
+fn ia_tem_chave(provedor: ia::Provedor) -> bool {
+    ia::tem_chave(provedor)
+}
+
+#[tauri::command]
+fn ia_salvar_chave(provedor: ia::Provedor, chave: String) -> Result<(), ia::Erro> {
+    ia::salvar_chave(provedor, &chave)
+}
+
+#[tauri::command]
+fn ia_cancelar() {
+    ia::CANCELAR.store(true, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Texto de cada página: serve à IA (para estimar o envio) e à leitura em voz alta.
+#[tauri::command]
+async fn texto_documento(estado: State<'_, Estado>, id: u32) -> Result<Vec<String>, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.document_text(id)).await
+}
+
+#[tauri::command]
+async fn ia_perguntar(
+    estado: State<'_, Estado>,
+    provedor: ia::Provedor,
+    id: u32,
+    mensagens: Vec<ia::Mensagem>,
+    canal: Channel<String>,
+) -> Result<(), ia::Erro> {
+    let motor = estado.motor()?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let paginas = motor.document_text(id)?;
+        ia::perguntar(provedor, paginas, mensagens, &mut |t| {
+            let _ = canal.send(t.to_string());
+        })
+    })
+    .await
+    .map_err(|e| ia::Erro { code: "iaErro", detail: e.to_string() })?
+}
+
+#[tauri::command]
+async fn ia_sensiveis(
+    estado: State<'_, Estado>,
+    provedor: ia::Provedor,
+    id: u32,
+) -> Result<Vec<Sensitive>, ia::Erro> {
+    let motor = estado.motor()?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let achados = ia::nomes_e_enderecos(provedor, &motor.document_text(id)?)?;
+        Ok(motor.locate_texts(id, achados)?)
+    })
+    .await
+    .map_err(|e| ia::Erro { code: "iaErro", detail: e.to_string() })?
+}
+
+#[tauri::command]
+async fn dados_sensiveis(estado: State<'_, Estado>, id: u32) -> Result<Vec<Sensitive>, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.sensitive_data(id)).await
+}
+
+#[tauri::command]
+async fn acessibilidade(estado: State<'_, Estado>, id: u32) -> Result<Vec<Issue>, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.accessibility_check(id)).await
+}
+
+#[tauri::command]
+async fn marcacao(estado: State<'_, Estado>, id: u32) -> Result<Vec<Tag>, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.tags(id)).await
+}
+
+#[tauri::command]
+async fn padroes(estado: State<'_, Estado>, id: u32, padrao: Standard) -> Result<Vec<Problem>, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.standards_check(id, padrao)).await
+}
+
+/// Programa Piper e voz em português (scripts/obter-voz), se presentes.
+fn voz_neural(app: &AppHandle) -> Option<(PathBuf, PathBuf)> {
+    let instalada = app.path().resource_dir().ok().map(|r| r.join("voz"));
+    let programa = if cfg!(windows) { "piper.exe" } else { "piper" };
+    instalada
+        .into_iter()
+        .chain([PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("voz")])
+        .map(|pasta| (pasta.join(programa), pasta.join("pt_BR-faber-medium.onnx")))
+        .find(|(programa, voz)| programa.is_file() && voz.is_file())
+}
+
+#[tauri::command]
+fn tem_voz_neural(app: AppHandle) -> bool {
+    voz_neural(&app).is_some()
+}
+
+/// Sintetiza a frase com o Piper e devolve o áudio WAV. O texto vai pela
+/// entrada padrão; nada sai do computador.
+#[tauri::command]
+async fn sintetizar(app: AppHandle, texto: String, velocidade: f32) -> Result<tauri::ipc::Response, PdfError> {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+    let (programa, voz) = voz_neural(&app).ok_or_else(|| PdfError::Other("voz não instalada".into()))?;
+    let audio = em_segundo_plano(move || {
+        let falha = |e: std::io::Error| PdfError::Other(format!("voz: {e}"));
+        // Em arquivo: no Windows o Piper corrompe o áudio enviado à saída padrão.
+        static VEZ: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        let vez = VEZ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let arquivo = std::env::temp_dir().join(format!("mlp-voz-{}-{vez}.wav", std::process::id()));
+        let mut comando = Command::new(programa);
+        comando
+            .arg("--model")
+            .arg(voz)
+            .arg("--output_file")
+            .arg(&arquivo)
+            .args(["--quiet", "--length_scale"])
+            .arg((1.0 / velocidade.clamp(0.5, 3.0)).to_string())
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            comando.creation_flags(0x0800_0000); // sem janela
+        }
+        let mut processo = comando.spawn().map_err(falha)?;
+        // Uma linha só: cada linha viraria um áudio separado.
+        let linha = texto.replace(['\r', '\n'], " ");
+        if let Some(mut entrada) = processo.stdin.take() {
+            entrada.write_all(linha.as_bytes()).map_err(falha)?;
+        }
+        let situacao = processo.wait().map_err(falha)?;
+        let audio = std::fs::read(&arquivo);
+        let _ = std::fs::remove_file(&arquivo);
+        match audio {
+            Ok(audio) if situacao.success() && audio.starts_with(b"RIFF") => Ok(audio),
+            _ => Err(PdfError::Other("voz: o Piper não gerou áudio".into())),
+        }
+    })
+    .await?;
+    Ok(tauri::ipc::Response::new(audio))
+}
+
+/// Leitura em voz alta pelo speech-dispatcher, quando o WebView não tem vozes (Linux).
+#[tauri::command]
+async fn falar(texto: String, velocidade: f32) -> Result<(), PdfError> {
+    em_segundo_plano(move || {
+        let taxa = ((velocidade - 1.0) * 100.0).clamp(-100.0, 100.0) as i32;
+        std::process::Command::new("spd-say")
+            .args(["--wait", "-l", "pt-BR", "-r", &taxa.to_string(), "--", &texto])
+            .status()
+            .map_err(|e| PdfError::Other(format!("voz: {e}")))?;
+        Ok(())
+    })
+    .await
+}
+
+#[tauri::command]
+fn parar_fala() {
+    let _ = std::process::Command::new("spd-say").arg("--cancel").status();
+}
+
+#[tauri::command]
+async fn comparar(estado: State<'_, Estado>, original: u32, novo: u32) -> Result<Comparison, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.compare(original, novo)).await
+}
+
+#[tauri::command]
+async fn relatorio_comparacao(estado: State<'_, Estado>, original: u32, novo: u32, destino: String) -> Result<(), PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.comparison_report(original, novo, &PathBuf::from(destino))).await
+}
+
+fn modelos<'a>(estado: &'a State<'_, Estado>) -> Result<std::sync::MutexGuard<'a, Modelos>, PdfError> {
+    estado.assinaturas.as_ref().and_then(|m| m.lock().ok()).ok_or(PdfError::Vault)
+}
+
+#[tauri::command]
+fn listar_assinaturas(estado: State<'_, Estado>) -> Result<Vec<Modelo>, PdfError> {
+    modelos(&estado)?.listar()
+}
+
+#[tauri::command]
+fn salvar_assinatura(estado: State<'_, Estado>, nome: String, assinatura: Signature) -> Result<(), PdfError> {
+    modelos(&estado)?.salvar(&nome, assinatura)
+}
+
+#[tauri::command]
+fn remover_assinatura(estado: State<'_, Estado>, id: i64) -> Result<(), PdfError> {
+    modelos(&estado)?.remover(id)
+}
+
+#[tauri::command]
 fn listar_recentes(estado: State<'_, Estado>) -> Vec<Recente> {
     estado.recentes.lock().unwrap().listar()
 }
@@ -193,6 +574,12 @@ fn pastas_fontes(app: &AppHandle) -> Vec<PathBuf> {
     let desenvolvimento = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("fontes");
     // A primeira que existir: carregar as duas duplicaria as fontes.
     instaladas.into_iter().chain([desenvolvimento]).find(|p| p.is_dir()).into_iter().collect()
+}
+
+/// Pastas do modelo de layout e do ONNX Runtime (scripts/obter-modelos).
+fn pastas_modelos(app: &AppHandle) -> Vec<PathBuf> {
+    let instalados = app.path().resource_dir().ok().map(|r| r.join("modelos"));
+    instalados.into_iter().chain([PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("modelos")]).collect()
 }
 
 /// Imagem de página: `pdfpage://localhost/<documento>/<pagina>/<largura>`.
@@ -239,8 +626,15 @@ pub fn run() {
                 })
                 .unwrap_or_else(Recentes::em_memoria);
             let arquivo_inicial = std::env::args().skip(1).find(|a| !a.starts_with('-'));
+            let assinaturas = app
+                .path()
+                .app_data_dir()
+                .ok()
+                .and_then(|dir| Modelos::abrir(&dir.join("assinaturas.sqlite")).ok())
+                .map(Mutex::new);
             app.manage(Estado {
                 motor,
+                assinaturas,
                 recentes: Mutex::new(recentes),
                 arquivo_inicial: Mutex::new(arquivo_inicial),
             });
@@ -255,8 +649,49 @@ pub fn run() {
             anotacoes,
             pesquisar,
             salvar_anexo,
+            editar,
+            historico,
+            salvar,
+            proteger,
+            remover_protecao,
+            extrair,
+            dividir,
+            juntar,
+            paginas_do_arquivo,
             imprimir,
             listar_impressoras,
+            objetos_pagina,
+            campos,
+            exportar_dados,
+            exportar,
+            reconhecer,
+            salvar_pdfa,
+            criar_pdf,
+            pdf_da_web,
+            verificar_seguranca,
+            ia_tem_chave,
+            ia_salvar_chave,
+            ia_cancelar,
+            ia_perguntar,
+            ia_sensiveis,
+            texto_documento,
+            dados_sensiveis,
+            acessibilidade,
+            marcacao,
+            padroes,
+            falar,
+            parar_fala,
+            certificados,
+            certificados_token,
+            tem_voz_neural,
+            sintetizar,
+            assinar,
+            validar_assinaturas,
+            comparar,
+            relatorio_comparacao,
+            listar_assinaturas,
+            salvar_assinatura,
+            remover_assinatura,
             listar_recentes,
             remover_recente,
             guardar_pagina,

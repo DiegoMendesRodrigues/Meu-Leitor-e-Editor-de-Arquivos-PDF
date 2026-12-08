@@ -1,9 +1,29 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useEffect, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { FileText, FolderOpen, X } from "lucide-react";
+import {
+  Accessibility,
+  Clock,
+  Sparkles,
+  FileOutput,
+  FileText,
+  FilePlus,
+  FileArchive,
+  FolderOpen,
+  GitCompare,
+  Lock,
+  Merge,
+  PenLine,
+  Plus,
+  ScanLine,
+  ScanText,
+  Search,
+  Signature,
+  X,
+} from "lucide-react";
 import { api, type Recente } from "../api";
-import { formatarData, t } from "../i18n";
+import { formatarData, t, type Chave } from "../i18n";
+import type { Acao } from "../edicao/BarraEdicao";
 import Logo from "./Logo";
 
 const DESENVOLVEDOR = "Diego Mendes Rodrigues";
@@ -15,6 +35,10 @@ interface Props {
   versao: string;
   aoEscolher: () => void;
   aoAbrirCaminho: (caminho: string) => void;
+  /** Escolhe um documento e já abre a ferramenta. */
+  aoFerramenta: (acao: Acao) => void;
+  aoJuntar: () => void;
+  aoCriar: () => void;
 }
 
 function pasta(caminho: string): string {
@@ -22,8 +46,9 @@ function pasta(caminho: string): string {
   return i > 0 ? caminho.slice(0, i) : caminho;
 }
 
-export default function Inicio({ versao, aoEscolher, aoAbrirCaminho }: Props) {
+export default function Inicio({ versao, aoEscolher, aoAbrirCaminho, aoFerramenta, aoJuntar, aoCriar }: Props) {
   const [recentes, setRecentes] = useState<Recente[] | null>(null);
+  const [busca, setBusca] = useState("");
 
   useEffect(() => {
     api.listarRecentes().then(setRecentes).catch(() => setRecentes([]));
@@ -34,75 +59,119 @@ export default function Inicio({ versao, aoEscolher, aoAbrirCaminho }: Props) {
     setRecentes((r) => r?.filter((x) => x.caminho !== caminho) ?? null);
   };
 
+  const ferramentas: [Chave, Chave, typeof Plus, () => void][] = [
+    ["ia.titulo", "rapida.iaTexto", Sparkles, () => aoFerramenta("ia")],
+    ["rapida.editar", "rapida.editarTexto", PenLine, () => aoFerramenta("objetos")],
+    ["rapida.converter", "rapida.converterTexto", FileOutput, () => aoFerramenta("exportar")],
+    ["rapida.ocr", "rapida.ocrTexto", ScanText, () => aoFerramenta("ocr")],
+    ["rapida.assinar", "rapida.assinarTexto", Signature, () => aoFerramenta("certificado")],
+    ["rapida.combinar", "rapida.combinarTexto", Merge, aoJuntar],
+    ["rapida.criar", "rapida.criarTexto", FilePlus, aoCriar],
+    ["rapida.comprimir", "rapida.comprimirTexto", FileArchive, () => aoFerramenta("compactar")],
+    ["rapida.digitalizar", "rapida.digitalizarTexto", ScanLine, aoCriar],
+    ["rapida.proteger", "rapida.protegerTexto", Lock, () => aoFerramenta("proteger")],
+    ["rapida.comparar", "rapida.compararTexto", GitCompare, () => aoFerramenta("comparar")],
+    ["acess.titulo", "rapida.acessTexto", Accessibility, () => aoFerramenta("acessibilidade")],
+  ];
+
+  const termo = busca.trim().toLocaleLowerCase("pt-BR");
+  const lista = recentes?.filter((r) => r.nome.toLocaleLowerCase("pt-BR").includes(termo)) ?? [];
+  const link = (url: string, texto: string) => (
+    <a href={url} onClick={(e) => (e.preventDefault(), void openUrl(url))}>
+      {texto}
+    </a>
+  );
+
   return (
     <main className="inicio">
-      <section className="inicio-heroi">
-        <Logo tamanho={56} />
-        <h1>{t("inicio.titulo")}</h1>
-        <p>{t("inicio.subtitulo")}</p>
-        <button className="primario grande" onClick={aoEscolher}>
-          <FolderOpen size={20} aria-hidden />
-          {t("inicio.abrir")}
+      <nav className="inicio-lateral">
+        <div className="inicio-marca">
+          <Logo tamanho={36} />
+          <strong>{t("app.nome")}</strong>
+        </div>
+        <div className="inicio-abrir">
+          <button className="primario" onClick={aoEscolher}>
+            <FolderOpen size={18} aria-hidden />
+            {t("inicio.abrir")}
+          </button>
+          <button onClick={aoCriar} aria-label={t("criar.titulo")} title={t("criar.titulo")}>
+            <Plus size={18} />
+          </button>
+        </div>
+        <button className="inicio-item ligado" onClick={() => document.getElementById("titulo-recentes")?.scrollIntoView()}>
+          <Clock size={18} aria-hidden />
+          {t("inicio.recentes")}
         </button>
-      </section>
+        <footer className="inicio-rodape">
+          <span>{versao && t("app.versao", { versao })}</span>
+          <span>
+            {t("inicio.desenvolvidoPor")} {link(LINKEDIN, DESENVOLVEDOR)}
+          </span>
+          <span>{link(SITE, t("inicio.site"))}</span>
+          <span title={SUPORTE}>{link(`mailto:${SUPORTE}`, t("inicio.suporte"))}</span>
+        </footer>
+      </nav>
 
-      <section className="inicio-recentes" aria-labelledby="titulo-recentes">
-        <h2 id="titulo-recentes">{t("inicio.recentes")}</h2>
-        {recentes && recentes.length === 0 && <p className="vazio">{t("inicio.semRecentes")}</p>}
-        <ul>
-          {recentes?.map((r) => (
-            <li key={r.caminho} className={r.existe ? "recente" : "recente indisponivel"}>
-              <button
-                className="recente-abrir"
-                onClick={() => aoAbrirCaminho(r.caminho)}
-                disabled={!r.existe}
-                title={r.caminho}
-              >
-                <FileText size={28} aria-hidden className="recente-icone" />
-                <span className="recente-texto">
-                  <strong>{r.nome}</strong>
-                  <span className="recente-pasta">{pasta(r.caminho)}</span>
-                  <span className="recente-info">
-                    {r.existe
-                      ? `${t("inicio.paginaDe", { pagina: r.ultimaPagina + 1, total: r.paginas })} · ${formatarData(r.abertoEm)}`
-                      : t("inicio.naoEncontrado")}
-                  </span>
-                </span>
-              </button>
-              <button
-                className="icone recente-remover"
-                onClick={() => remover(r.caminho)}
-                aria-label={`${t("inicio.remover")}: ${r.nome}`}
-                title={t("inicio.remover")}
-              >
-                <X size={16} />
-              </button>
-            </li>
+      <div className="inicio-conteudo">
+        <h2>{t("inicio.rapidas")}</h2>
+        <div className="rapidas">
+          {ferramentas.map(([titulo, texto, Icone, acao]) => (
+            <button key={titulo} className="rapida" onClick={acao}>
+              <strong>{t(titulo)}</strong>
+              <span>{t(texto)}</span>
+              <Icone size={30} strokeWidth={1.5} aria-hidden />
+            </button>
           ))}
-        </ul>
-      </section>
+        </div>
 
-      <footer className="inicio-rodape">
-        <span>
-          {t("app.nome")} {versao && `· ${t("app.versao", { versao })}`}
-        </span>
-        <span>
-          {t("inicio.desenvolvidoPor")}{" "}
-          <a href={LINKEDIN} onClick={(e) => (e.preventDefault(), void openUrl(LINKEDIN))}>
-            {DESENVOLVEDOR}
-          </a>
-        </span>
-        <span>
-          <a href={SITE} onClick={(e) => (e.preventDefault(), void openUrl(SITE))}>
-            {t("inicio.site")}
-          </a>
-          {" · "}
-          {t("inicio.suporte")}:{" "}
-          <a href={`mailto:${SUPORTE}`} onClick={(e) => (e.preventDefault(), void openUrl(`mailto:${SUPORTE}`))}>
-            {SUPORTE}
-          </a>
-        </span>
-      </footer>
+        <div className="recentes-topo">
+          <h2 id="titulo-recentes">{t("inicio.recentes")}</h2>
+          <label className="busca-caixa">
+            <Search size={15} aria-hidden />
+            <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder={t("inicio.busca")} aria-label={t("inicio.busca")} />
+          </label>
+        </div>
+        {recentes && lista.length === 0 && <p className="vazio">{t("inicio.semRecentes")}</p>}
+        {lista.length > 0 && (
+          <table className="recentes">
+            <thead>
+              <tr>
+                <th>{t("inicio.nome")}</th>
+                <th>{t("inicio.abertoEm")}</th>
+                <th>{t("inicio.paginas")}</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {lista.map((r) => (
+                <tr key={r.caminho} className={r.existe ? "" : "indisponivel"}>
+                  <td>
+                    <button className="recente-abrir" onClick={() => aoAbrirCaminho(r.caminho)} disabled={!r.existe} title={r.caminho}>
+                      <FileText size={22} aria-hidden />
+                      <span>
+                        <strong>{r.nome}</strong>
+                        <small>{r.existe ? pasta(r.caminho) : t("inicio.naoEncontrado")}</small>
+                      </span>
+                    </button>
+                  </td>
+                  <td>{formatarData(r.abertoEm)}</td>
+                  <td>{r.paginas}</td>
+                  <td>
+                    <button
+                      className="icone"
+                      onClick={() => remover(r.caminho)}
+                      aria-label={`${t("inicio.remover")}: ${r.nome}`}
+                      title={t("inicio.remover")}
+                    >
+                      <X size={16} />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
     </main>
   );
 }

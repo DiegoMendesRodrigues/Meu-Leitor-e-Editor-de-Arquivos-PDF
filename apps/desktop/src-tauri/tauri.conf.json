@@ -22,7 +22,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; img-src 'self' data: blob: pdfpage: http://pdfpage.localhost; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost"
+      "csp": "default-src 'self'; img-src 'self' data: blob: pdfpage: http://pdfpage.localhost; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost; media-src blob:"
     }
   },
   "bundle": {
@@ -45,7 +45,9 @@
     ],
     "resources": {
       "pdfium/*": "pdfium/",
-      "fontes/*": "fontes/"
+      "fontes/*": "fontes/",
+      "modelos/*": "modelos/",
+      "voz": "voz/"
     },
     "fileAssociations": [
       {

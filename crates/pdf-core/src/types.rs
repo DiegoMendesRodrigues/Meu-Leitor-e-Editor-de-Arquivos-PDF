@@ -58,6 +58,15 @@ pub struct DocumentInfo {
     /// Preenchido quando o arquivo aberto é um FDF/XFDF: quantos itens dele
     /// não puderam ser aplicados.
     pub ignored_data: Option<u32>,
+    /// Muda a cada alteração; a interface usa para recarregar imagens e textos.
+    pub revision: u32,
+    pub modified: bool,
+    pub can_undo: bool,
+    pub can_redo: bool,
+    /// Protegido por senha ou restrições: precisa remover a proteção para editar.
+    pub protected: bool,
+    /// Há assinatura digital, que deixa de valer ao salvar alterações.
+    pub signed: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -81,6 +90,8 @@ pub struct PageLink {
 #[serde(rename_all = "camelCase")]
 pub struct AnnotationInfo {
     pub page: u32,
+    /// Posição na lista de anotações da página (usada para excluir).
+    pub index: u32,
     /// Tipo da anotação (nome técnico; a interface traduz).
     pub kind: String,
     pub contents: Option<String>,

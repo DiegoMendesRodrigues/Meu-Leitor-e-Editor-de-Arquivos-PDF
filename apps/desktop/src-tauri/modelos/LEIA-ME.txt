@@ -1,0 +1,4 @@
+Modelos de IA locais, baixados por scripts/obter-modelos (.ps1 ou .sh):
+- layout.onnx: docling-layout-heron-onnx, projeto Docling (Apache-2.0)
+- onnxruntime: Microsoft ONNX Runtime (MIT)
+Sem eles, a exportação para Word usa apenas regras geométricas.
