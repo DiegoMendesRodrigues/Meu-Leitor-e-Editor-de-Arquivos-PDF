@@ -7,12 +7,11 @@ use std::path::Path;
 use std::process::Command;
 
 use lopdf::{Dictionary, Document, Object, ObjectId, Stream, StringFormat, dictionary};
-use serde::Deserialize;
 
 use crate::error::PdfError;
 use crate::import::{TempDir, find_program, run, write_temp};
 
-#[derive(Debug, Clone, Copy, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Copy, serde::Deserialize, PartialEq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Level {
     A1b,

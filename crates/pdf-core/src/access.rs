@@ -9,7 +9,6 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use lopdf::content::{Content, Operation as Op};
 use lopdf::{Dictionary, Document, Object, ObjectId, Stream, StringFormat, dictionary};
-use serde::Serialize;
 
 use crate::error::PdfError;
 use crate::types::Rect;
@@ -18,15 +17,15 @@ fn failed(e: impl std::fmt::Display) -> PdfError {
     PdfError::Other(format!("acessibilidade: {e}"))
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Issue {
-    pub code: &'static str,
+    pub code: std::borrow::Cow<'static, str>,
     /// `erro` impede o uso com leitor de tela; `aviso` atrapalha.
-    pub severity: &'static str,
+    pub severity: std::borrow::Cow<'static, str>,
     pub count: u32,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Tag {
     pub id: u32,
@@ -626,7 +625,7 @@ pub fn check(doc: &Document) -> Vec<Issue> {
     let mut issues = Vec::new();
     let mut add = |code: &'static str, severity: &'static str, count: u32| {
         if count > 0 {
-            issues.push(Issue { code, severity, count });
+            issues.push(Issue { code: code.into(), severity: severity.into(), count });
         }
     };
     let catalog = doc.catalog().ok();

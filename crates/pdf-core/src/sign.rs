@@ -18,7 +18,6 @@ use cms::signed_data::{
 use der::asn1::{Any, ObjectIdentifier, OctetString, SetOfVec};
 use der::{Decode, Encode, Sequence};
 use lopdf::{Dictionary, Document, IncrementalDocument, Object, ObjectId, Stream, StringFormat, dictionary};
-use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256, Sha384, Sha512};
 use spki::AlgorithmIdentifierOwned;
 use x509_cert::Certificate;
@@ -52,7 +51,7 @@ fn failed(e: impl std::fmt::Display) -> PdfError {
     PdfError::Signature(e.to_string())
 }
 
-#[derive(Clone, Deserialize)]
+#[derive(Clone, serde::Deserialize, serde::Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Signer {
     /// Certificado A1 em arquivo.
@@ -74,7 +73,7 @@ impl std::fmt::Debug for Signer {
     }
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SignRequest {
     pub signer: Signer,
@@ -244,7 +243,7 @@ fn build_cms(
 }
 
 /// Certificado do repositório do usuário, para escolher na tela.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct StoreCertificate {
     pub thumbprint: String,
     pub name: String,
@@ -582,7 +581,7 @@ fn fill(
 
 // ---- Validar ---------------------------------------------------------------
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SignatureReport {
     pub name: String,
@@ -607,7 +606,7 @@ pub struct SignatureReport {
     pub long_term: bool,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Stamp {
     pub date: String,

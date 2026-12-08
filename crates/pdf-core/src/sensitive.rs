@@ -2,11 +2,10 @@
 //! Detecção local (sem IA) de dados confidenciais por padrões brasileiros.
 
 use regex::Regex;
-use serde::Serialize;
 
 use crate::types::{Rect, TextSpan};
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Sensitive {
     pub page: u32,
     /// cpf, cnpj, cartao, email, telefone, cep, rg, banco ou o tipo sugerido pela IA.

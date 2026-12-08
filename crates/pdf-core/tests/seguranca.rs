@@ -84,8 +84,8 @@ fn higieniza_e_verifica() {
     fonte.save(&pdf).unwrap();
 
     let doc = motor.open(pdf, None).unwrap();
-    let codigos: Vec<_> = motor.security_check(doc.id).unwrap().iter().map(|a| a.code).collect();
-    assert!(codigos.contains(&"javascript") && codigos.contains(&"metadados"), "{codigos:?}");
+    let codigos: Vec<String> = motor.security_check(doc.id).unwrap().iter().map(|a| a.code.to_string()).collect();
+    assert!(codigos.iter().any(|c| c == "javascript") && codigos.iter().any(|c| c == "metadados"), "{codigos:?}");
     motor.edit(doc.id, Operation::Sanitize { comments: false }).unwrap();
     assert!(motor.security_check(doc.id).unwrap().is_empty());
     let saida = pasta.0.join("limpo.pdf");

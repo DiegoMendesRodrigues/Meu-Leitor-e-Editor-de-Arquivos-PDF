@@ -50,8 +50,8 @@ fn sample() -> Document {
 #[test]
 fn marca_corrige_e_reordena() {
     let mut doc = sample();
-    let before: Vec<&str> = access::check(&doc).iter().map(|i| i.code).collect();
-    assert!(before.contains(&"semMarcacao") && before.contains(&"semIdioma"));
+    let before: Vec<String> = access::check(&doc).iter().map(|i| i.code.to_string()).collect();
+    assert!(before.iter().any(|c| c == "semMarcacao") && before.iter().any(|c| c == "semIdioma"));
 
     access::auto_tag(&mut doc).unwrap();
     access::describe(&mut doc, "Relatório", "pt-BR").unwrap();
@@ -62,9 +62,9 @@ fn marca_corrige_e_reordena() {
     assert_eq!(roles, ["Document", "H1", "P", "Figure"]);
     assert!(tags[2].text.contains("segunda linha"), "{}", tags[2].text);
     assert!(tags[3].rect.is_some());
-    let codes: Vec<&str> = access::check(&doc).iter().map(|i| i.code).collect();
-    assert!(codes.contains(&"figuraSemTexto"));
-    assert!(!codes.contains(&"semMarcacao") && !codes.contains(&"semTitulo"));
+    let codes: Vec<String> = access::check(&doc).iter().map(|i| i.code.to_string()).collect();
+    assert!(codes.iter().any(|c| c == "figuraSemTexto"));
+    assert!(!codes.iter().any(|c| c == "semMarcacao") && !codes.iter().any(|c| c == "semTitulo"));
 
     access::edit_tag(&mut doc, tags[3].id, None, Some("Gráfico de vendas"), -1).unwrap();
     let tags = access::tags(&doc);
@@ -75,12 +75,12 @@ fn marca_corrige_e_reordena() {
 
 #[test]
 fn aponta_problemas_de_pdfx() {
-    let codes: Vec<&str> = standards(&sample(), Standard::Pdfx1a).iter().map(|p| p.code).collect();
+    let codes: Vec<String> = standards(&sample(), Standard::Pdfx1a).iter().map(|p| p.code.to_string()).collect();
     for expected in ["semPerfilDeSaida", "semAreaDeCorte", "corRgb", "versaoNova", "fonteNaoIncorporada"] {
-        assert!(codes.contains(&expected), "faltou {expected}: {codes:?}");
+        assert!(codes.iter().any(|c| c == expected), "faltou {expected}: {codes:?}");
     }
-    let x4: Vec<&str> = standards(&sample(), Standard::Pdfx4).iter().map(|p| p.code).collect();
-    assert!(!x4.contains(&"corRgb"));
+    let x4: Vec<String> = standards(&sample(), Standard::Pdfx4).iter().map(|p| p.code.to_string()).collect();
+    assert!(!x4.iter().any(|c| c == "corRgb"));
 }
 
 /// Com o PDFium real: marcar não muda a aparência, mesmo com imagem no conteúdo.

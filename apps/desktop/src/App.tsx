@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useCallback, useEffect, useRef, useState } from "react";
+import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open } from "@tauri-apps/plugin-dialog";
@@ -112,6 +113,21 @@ export default function App() {
     const resto = lista.filter((a) => a.doc.id !== id);
     setAbertos(resto);
     if (ativoRef.current === id) setAtivo(resto[Math.min(posicao, resto.length - 1)]?.doc.id ?? null);
+  }, []);
+
+  // Documento cujo processo do motor de PDF falhou ou travou: já foi fechado.
+  useEffect(() => {
+    const desligar = listen<number>("documento-perdido", ({ payload: id }) => {
+      const lista = abertosRef.current;
+      const posicao = lista.findIndex((a) => a.doc.id === id);
+      if (posicao < 0) return;
+      const doc = lista[posicao].doc;
+      const resto = lista.filter((a) => a.doc.id !== id);
+      setAbertos(resto);
+      if (ativoRef.current === id) setAtivo(resto[Math.min(posicao, resto.length - 1)]?.doc.id ?? null);
+      setErro({ titulo: t("erro.documentoPerdidoTitulo"), mensagem: t("erro.documentoPerdido", { nome: doc.title || doc.fileName }) });
+    });
+    return () => void desligar.then((f) => f());
   }, []);
 
   useEffect(() => {

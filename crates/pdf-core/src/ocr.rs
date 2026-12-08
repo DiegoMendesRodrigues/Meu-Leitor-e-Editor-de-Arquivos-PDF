@@ -4,14 +4,13 @@
 use std::path::Path;
 use std::process::Command;
 
-use serde::{Deserialize, Serialize};
 
 use crate::error::PdfError;
 use crate::import::{find_program, run};
 use crate::types::Rect;
 
 /// Palavra reconhecida, na página como é exibida (pontos, origem no topo).
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Word {
     pub text: String,
     pub rect: Rect,

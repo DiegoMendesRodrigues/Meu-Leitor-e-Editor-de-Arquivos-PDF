@@ -7,7 +7,6 @@ use std::path::{Path, PathBuf};
 
 use image::ImageFormat;
 use image::codecs::jpeg::JpegEncoder;
-use serde::Deserialize;
 
 use crate::engine::{DocId, PdfEngine};
 use crate::error::PdfError;
@@ -17,7 +16,7 @@ use crate::ocr::{self, Word};
 use crate::scan::Treatment;
 use crate::{archive, export};
 
-#[derive(Debug, Clone, Copy, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Copy, serde::Deserialize, PartialEq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Format {
     Png,

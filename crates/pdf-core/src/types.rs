@@ -3,11 +3,10 @@
 //! da página **sem rotação**, com origem no canto superior esquerdo
 //! (`[x, y, largura, altura]`). A interface aplica a rotação da página.
 
-use serde::Serialize;
 
 pub type Rect = [f32; 4];
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PageSize {
     /// Largura sem rotação, em pontos.
@@ -18,7 +17,7 @@ pub struct PageSize {
     pub rotation: u16,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OutlineItem {
     pub title: String,
@@ -27,7 +26,7 @@ pub struct OutlineItem {
     pub children: Vec<OutlineItem>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AttachmentInfo {
     pub index: u32,
@@ -35,7 +34,7 @@ pub struct AttachmentInfo {
     pub size: u64,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DocumentInfo {
     pub id: u32,
@@ -69,14 +68,14 @@ pub struct DocumentInfo {
     pub signed: bool,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TextSpan {
     pub text: String,
     pub rect: Rect,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PageLink {
     pub rect: Rect,
@@ -86,7 +85,7 @@ pub struct PageLink {
     pub uri: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AnnotationInfo {
     pub page: u32,
@@ -100,7 +99,7 @@ pub struct AnnotationInfo {
     pub rect: Option<Rect>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SearchHit {
     pub page: u32,
@@ -111,7 +110,7 @@ pub struct SearchHit {
     pub after: String,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SearchResult {
     pub hits: Vec<SearchHit>,

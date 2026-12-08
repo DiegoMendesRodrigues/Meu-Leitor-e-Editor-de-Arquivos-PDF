@@ -262,6 +262,13 @@ impl PdfEngine {
         })
     }
 
+    /// Grava uma cópia do conteúdo atual (com as alterações não salvas), sem
+    /// mudar o documento aberto.
+    pub fn write_copy(&self, id: DocId, destination: PathBuf) -> Result<(), PdfError> {
+        let (bytes, _) = self.snapshot(id)?;
+        std::fs::write(destination, bytes.as_slice()).map_err(|e| PdfError::Save(e.to_string()))
+    }
+
     /// Aplica uma alteração. O processamento acontece fora da thread do PDFium.
     pub fn edit(&self, id: DocId, operation: Operation) -> Result<DocumentInfo, PdfError> {
         let (bytes, revision) = self.snapshot(id)?;

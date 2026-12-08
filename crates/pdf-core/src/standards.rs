@@ -6,9 +6,8 @@
 
 use lopdf::content::Content;
 use lopdf::{Dictionary, Document, Object};
-use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Copy, PartialEq, Deserialize, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Standard {
     Pdfa,
@@ -16,9 +15,9 @@ pub enum Standard {
     Pdfx4,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Problem {
-    pub code: &'static str,
+    pub code: std::borrow::Cow<'static, str>,
     pub count: u32,
 }
 
@@ -65,7 +64,7 @@ pub fn check(doc: &Document, standard: Standard) -> Vec<Problem> {
     let mut problems = Vec::new();
     let mut add = |code: &'static str, count: u32| {
         if count > 0 {
-            problems.push(Problem { code, count });
+            problems.push(Problem { code: code.into(), count });
         }
     };
     let catalog = doc.catalog().ok();

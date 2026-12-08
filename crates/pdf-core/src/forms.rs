@@ -9,7 +9,6 @@
 use std::collections::HashMap;
 
 use lopdf::{Dictionary, Document, Object, ObjectId, Stream, StringFormat, dictionary};
-use serde::{Deserialize, Serialize};
 
 use crate::edit::visible_box;
 use crate::error::PdfError;
@@ -23,7 +22,7 @@ const RADIO: i64 = 1 << 15;
 const PUSH_BUTTON: i64 = 1 << 16;
 const COMBO: i64 = 1 << 17;
 
-#[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq)]
+#[derive(Debug, Clone, Copy, serde::Deserialize, serde::Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub enum FieldKind {
     Text,
@@ -34,7 +33,7 @@ pub enum FieldKind {
 }
 
 /// Um controle na tela. Botões de opção têm um por alternativa, com o mesmo nome.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FieldInfo {
     pub name: String,
@@ -50,14 +49,14 @@ pub struct FieldInfo {
     pub multiline: bool,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
 pub struct Calculation {
     /// "SUM", "PRD", "AVG", "MIN" ou "MAX".
     pub op: String,
     pub fields: Vec<String>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NewField {
     pub page: u32,

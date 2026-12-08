@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use pdf_core::{
-    AnnotationInfo, DocumentInfo, PageLink, PdfEngine, PdfError, SearchResult, TextSpan,
+    AnnotationInfo, DocumentInfo, PageLink, PdfError, SearchResult, TextSpan,
 };
 use pdf_core::archive::Level;
 use pdf_core::content::{PageObject, Signature};
@@ -28,20 +28,21 @@ use pdf_core::sensitive::Sensitive;
 use pdf_core::standards::{Problem, Standard};
 use tauri::http::{Response, StatusCode, header};
 use tauri::ipc::Channel;
-use tauri::{AppHandle, Manager, State};
+use pdf_core::remote::RemoteEngine;
+use tauri::{AppHandle, Emitter, Manager, State};
 
 use assinaturas::{Modelo, Modelos};
 use recentes::{Recente, Recentes};
 
 struct Estado {
-    motor: Result<Arc<PdfEngine>, String>,
+    motor: Result<Arc<RemoteEngine>, String>,
     recentes: Mutex<Recentes>,
     assinaturas: Option<Mutex<Modelos>>,
     arquivo_inicial: Mutex<Option<String>>,
 }
 
 impl Estado {
-    fn motor(&self) -> Result<Arc<PdfEngine>, PdfError> {
+    fn motor(&self) -> Result<Arc<RemoteEngine>, PdfError> {
         self.motor.clone().map_err(PdfError::Library)
     }
 }
@@ -222,10 +223,11 @@ async fn dividir(estado: State<'_, Estado>, id: u32, a_cada: u32, pasta: String)
 }
 
 #[tauri::command]
-async fn juntar(arquivos: Vec<String>, destino: String) -> Result<(), PdfError> {
+async fn juntar(estado: State<'_, Estado>, arquivos: Vec<String>, destino: String) -> Result<(), PdfError> {
+    let motor = estado.motor()?;
     em_segundo_plano(move || {
         let arquivos: Vec<PathBuf> = arquivos.into_iter().map(PathBuf::from).collect();
-        pdf_core::merge(&arquivos, &PathBuf::from(destino))
+        motor.merge(&arquivos, &PathBuf::from(destino))
     })
     .await
 }
@@ -603,6 +605,11 @@ fn renderizar_pagina(app: &AppHandle, caminho: &str) -> Response<Vec<u8>> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Processo de trabalho do motor de PDF (veja pdf_core::remote).
+    if std::env::args().nth(1).as_deref() == Some(pdf_core::remote::WORKER_ARG) {
+        pdf_core::remote::serve();
+        return;
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
@@ -616,7 +623,24 @@ pub fn run() {
         .setup(|app| {
             let handle = app.handle();
             pdf_core::import::set_bundled_dirs(pastas_programas(handle));
-            let motor = PdfEngine::start(pastas_pdfium(handle), pastas_fontes(handle)).map(Arc::new).map_err(|e| e.to_string());
+            // Cada documento abre num processo próprio (o mesmo executável com
+            // --motor-pdf): um PDF que derrube o PDFium não fecha o aplicativo.
+            let executavel = std::env::current_exe().unwrap_or_default();
+            let motor = RemoteEngine::start(
+                executavel,
+                vec![pdf_core::remote::WORKER_ARG.into()],
+                pastas_pdfium(handle),
+                pastas_fontes(handle),
+                pastas_programas(handle),
+            )
+            .map(Arc::new)
+            .map_err(|e| e.to_string());
+            if let Ok(m) = &motor {
+                let app = handle.clone();
+                m.on_lost(move |id| {
+                    let _ = app.emit("documento-perdido", id);
+                });
+            }
             let recentes = app
                 .path()
                 .app_data_dir()

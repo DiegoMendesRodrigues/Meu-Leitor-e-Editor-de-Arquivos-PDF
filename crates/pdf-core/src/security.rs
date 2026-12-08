@@ -9,7 +9,6 @@ use std::collections::HashSet;
 
 use lopdf::content::{Content, Operation as Op};
 use lopdf::{Dictionary, Document, Object, ObjectId, Stream, dictionary};
-use serde::Serialize;
 
 use crate::error::PdfError;
 use crate::types::Rect;
@@ -274,9 +273,9 @@ pub fn sanitize(doc: &mut Document, comments: bool) -> Result<(), PdfError> {
 }
 
 /// Um item encontrado pela verificação. `code` escolhe o texto na interface.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Finding {
-    pub code: &'static str,
+    pub code: std::borrow::Cow<'static, str>,
     pub count: u32,
 }
 
@@ -336,5 +335,5 @@ pub fn check(doc: &Document) -> Vec<Finding> {
     if doc.catalog().is_ok_and(|c| c.has(b"OCProperties")) {
         add("camadas");
     }
-    counts.into_iter().filter(|c| c.1 > 0).map(|(code, count)| Finding { code, count }).collect()
+    counts.into_iter().filter(|c| c.1 > 0).map(|(code, count)| Finding { code: code.into(), count }).collect()
 }
