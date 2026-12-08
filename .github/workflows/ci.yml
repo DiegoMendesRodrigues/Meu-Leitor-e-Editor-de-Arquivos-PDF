@@ -68,6 +68,12 @@ jobs:
       - run: pnpm build
         working-directory: apps/desktop
       - run: cargo test --workspace
+      - name: Validar os PDF/A com o veraPDF (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y ghostscript
+          sh scripts/obter-verapdf.sh
+          VERAPDF=$PWD/.verapdf/verapdf cargo test -p pdf-core --test verapdf -- --ignored
       - run: pnpm tauri build
         working-directory: apps/desktop
       - name: Testes de ponta a ponta (Linux)

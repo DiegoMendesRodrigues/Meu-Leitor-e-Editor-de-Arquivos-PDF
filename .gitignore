@@ -28,6 +28,9 @@ apps/desktop/src-tauri/voz/*
 apps/desktop/src-tauri/tesseract/
 apps/desktop/src-tauri/ghostscript/
 
+# veraPDF dos testes (scripts/obter-verapdf.sh)
+/.verapdf/
+
 # Sistema e editores
 .DS_Store
 Thumbs.db
