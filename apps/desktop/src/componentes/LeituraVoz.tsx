@@ -70,6 +70,9 @@ export default function LeituraVoz({ doc, inicio, selecao, aoDestacar, irPara, a
   const [velocidade, setVelocidade] = useState(() => Number(localStorage.getItem("voz-velocidade")) || 1);
   /** Cada fala nova invalida os eventos da anterior. */
   const vez = useRef(0);
+  /** Voz do Piper, quando instalada; `null` enquanto não se sabe. */
+  const [neural, setNeural] = useState<boolean | null>(null);
+  useEffect(() => void api.temVozNeural().then(setNeural, () => setNeural(false)), []);
 
   // As vozes do navegador carregam depois da primeira consulta.
   useEffect(() => void (window.speechSynthesis && speechSynthesis.getVoices()), []);
@@ -106,13 +109,29 @@ export default function LeituraVoz({ doc, inicio, selecao, aoDestacar, irPara, a
     if (!frase) return;
     aoDestacar({ page: pagina, rects: frase.rects });
     irPara(pagina, frase.rects[0]?.[1] ?? 0);
-    if (!tocando) return;
+    if (!tocando || neural === null) return;
     const minha = ++vez.current;
     const proxima = () => minha === vez.current && avancar();
-    const nativa = temVozDoNavegador();
+    const nativa = !neural && temVozDoNavegador();
+    const audio = new Audio();
+    const falhou = (e: unknown) => {
+      if (minha !== vez.current) return;
+      setTocando(false);
+      void mostrarErro(e);
+    };
     // Pequena espera para a lista de vozes e o cancelamento anterior.
     const espera = setTimeout(() => {
-      if (temVozDoNavegador()) {
+      if (neural) {
+        api
+          .sintetizar(frase.texto, velocidade)
+          .then((wav) => {
+            if (minha !== vez.current) return;
+            audio.src = URL.createObjectURL(new Blob([wav], { type: "audio/wav" }));
+            audio.onended = proxima;
+            return audio.play();
+          })
+          .catch(falhou);
+      } else if (temVozDoNavegador()) {
         const fala = new SpeechSynthesisUtterance(frase.texto);
         fala.lang = "pt-BR";
         fala.voice = speechSynthesis.getVoices().find((v) => v.lang.replace("_", "-").startsWith("pt-BR")) ?? null;
@@ -120,21 +139,21 @@ export default function LeituraVoz({ doc, inicio, selecao, aoDestacar, irPara, a
         fala.onend = proxima;
         speechSynthesis.speak(fala);
       } else {
-        api.falar(frase.texto, velocidade).then(proxima, (e) => {
-          setTocando(false);
-          void mostrarErro(e);
-        });
+        api.falar(frase.texto, velocidade).then(proxima, falhou);
       }
     }, 120);
     return () => {
       clearTimeout(espera);
       vez.current++;
-      if (nativa || temVozDoNavegador()) speechSynthesis.cancel();
+      if (neural) {
+        audio.pause();
+        if (audio.src) URL.revokeObjectURL(audio.src);
+      } else if (nativa || temVozDoNavegador()) speechSynthesis.cancel();
       else void api.pararFala();
     };
     // `avancar` muda junto com `lista` e `indice`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lista, indice, tocando, velocidade]);
+  }, [lista, indice, tocando, velocidade, neural]);
 
   useEffect(() => () => aoDestacar(null), []); // eslint-disable-line react-hooks/exhaustive-deps
 

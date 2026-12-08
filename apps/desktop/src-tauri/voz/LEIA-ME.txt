@@ -1,0 +1,4 @@
+Voz em português para "Ler em voz alta", baixada por scripts/obter-voz (.ps1 ou .sh):
+- piper: https://github.com/rhasspy/piper (MIT; inclui o eSpeak NG, GPL-3.0)
+- pt_BR-faber-medium: https://huggingface.co/rhasspy/piper-voices (ver MODEL_CARD)
+Sem eles, a leitura usa as vozes do sistema.

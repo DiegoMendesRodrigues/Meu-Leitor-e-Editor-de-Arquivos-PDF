@@ -21,6 +21,9 @@ apps/desktop/src-tauri/fontes/*
 # Modelos baixados por scripts/obter-modelos
 apps/desktop/src-tauri/modelos/*
 !apps/desktop/src-tauri/modelos/LEIA-ME.txt
+# Voz baixada por scripts/obter-voz
+apps/desktop/src-tauri/voz/*
+!apps/desktop/src-tauri/voz/LEIA-ME.txt
 
 # Sistema e editores
 .DS_Store
