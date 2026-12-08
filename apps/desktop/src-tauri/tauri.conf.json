@@ -27,7 +27,13 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["msi", "nsis", "deb", "rpm", "appimage"],
+    "targets": [
+      "msi",
+      "nsis",
+      "deb",
+      "rpm",
+      "appimage"
+    ],
     "publisher": "Diego Mendes Rodrigues",
     "homepage": "https://meuleitoreeditordepdf.aplicativoia.online/",
     "copyright": "© 2026 Diego Mendes Rodrigues — GPL-3.0-or-later",
@@ -47,25 +53,32 @@
       "pdfium/*": "pdfium/",
       "fontes/*": "fontes/",
       "modelos/*": "modelos/",
-      "voz": "voz/"
+      "voz": "voz/",
+      "../../../THIRD_PARTY_LICENSES": "THIRD_PARTY_LICENSES"
     },
     "fileAssociations": [
       {
-        "ext": ["pdf"],
+        "ext": [
+          "pdf"
+        ],
         "name": "Documento PDF",
         "description": "Documento PDF",
         "mimeType": "application/pdf",
         "role": "Viewer"
       },
       {
-        "ext": ["fdf"],
+        "ext": [
+          "fdf"
+        ],
         "name": "Dados de formulário FDF",
         "description": "Dados de formulário FDF",
         "mimeType": "application/vnd.fdf",
         "role": "Viewer"
       },
       {
-        "ext": ["xfdf"],
+        "ext": [
+          "xfdf"
+        ],
         "name": "Dados de formulário XFDF",
         "description": "Dados de formulário XFDF",
         "mimeType": "application/vnd.adobe.xfdf",
@@ -73,11 +86,32 @@
       }
     ],
     "windows": {
-      "wix": { "language": "pt-BR" },
-      "nsis": { "languages": ["PortugueseBR"], "displayLanguageSelector": false }
+      "wix": {
+        "language": "pt-BR"
+      },
+      "nsis": {
+        "languages": [
+          "PortugueseBR"
+        ],
+        "displayLanguageSelector": false
+      }
     },
     "linux": {
-      "deb": { "section": "office" }
+      "deb": {
+        "section": "office",
+        "depends": [
+          "tesseract-ocr",
+          "tesseract-ocr-por",
+          "ghostscript"
+        ]
+      },
+      "rpm": {
+        "depends": [
+          "tesseract",
+          "tesseract-langpack-por",
+          "ghostscript"
+        ]
+      }
     }
   }
 }
