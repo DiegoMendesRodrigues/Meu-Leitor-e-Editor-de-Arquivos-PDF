@@ -19,6 +19,16 @@ jobs:
     runs-on: ${{ matrix.sistema }}
     steps:
       - uses: actions/checkout@v4
+      # O executor Linux tem pouco disco livre: a compilação de testes, a de
+      # produção e os pacotes .deb/.rpm/AppImage (com o modelo de layout de
+      # ~200 MB em cada um) esgotavam o espaço e derrubavam o executor.
+      # Remove SDKs pré-instalados que o projeto não usa (cerca de 25 GB).
+      - name: Liberar espaço em disco (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo docker image prune --all --force || true
+          df -h /
       - name: Dependências do Linux
         if: runner.os == 'Linux'
         run: |
