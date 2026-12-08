@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Assinatura digital PAdES (nível B-B) e validação.
+//! Assinatura digital PAdES (níveis B-B, B-T e B-LT) e validação.
 //!
 //! Certificado A1 (arquivo .pfx/.p12): assinatura feita aqui. No Windows, os
 //! certificados do repositório do sistema (inclusive tokens e cartões A3)
-//! assinam pelo .NET. A cadeia de confiança é conferida pelo sistema.
+//! assinam pelo .NET. Tokens e cartões também assinam por PKCS#11 (ver
+//! `token`). Carimbo de tempo e dados de longo prazo estão em `longterm`.
+//! A cadeia de confiança é conferida pelo sistema.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -24,11 +26,13 @@ use x509_cert::attr::Attribute;
 
 use crate::error::PdfError;
 use crate::import::TempDir;
+use crate::longterm;
 use crate::security::{helvetica, win_ansi};
+use crate::token;
 use crate::types::Rect;
 
 /// Espaço reservado no arquivo para a assinatura (bytes).
-const RESERVED: usize = 24 * 1024;
+const RESERVED: usize = 48 * 1024;
 const MARK: i64 = 9_999_999_999;
 
 const DATA: ObjectIdentifier = ObjectIdentifier::new_unwrap("1.2.840.113549.1.7.1");
@@ -48,13 +52,26 @@ fn failed(e: impl std::fmt::Display) -> PdfError {
     PdfError::Signature(e.to_string())
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Signer {
     /// Certificado A1 em arquivo.
     Pfx { path: PathBuf, password: String },
     /// Certificado do repositório do Windows, pela impressão digital.
     Store { thumbprint: String },
+    /// Token ou cartão pela biblioteca PKCS#11; `id` em hexadecimal.
+    Token { library: PathBuf, pin: String, id: String },
+}
+
+/// Senha e PIN nunca aparecem em registros.
+impl std::fmt::Debug for Signer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Signer::Pfx { path, .. } => write!(f, "Pfx({path:?})"),
+            Signer::Store { thumbprint } => write!(f, "Store({thumbprint})"),
+            Signer::Token { library, .. } => write!(f, "Token({library:?})"),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -73,6 +90,12 @@ pub struct SignRequest {
     /// Quadro visível: página e área, no espaço sem rotação, origem no topo.
     #[serde(default)]
     pub place: Option<(u32, Rect)>,
+    /// Endereço da autoridade de carimbo de tempo (nível B-T).
+    #[serde(default)]
+    pub timestamp_url: Option<String>,
+    /// Guarda certificados e revogação no arquivo (B-LT); exige o carimbo.
+    #[serde(default)]
+    pub long_term: bool,
 }
 
 // ---- Assinar ---------------------------------------------------------------
@@ -132,20 +155,61 @@ fn sign_pfx(data: &[u8], path: &Path, password: &str) -> Result<(Vec<u8>, String
     let leaf_der = leaf.to_der().map_err(failed)?;
     let key = rsa::RsaPrivateKey::from_pkcs8_der(chain.key().as_der())
         .map_err(|_| failed("só certificados com chave RSA são aceitos"))?;
+    let name = common_name(leaf);
+    let cms = build_cms(data, certs, &leaf_der, |info| {
+        key.sign(rsa::Pkcs1v15Sign::new_unprefixed(), info).map_err(failed)
+    })?;
+    Ok((cms, name))
+}
 
+/// CMS destacado com a chave de um token PKCS#11.
+fn sign_token(data: &[u8], library: &Path, pin: &str, id: &str) -> Result<(Vec<u8>, String), PdfError> {
+    let id = unhex(id).ok_or_else(|| failed("identificador de certificado inválido"))?;
+    let (mut own, mut others) = (None, Vec::new());
+    for (found, der) in token::certificates(library)? {
+        let Ok(cert) = Certificate::from_der(&der) else { continue };
+        if found == id && own.is_none() {
+            own = Some((cert, der));
+        } else {
+            others.push(cert);
+        }
+    }
+    let (leaf, leaf_der) = own.ok_or_else(|| failed("certificado não encontrado no token"))?;
+    let name = common_name(&leaf);
+    let mut certs = vec![leaf];
+    certs.append(&mut others);
+    let cms = build_cms(data, certs, &leaf_der, |info| token::sign(library, pin, &id, info))?;
+    // Confere antes de gravar: pega chave que não é RSA ou não é a do certificado.
+    check_cms(&cms, data, false).1.map_err(failed)?;
+    Ok((cms, name))
+}
+
+fn unhex(value: &str) -> Option<Vec<u8>> {
+    if value.len() % 2 != 0 || !value.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    (0..value.len()).step_by(2).map(|i| u8::from_str_radix(&value[i..i + 2], 16).ok()).collect()
+}
+
+/// Monta o CMS; `sign` recebe o DigestInfo e devolve a assinatura RSA.
+fn build_cms(
+    data: &[u8],
+    certs: Vec<Certificate>,
+    leaf_der: &[u8],
+    sign: impl FnOnce(&[u8]) -> Result<Vec<u8>, PdfError>,
+) -> Result<Vec<u8>, PdfError> {
+    let leaf = certs.first().ok_or_else(|| failed("sem certificado"))?;
     let digest = OctetString::new(Sha256::digest(data).to_vec()).map_err(failed)?;
     let mut attributes = SetOfVec::new();
     for a in [
         attribute(CONTENT_TYPE, &DATA.to_der().map_err(failed)?)?,
         attribute(MESSAGE_DIGEST, &digest.to_der().map_err(failed)?)?,
-        attribute(SIGNING_CERT_V2, &signing_certificate(&leaf_der)?)?,
+        attribute(SIGNING_CERT_V2, &signing_certificate(leaf_der)?)?,
     ] {
         attributes.insert(a).map_err(failed)?;
     }
     let message = attributes.to_der().map_err(failed)?;
-    let signature = key
-        .sign(rsa::Pkcs1v15Sign::new_unprefixed(), &digest_info(SHA256, &Sha256::digest(&message))?)
-        .map_err(failed)?;
+    let signature = sign(&digest_info(SHA256, &Sha256::digest(&message))?)?;
 
     let signer = SignerInfo {
         version: CmsVersion::V1,
@@ -159,7 +223,6 @@ fn sign_pfx(data: &[u8], path: &Path, password: &str) -> Result<(Vec<u8>, String
         signature: OctetString::new(signature).map_err(failed)?,
         unsigned_attrs: None,
     };
-    let name = common_name(leaf);
     let mut digests = SetOfVec::new();
     digests.insert(algorithm(SHA256)).map_err(failed)?;
     let mut set = SetOfVec::new();
@@ -177,7 +240,7 @@ fn sign_pfx(data: &[u8], path: &Path, password: &str) -> Result<(Vec<u8>, String
         signer_infos: SignerInfos(signers),
     };
     let info = ContentInfo { content_type: SIGNED_DATA, content: Any::encode_from(&signed).map_err(failed)? };
-    Ok((info.to_der().map_err(failed)?, name))
+    info.to_der().map_err(failed)
 }
 
 /// Certificado do repositório do usuário, para escolher na tela.
@@ -266,6 +329,28 @@ fn sign_store(data: &[u8], thumbprint: &str) -> Result<(Vec<u8>, String), PdfErr
     Ok((std::fs::read(output).map_err(failed)?, name))
 }
 
+/// Certificados de um token PKCS#11; `thumbprint` leva o identificador.
+pub fn token_certificates(library: &Path) -> Result<Vec<StoreCertificate>, PdfError> {
+    Ok(token::certificates(library)?
+        .into_iter()
+        .filter_map(|(id, der)| {
+            let cert = Certificate::from_der(&der).ok()?;
+            // Certificados de autoridade não servem para assinar documentos.
+            use x509_cert::ext::pkix::BasicConstraints;
+            if id.is_empty() || matches!(cert.tbs_certificate.get::<BasicConstraints>(), Ok(Some((_, b))) if b.ca) {
+                return None;
+            }
+            let end = cert.tbs_certificate.validity.not_after.to_date_time();
+            Some(StoreCertificate {
+                thumbprint: id.iter().map(|b| format!("{b:02x}")).collect(),
+                name: common_name(&cert),
+                issuer: cert.tbs_certificate.issuer.to_string(),
+                expires: format!("{:02}/{:02}/{}", end.day(), end.month(), end.year()),
+            })
+        })
+        .collect())
+}
+
 fn common_name(cert: &Certificate) -> String {
     let subject = cert.tbs_certificate.subject.to_string();
     subject
@@ -283,6 +368,11 @@ fn holder(signer: &Signer) -> Result<String, PdfError> {
             .into_iter()
             .find(|c| &c.thumbprint == thumbprint)
             .ok_or_else(|| failed("certificado não encontrado"))?
+            .name),
+        Signer::Token { library, id, .. } => Ok(token_certificates(library)?
+            .into_iter()
+            .find(|c| &c.thumbprint == id)
+            .ok_or_else(|| failed("certificado não encontrado no token"))?
             .name),
     }
 }
@@ -358,7 +448,15 @@ pub fn sign(bytes: &[u8], request: &SignRequest) -> Result<Vec<u8>, PdfError> {
 
     let mut out = Vec::new();
     doc.save_to(&mut out).map_err(failed)?;
-    fill(out, bytes.len(), &request.signer)
+    let url = request.timestamp_url.as_deref().map(str::trim).filter(|u| !u.is_empty());
+    if request.long_term && url.is_none() {
+        return Err(failed("a validação de longo prazo exige o carimbo de tempo"));
+    }
+    let (signed, cms) = fill(out, bytes.len(), &request.signer, url)?;
+    if request.long_term {
+        return longterm::add_validation_data(&signed, &cms);
+    }
+    Ok(signed)
 }
 
 /// Acrescenta uma referência à lista `key` do objeto, na revisão nova.
@@ -440,7 +538,12 @@ fn find(haystack: &[u8], needle: &[u8], from: usize) -> Option<usize> {
 }
 
 /// Grava o intervalo assinado e a assinatura nos espaços reservados.
-fn fill(mut out: Vec<u8>, previous: usize, signer: &Signer) -> Result<Vec<u8>, PdfError> {
+fn fill(
+    mut out: Vec<u8>,
+    previous: usize,
+    signer: &Signer,
+    timestamp: Option<&str>,
+) -> Result<(Vec<u8>, Vec<u8>), PdfError> {
     let missing = || failed("espaço da assinatura não encontrado");
     let zeros = [b'0'; 64];
     let start = find(&out, &zeros, previous).ok_or_else(missing)?;
@@ -461,16 +564,20 @@ fn fill(mut out: Vec<u8>, previous: usize, signer: &Signer) -> Result<Vec<u8>, P
 
     let mut data = out[..open].to_vec();
     data.extend_from_slice(&out[close + 1..]);
-    let (cms, _) = match signer {
+    let (mut cms, _) = match signer {
         Signer::Pfx { path, password } => sign_pfx(&data, path, password)?,
         Signer::Store { thumbprint } => sign_store(&data, thumbprint)?,
+        Signer::Token { library, pin, id } => sign_token(&data, library, pin, id)?,
     };
+    if let Some(url) = timestamp {
+        cms = longterm::add_timestamp(&cms, url)?;
+    }
     if cms.len() > RESERVED {
         return Err(failed("a cadeia do certificado é grande demais"));
     }
     let hex: String = cms.iter().map(|b| format!("{b:02x}")).collect();
     out[open + 1..open + 1 + hex.len()].copy_from_slice(hex.as_bytes());
-    Ok(out)
+    Ok((out, cms))
 }
 
 // ---- Validar ---------------------------------------------------------------
@@ -494,6 +601,18 @@ pub struct SignatureReport {
     pub expired: bool,
     /// Motivo de a integridade não ter sido confirmada.
     pub problem: Option<String>,
+    /// Carimbo de tempo que confere com a assinatura.
+    pub timestamp: Option<Stamp>,
+    /// Há carimbo e o arquivo guarda dados para validar no futuro.
+    pub long_term: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Stamp {
+    pub date: String,
+    pub authority: String,
+    pub trusted: Option<bool>,
 }
 
 fn is_signature(object: &Object) -> bool {
@@ -551,19 +670,8 @@ fn verify(cert: &Certificate, digest_oid: ObjectIdentifier, message: &[u8], sign
     }
 }
 
-/// Confere o CMS e devolve o certificado do signatário e a cadeia incluída.
-fn check_cms(contents: &[u8], data: &[u8]) -> (Vec<Certificate>, Result<(), String>) {
-    let parsed = (|| -> der::Result<SignedData> {
-        // O espaço reservado sobra preenchido com zeros.
-        let mut reader = der::SliceReader::new(contents)?;
-        let info = ContentInfo::decode(&mut reader)?;
-        info.content.decode_as()
-    })();
-    let signed = match parsed {
-        Ok(s) => s,
-        Err(e) => return (Vec::new(), Err(format!("assinatura ilegível ({e})"))),
-    };
-    let mut certs: Vec<Certificate> = signed
+pub(crate) fn certificates_of(signed: &SignedData) -> Vec<Certificate> {
+    signed
         .certificates
         .iter()
         .flat_map(|set| set.0.iter())
@@ -571,7 +679,41 @@ fn check_cms(contents: &[u8], data: &[u8]) -> (Vec<Certificate>, Result<(), Stri
             CertificateChoices::Certificate(c) => Some(c.clone()),
             _ => None,
         })
-        .collect();
+        .collect()
+}
+
+/// Carimbo da assinatura, aceito só se for deste signatário e estiver íntegro.
+fn stamp_of(contents: &[u8]) -> Option<Stamp> {
+    let (_, signed) = longterm::parse(contents).ok()?;
+    let signer = signed.signer_infos.0.iter().next()?;
+    let token = signer
+        .unsigned_attrs
+        .as_ref()?
+        .iter()
+        .find(|a| a.oid == longterm::TIMESTAMP_ATTR)?
+        .values
+        .iter()
+        .next()?
+        .to_der()
+        .ok()?;
+    let (_, stamped) = longterm::parse(&token).ok()?;
+    let (date, imprint) = longterm::tst_info(&stamped)?;
+    let (certs, result) = check_cms(&token, &[], true);
+    let leaf = certs.first()?;
+    if result.is_err() || imprint != Sha256::digest(signer.signature.as_bytes()).to_vec() || !longterm::can_stamp(leaf) {
+        return None;
+    }
+    Some(Stamp { date, authority: common_name(leaf), trusted: trust(&certs).0 })
+}
+
+/// Confere o CMS e devolve o certificado do signatário e a cadeia incluída.
+/// `stamp` indica um token de carimbo, cujo conteúdo vai dentro do próprio CMS.
+fn check_cms(contents: &[u8], data: &[u8], stamp: bool) -> (Vec<Certificate>, Result<(), String>) {
+    let signed = match longterm::parse(contents) {
+        Ok((_, s)) => s,
+        Err(e) => return (Vec::new(), Err(format!("assinatura ilegível ({e})"))),
+    };
+    let mut certs = certificates_of(&signed);
     let Some(signer) = signed.signer_infos.0.iter().next() else {
         return (certs, Err("assinatura sem signatário".into()));
     };
@@ -590,6 +732,8 @@ fn check_cms(contents: &[u8], data: &[u8]) -> (Vec<Certificate>, Result<(), Stri
         // No formato antigo adbe.pkcs7.sha1 o conteúdo é o SHA-1 do arquivo.
         let embedded = signed.encap_content_info.econtent.as_ref().map(|c| c.value().to_vec());
         let content = match embedded {
+            Some(c) if stamp && signed.encap_content_info.econtent_type == longterm::TST_INFO => c,
+            _ if stamp => return Err("carimbo de tempo inválido".into()),
             Some(c) if c == sha1::Sha1::digest(data).to_vec() => c,
             Some(_) => return Err("o documento foi alterado".into()),
             None => data.to_vec(),
@@ -710,7 +854,7 @@ pub fn validate(bytes: &[u8]) -> Result<Vec<SignatureReport>, PdfError> {
                 Some([_, b, c, d]) => {
                     let mut data = bytes[..b].to_vec();
                     data.extend_from_slice(&bytes[c..c + d]);
-                    check_cms(contents, &data)
+                    check_cms(contents, &data, false)
                 }
                 None => (Vec::new(), Err("intervalo assinado inválido".to_string())),
             };
@@ -731,13 +875,19 @@ pub fn validate(bytes: &[u8]) -> Result<Vec<SignatureReport>, PdfError> {
                 };
                 day.len() == 8 && (day < of(validity.not_before) || day > of(validity.not_after))
             });
+            let timestamp = if result.is_ok() { stamp_of(contents) } else { None };
+            let whole_file = valid.is_some_and(|[_, _, c, d]| {
+                c + d == bytes.len() || longterm::only_validation_data(&bytes[..c + d], &doc)
+            });
             SignatureReport {
+                long_term: timestamp.is_some() && doc.catalog().is_ok_and(|c| c.has(b"DSS")),
+                timestamp,
                 name: leaf.map(common_name).or_else(|| read_text(dict, b"Name")).unwrap_or_default(),
                 issuer: leaf.map(|c| c.tbs_certificate.issuer.to_string()).unwrap_or_default(),
                 date,
                 reason: read_text(dict, b"Reason"),
                 intact: result.is_ok(),
-                whole_file: valid.is_some_and(|r| r[2] + r[3] == bytes.len()),
+                whole_file,
                 trusted,
                 trust_detail,
                 icp_brasil,
@@ -777,7 +927,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(name, "Certificado de Teste");
-        let (_, result) = check_cms(&std::fs::read(output).unwrap(), &data);
+        let (_, result) = check_cms(&std::fs::read(output).unwrap(), &data, false);
         result.unwrap();
     }
 }

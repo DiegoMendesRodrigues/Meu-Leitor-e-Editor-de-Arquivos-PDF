@@ -204,10 +204,11 @@ fn forget_widgets(doc: &mut Document, widgets: &HashSet<ObjectId>) {
     }
 }
 
-/// Remove metadados, anexos, scripts e outras informações ocultas.
+/// Remove metadados, anexos, scripts, camadas ocultas e outras informações ocultas.
 /// `comments` também apaga comentários e marcações.
 pub fn sanitize(doc: &mut Document, comments: bool) -> Result<(), PdfError> {
     doc.trailer.remove(b"Info");
+    crate::layers::remove_hidden(doc)?;
     let names = doc.catalog().ok().and_then(|c| c.get(b"Names").ok().cloned());
     if let Some(Object::Reference(id)) = names {
         if let Ok(names) = doc.get_dictionary_mut(id) {

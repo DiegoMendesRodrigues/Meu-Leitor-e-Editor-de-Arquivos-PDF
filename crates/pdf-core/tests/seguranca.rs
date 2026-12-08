@@ -103,6 +103,8 @@ fn pedido(senha: &str) -> SignRequest {
         date: "D:20261208120000-03'00'".into(),
         shown_date: "08/12/2026 12:00".into(),
         place: Some((0, [300.0, 700.0, 220.0, 60.0])),
+        timestamp_url: None,
+        long_term: false,
     }
 }
 
