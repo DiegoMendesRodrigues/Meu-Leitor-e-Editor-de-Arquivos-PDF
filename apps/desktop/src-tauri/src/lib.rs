@@ -565,8 +565,8 @@ fn pastas_modelos(app: &AppHandle) -> Vec<PathBuf> {
     instalados.into_iter().chain([PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("modelos")]).collect()
 }
 
-/// Pastas do Tesseract e do Ghostscript que vêm com o aplicativo
-/// (scripts/obter-tesseract e obter-ghostscript). No Linux vêm do sistema.
+/// Pastas do Tesseract, do Ghostscript e do qpdf que vêm com o aplicativo
+/// (scripts/obter-tesseract, obter-ghostscript e obter-qpdf). No Linux vêm do sistema.
 fn pastas_programas(app: &AppHandle) -> Vec<PathBuf> {
     let base: Vec<PathBuf> = app
         .path()
@@ -575,7 +575,7 @@ fn pastas_programas(app: &AppHandle) -> Vec<PathBuf> {
         .into_iter()
         .chain([PathBuf::from(env!("CARGO_MANIFEST_DIR"))])
         .collect();
-    ["tesseract", "ghostscript"]
+    ["tesseract", "ghostscript", "qpdf"]
         .iter()
         .flat_map(|nome| base.iter().map(move |b| b.join(nome)))
         .filter(|p| p.is_dir())

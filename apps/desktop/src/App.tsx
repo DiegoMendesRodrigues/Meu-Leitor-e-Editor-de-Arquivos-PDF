@@ -64,6 +64,8 @@ export default function App() {
       setAtivo(r.documento.id);
       if (r.documento.ignoredData) {
         setErro({ titulo: t("dados.titulo"), mensagem: t("dados.ignorados", { n: r.documento.ignoredData }) });
+      } else if (r.documento.repaired) {
+        setErro({ titulo: t("reparo.titulo"), mensagem: t("reparo.mensagem") });
       }
     } catch (e) {
       if (ehErroPdf(e) && e.code === "pdf_de_referencia" && !pdf) {

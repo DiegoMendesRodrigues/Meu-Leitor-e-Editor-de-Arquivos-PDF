@@ -64,6 +64,9 @@ pub struct DocumentInfo {
     pub can_redo: bool,
     /// Protegido por senha ou restrições: precisa remover a proteção para editar.
     pub protected: bool,
+    /// Aberto depois de reparado pelo qpdf (o arquivo estava danificado).
+    #[serde(default)]
+    pub repaired: bool,
     /// Há assinatura digital, que deixa de valer ao salvar alterações.
     pub signed: bool,
 }

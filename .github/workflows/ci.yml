@@ -33,7 +33,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libayatana-appindicator3-dev libxdo-dev libssl-dev patchelf rpm webkit2gtk-driver xvfb
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libayatana-appindicator3-dev libxdo-dev libssl-dev patchelf rpm webkit2gtk-driver xvfb qpdf
       - uses: dtolnay/rust-toolchain@stable
       - uses: pnpm/action-setup@v4
         with:
@@ -52,6 +52,7 @@ jobs:
           ./scripts/obter-voz.ps1
           ./scripts/obter-tesseract.ps1
           ./scripts/obter-ghostscript.ps1
+          ./scripts/obter-qpdf.ps1
       - name: Componentes incluídos (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -126,6 +127,6 @@ jobs:
       - name: Instalar o .rpm
         run: |
           dnf install -y target/release/bundle/rpm/*.rpm
-          rpm -qpR target/release/bundle/rpm/*.rpm | grep -E "tesseract|ghostscript"
-          command -v meu-leitor-pdf tesseract gs
+          rpm -qpR target/release/bundle/rpm/*.rpm | grep -E "tesseract|ghostscript|qpdf"
+          command -v meu-leitor-pdf tesseract gs qpdf
           tesseract --list-langs | grep -x por

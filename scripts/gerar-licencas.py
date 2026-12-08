@@ -20,7 +20,7 @@ Meu Leitor e Editor de Arquivos PDF — componentes de terceiros
 O aplicativo é software livre, sob a GPL-3.0-or-later (arquivo LICENSE).
 Ele inclui ou usa os componentes abaixo, cada um sob a sua própria licença.
 O texto completo de cada licença acompanha o componente na pasta em que ele
-é instalado (pdfium/, tesseract/, ghostscript/, voz/, modelos/, fontes/) e
+é instalado (pdfium/, tesseract/, ghostscript/, qpdf/, voz/, modelos/, fontes/) e
 também está em https://spdx.org/licenses/ pelo identificador indicado.
 
 Arquivo gerado por scripts/gerar-licencas.py.
@@ -48,6 +48,11 @@ Ghostscript 10.08.0 (somente Windows), da Artifex Software
   Usado apenas como programa separado, chamado por linha de comando.
   Código-fonte desta versão:
   https://github.com/ArtifexSoftware/ghostpdl/tree/ghostpdl-10.08.0
+
+qpdf 12.4.3 (somente Windows), usado para reparar PDFs danificados
+  Licença: Apache-2.0
+  https://github.com/qpdf/qpdf
+  Inclui as bibliotecas de execução do Microsoft Visual C++ (redistribuíveis).
 
 Piper (síntese de voz)
   Licença: MIT
@@ -78,7 +83,7 @@ Inter, Poppins, Raleway, Nunito e outras listadas em scripts/fontes.txt)
 -------------------------------------------------------------------
 
 LibreOffice (MPL-2.0), Microsoft Office, Microsoft Edge, Google Chrome,
-Chromium, e no Linux o Tesseract e o Ghostscript dos pacotes do sistema.
+Chromium, e no Linux o Tesseract, o Ghostscript e o qpdf dos pacotes do sistema.
 
 
 """

@@ -3,7 +3,8 @@
   "bundle": {
     "resources": {
       "tesseract/": "tesseract/",
-      "ghostscript/": "ghostscript/"
+      "ghostscript/": "ghostscript/",
+      "qpdf/": "qpdf/"
     }
   }
 }

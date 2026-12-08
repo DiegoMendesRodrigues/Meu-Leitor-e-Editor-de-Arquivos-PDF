@@ -102,14 +102,16 @@
         "depends": [
           "tesseract-ocr",
           "tesseract-ocr-por",
-          "ghostscript"
+          "ghostscript",
+          "qpdf"
         ]
       },
       "rpm": {
         "depends": [
           "tesseract",
           "tesseract-langpack-por",
-          "ghostscript"
+          "ghostscript",
+          "qpdf"
         ]
       }
     }

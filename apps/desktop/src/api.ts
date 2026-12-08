@@ -80,6 +80,8 @@ export interface DocumentInfo {
   canUndo: boolean;
   canRedo: boolean;
   protected: boolean;
+  /** Aberto depois de reparado (o arquivo estava danificado). */
+  repaired: boolean;
   signed: boolean;
 }
 

@@ -106,6 +106,41 @@ impl State {
         info
     }
 
+    /// Registra um documento recém-aberto. `repaired` traz o conteúdo
+    /// reparado pelo qpdf, que vira uma alteração a salvar.
+    #[allow(clippy::too_many_arguments)]
+    fn insert_opened(
+        &mut self,
+        id: DocId,
+        doc: PdfDocument<'static>,
+        path: &Path,
+        pdfa: Option<String>,
+        file_size: u64,
+        bytes: impl FnOnce() -> Option<Vec<u8>>,
+        password: Option<&str>,
+        repaired: Option<Arc<Vec<u8>>>,
+    ) -> Result<DocumentInfo, PdfError> {
+        let mut info = describe(id, path, &doc, pdfa, file_size)?;
+        // Revisões que a biblioteca não reconhece (AES-256) vêm como erro.
+        info.protected = !matches!(
+            doc.permissions().security_handler_revision(),
+            Ok(PdfSecurityHandlerRevision::Unprotected)
+        );
+        let print_allowed = !info.protected
+            || bytes()
+                .and_then(|bytes| permission_bits(self.pdfium, &bytes, password))
+                .is_none_or(|bits| bits & PERMISSION_PRINT != 0);
+        let mut session = Session { print_forbidden: !print_allowed, ..Session::default() };
+        if let Some(reparado) = repaired {
+            info.repaired = true;
+            info.modified = true;
+            session.current = Some(reparado);
+            // Nada gravado ainda corresponde ao conteúdo reparado.
+            session.saved = Some(Arc::new(Vec::new()));
+        }
+        Ok(self.insert(id, doc, info, session))
+    }
+
     /// Troca o conteúdo exibido pelos bytes atuais da sessão.
     fn reload(&mut self, id: DocId, mut session: Session) -> Result<DocumentInfo, PdfError> {
         let bytes = session.current.clone().ok_or(PdfError::UnknownDocument)?;
@@ -186,28 +221,26 @@ impl PdfEngine {
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
         let pdfa = pdfa::declared_pdfa(&path);
         let file_size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+        let tentativa = {
+            let (path, password, pdfa) = (path.clone(), password.clone(), pdfa.clone());
+            self.call(move |st| {
+                let doc = st.pdfium.load_pdf_from_file(&path, password.as_deref()).map_err(|e| open_error(e, &password))?;
+                let bytes = || std::fs::read(&path).ok();
+                st.insert_opened(id, doc, &path, pdfa, file_size, bytes, password.as_deref(), None)
+            })
+        };
+        // Arquivo danificado: o qpdf, se houver, tenta reparar. O documento
+        // abre com o conteúdo reparado, como uma alteração ainda não salva.
+        let Err(PdfError::Open(erro)) = tentativa else { return tentativa };
+        let Some(reparado) = repair(&path, password.as_deref()) else { return Err(PdfError::Open(erro)) };
+        let reparado = Arc::new(reparado);
         self.call(move |st| {
-            let doc = st.pdfium.load_pdf_from_file(&path, password.as_deref()).map_err(|e| {
-                match e {
-                    PdfiumError::PdfiumLibraryInternalError(PdfiumInternalError::PasswordError) => {
-                        if password.is_some() { PdfError::WrongPassword } else { PdfError::PasswordRequired }
-                    }
-                    other => PdfError::Open(format!("{other:?}")),
-                }
-            })?;
-            let mut info = describe(id, &path, &doc, pdfa, file_size)?;
-            // Revisões que a biblioteca não reconhece (AES-256) vêm como erro.
-            info.protected = !matches!(
-                doc.permissions().security_handler_revision(),
-                Ok(PdfSecurityHandlerRevision::Unprotected)
-            );
-            let print_allowed = !info.protected
-                || std::fs::read(&path)
-                    .ok()
-                    .and_then(|bytes| permission_bits(st.pdfium, &bytes, password.as_deref()))
-                    .is_none_or(|bits| bits & PERMISSION_PRINT != 0);
-            let session = Session { print_forbidden: !print_allowed, ..Session::default() };
-            Ok(st.insert(id, doc, info, session))
+            let doc = st
+                .pdfium
+                .load_pdf_from_byte_vec(reparado.to_vec(), password.as_deref())
+                .map_err(|e| open_error(e, &password))?;
+            let bytes = || Some(reparado.to_vec());
+            st.insert_opened(id, doc, &path, pdfa, file_size, bytes, password.as_deref(), Some(reparado.clone()))
         })
     }
 
@@ -1007,6 +1040,34 @@ impl Lines {
     }
 }
 
+fn open_error(e: PdfiumError, password: &Option<String>) -> PdfError {
+    match e {
+        PdfiumError::PdfiumLibraryInternalError(PdfiumInternalError::PasswordError) => {
+            if password.is_some() { PdfError::WrongPassword } else { PdfError::PasswordRequired }
+        }
+        other => PdfError::Open(format!("{other:?}")),
+    }
+}
+
+/// Repara um PDF danificado com o qpdf (programa separado), se instalado.
+/// O qpdf termina com 0 quando o arquivo estava bom e com 3 quando reparou
+/// com avisos; outros códigos são falha.
+fn repair(path: &Path, password: Option<&str>) -> Option<Vec<u8>> {
+    let qpdf = crate::import::find_program(&["qpdf"], &[])?;
+    let work = crate::import::TempDir::new().ok()?;
+    let output = work.0.join("reparado.pdf");
+    let mut command = std::process::Command::new(qpdf);
+    if let Some(p) = password {
+        command.arg(format!("--password={p}"));
+    }
+    command.arg(path).arg(&output);
+    let result = crate::import::run(command).ok()?;
+    if !matches!(result.status.code(), Some(0 | 3)) {
+        return None;
+    }
+    std::fs::read(&output).ok().filter(|b| b.starts_with(b"%PDF"))
+}
+
 /// Junta vários PDFs num arquivo novo.
 pub fn merge(files: &[PathBuf], destination: &Path) -> Result<(), PdfError> {
     let (first, rest) = files.split_first().ok_or(PdfError::FileNotFound)?;
@@ -1175,6 +1236,7 @@ fn describe(
         can_undo: false,
         can_redo: false,
         protected: false,
+        repaired: false,
         signed: !doc.signatures().is_empty(),
     })
 }

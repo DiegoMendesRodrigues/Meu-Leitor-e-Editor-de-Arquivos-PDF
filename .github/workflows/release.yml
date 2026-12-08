@@ -49,6 +49,7 @@ jobs:
           ./scripts/obter-voz.ps1
           ./scripts/obter-tesseract.ps1
           ./scripts/obter-ghostscript.ps1
+          ./scripts/obter-qpdf.ps1
       - name: Componentes incluídos (Linux)
         if: runner.os == 'Linux'
         run: |
