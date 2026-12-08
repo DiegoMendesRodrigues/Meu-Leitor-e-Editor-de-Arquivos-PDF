@@ -33,7 +33,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libayatana-appindicator3-dev libxdo-dev libssl-dev patchelf rpm
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libayatana-appindicator3-dev libxdo-dev libssl-dev patchelf rpm webkit2gtk-driver xvfb
       - uses: dtolnay/rust-toolchain@stable
       - uses: pnpm/action-setup@v4
         with:
@@ -63,10 +63,18 @@ jobs:
         working-directory: apps/desktop
       - run: pnpm typecheck
         working-directory: apps/desktop
+      - run: pnpm test
+        working-directory: apps/desktop
       - run: pnpm build
         working-directory: apps/desktop
       - run: cargo test --workspace
       - run: pnpm tauri build
+        working-directory: apps/desktop
+      - name: Testes de ponta a ponta (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          cargo install tauri-driver --locked
+          xvfb-run --auto-servernum pnpm test:e2e
         working-directory: apps/desktop
       - uses: actions/upload-artifact@v4
         with:
@@ -78,3 +86,40 @@ jobs:
             target/release/bundle/**/*.rpm
             target/release/bundle/**/*.AppImage
           if-no-files-found: error
+
+  # Fedora: compila, roda os testes, gera o .rpm e o instala com o dnf, o que
+  # confere as dependências declaradas (tesseract, ghostscript).
+  fedora:
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    steps:
+      - name: Dependências do Fedora
+        run: |
+          dnf install -y git gcc gcc-c++ make curl wget file tar gzip xz unzip rpm-build             webkit2gtk4.1-devel openssl-devel librsvg2-devel libappindicator-gtk3-devel libxdo-devel
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: Swatinem/rust-cache@v2
+      - name: Componentes incluídos
+        run: |
+          sh scripts/obter-pdfium.sh
+          sh scripts/obter-fontes.sh
+          sh scripts/obter-modelos.sh
+      - run: pnpm install --frozen-lockfile
+        working-directory: apps/desktop
+      - run: pnpm test
+        working-directory: apps/desktop
+      - run: cargo test --workspace
+      - run: pnpm tauri build --bundles rpm
+        working-directory: apps/desktop
+      - name: Instalar o .rpm
+        run: |
+          dnf install -y target/release/bundle/rpm/*.rpm
+          rpm -qpR target/release/bundle/rpm/*.rpm | grep -E "tesseract|ghostscript"
+          command -v meu-leitor-pdf tesseract gs
+          tesseract --list-langs | grep -x por

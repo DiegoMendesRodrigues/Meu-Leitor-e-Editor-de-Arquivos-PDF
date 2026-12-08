@@ -626,7 +626,12 @@ pub fn run() {
                     Recentes::abrir(&dir.join("recentes.sqlite")).ok()
                 })
                 .unwrap_or_else(Recentes::em_memoria);
-            let arquivo_inicial = std::env::args().skip(1).find(|a| !a.starts_with('-'));
+            // O primeiro argumento que for um arquivo (o WebDriver acrescenta outros)
+            // ou, nos testes de ponta a ponta, MEU_LEITOR_PDF_ARQUIVO.
+            let arquivo_inicial = std::env::args()
+                .skip(1)
+                .chain(std::env::var("MEU_LEITOR_PDF_ARQUIVO"))
+                .find(|a| !a.starts_with('-') && std::path::Path::new(a).is_file());
             let assinaturas = app
                 .path()
                 .app_data_dir()
