@@ -152,6 +152,24 @@ export interface Protecao {
   annotate: boolean;
 }
 
+export type Formato =
+  | "png" | "jpg" | "tiff" | "txt" | "html" | "rtf" | "docx" | "docxFlow" | "docxWord" | "doc" | "xlsx" | "pptx";
+
+export interface Palavra {
+  text: string;
+  /** Na página como é exibida. */
+  rect: Rect;
+  confidence: number;
+  line: number;
+}
+
+export type NivelPdfa = "a1b" | "a2b" | "a3b";
+
+export interface Tratamento {
+  crop: boolean;
+  mode: "color" | "gray" | "blackWhite";
+}
+
 /** Erro vindo do Rust: `code` é estável, `detail` é técnico. */
 export interface ErroPdf {
   code: string;
@@ -188,6 +206,13 @@ export const api = {
   objetosPagina: (id: number, pagina: number) => invoke<ObjetoPagina[]>("objetos_pagina", { id, pagina }),
   campos: (id: number) => invoke<Campo[]>("campos", { id }),
   exportarDados: (id: number, destino: string) => invoke<void>("exportar_dados", { id, destino }),
+  exportar: (id: number, formato: Formato, paginas: string, dpi: number, destino: string) =>
+    invoke<number>("exportar", { id, formato, paginas, dpi, destino }),
+  reconhecer: (id: number, paginas: number[]) => invoke<[number, Palavra[]][]>("reconhecer", { id, paginas }),
+  salvarPdfa: (id: number, nivel: NivelPdfa, destino: string) => invoke<void>("salvar_pdfa", { id, nivel, destino }),
+  criarPdf: (arquivos: string[], tratamento: Tratamento | null, destino: string) =>
+    invoke<void>("criar_pdf", { arquivos, tratamento, destino }),
+  pdfDaWeb: (url: string, destino: string) => invoke<void>("pdf_da_web", { url, destino }),
   listarAssinaturas: () => invoke<Modelo[]>("listar_assinaturas"),
   salvarAssinatura: (nome: string, assinatura: Assinatura) => invoke<void>("salvar_assinatura", { nome, assinatura }),
   removerAssinatura: (id: number) => invoke<void>("remover_assinatura", { id }),

@@ -19,6 +19,7 @@ use crate::print::{parse_ranges, place};
 use crate::search::{CharBox, PageIndex, normalize_query};
 use crate::content::{self, PageObject};
 use crate::forms::{self, FieldInfo};
+use crate::layout::PageData;
 use crate::types::*;
 
 pub type DocId = u32;
@@ -294,6 +295,50 @@ impl PdfEngine {
             }
             st.reload(id, session)
         })
+    }
+
+    pub fn info(&self, id: DocId) -> Result<DocumentInfo, PdfError> {
+        self.call(move |st| Ok(st.docs.get(&id).ok_or(PdfError::UnknownDocument)?.info.clone()))
+    }
+
+    /// Bytes do documento como está agora (com as alterações não salvas).
+    pub(crate) fn current_bytes(&self, id: DocId) -> Result<Arc<Vec<u8>>, PdfError> {
+        Ok(self.snapshot(id)?.0)
+    }
+
+    /// Textos e imagens de uma página, como exibida, para exportação.
+    pub(crate) fn page_data(&self, id: DocId, page: u32) -> Result<PageData, PdfError> {
+        self.call(move |st| {
+            let od = st.docs.get(&id).ok_or(PdfError::UnknownDocument)?;
+            content::page_data(&od.doc, &get_page(&od.doc, page)?, &mut st.fonts)
+        })
+    }
+
+    /// A página desenhada sem os textos indicados.
+    pub(crate) fn page_background(
+        &self,
+        id: DocId,
+        page: u32,
+        texts: Vec<u32>,
+        width_px: u32,
+    ) -> Result<image::RgbImage, PdfError> {
+        let bytes = self.current_bytes(id)?;
+        self.call(move |st| {
+            // Cópia à parte: o documento aberto não é alterado.
+            let doc = st.pdfium.load_pdf_from_byte_vec(bytes.to_vec(), None)?;
+            let mut p = get_page(&doc, page)?;
+            content::remove_objects(&mut p, texts)?;
+            let config = PdfRenderConfig::new()
+                .set_target_width((width_px as i32).clamp(16, MAX_RENDER_WIDTH))
+                .render_form_data(true)
+                .render_annotations(true);
+            Ok(p.render_with_config(&config)?.as_image()?.into_rgb8())
+        })
+    }
+
+    /// Compõe páginas A4 com o texto de um arquivo.
+    pub(crate) fn text_to_pdf(&self, text: String) -> Result<Vec<u8>, PdfError> {
+        self.call(move |st| content::text_document(st.pdfium, &mut st.fonts, &text))
     }
 
     /// Textos e imagens de uma página, para edição.

@@ -38,11 +38,13 @@ jobs:
         run: |
           ./scripts/obter-pdfium.ps1
           ./scripts/obter-fontes.ps1
+          ./scripts/obter-modelos.ps1
       - name: PDFium e fontes (Linux)
         if: runner.os == 'Linux'
         run: |
           sh scripts/obter-pdfium.sh
           sh scripts/obter-fontes.sh
+          sh scripts/obter-modelos.sh
       - run: pnpm install --frozen-lockfile
         working-directory: apps/desktop
       - run: pnpm typecheck

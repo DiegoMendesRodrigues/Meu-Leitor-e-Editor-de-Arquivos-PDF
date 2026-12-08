@@ -6,6 +6,7 @@ import { api } from "../api";
 import { t } from "../i18n";
 import { FILTRO_PDF, mensagemErro } from "../edicao/acoes";
 import Aviso from "./Aviso";
+import Espera from "./Espera";
 
 interface Props {
   aoJuntado: (caminho: string) => void;
@@ -61,6 +62,7 @@ export default function DialogoJuntar({ aoJuntado, aoFechar }: Props) {
             </li>
           ))}
         </ol>
+        {ocupado && <Espera texto={t("conversao.aguarde")} />}
         {erro && (
           <p className="erro" role="alert">
             {erro}

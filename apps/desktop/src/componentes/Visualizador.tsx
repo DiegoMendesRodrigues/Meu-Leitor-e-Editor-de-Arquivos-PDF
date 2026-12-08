@@ -43,6 +43,7 @@ import BarraEdicao, { type Dialogo } from "../edicao/BarraEdicao";
 import CamadaDesenho, { type Ferramenta } from "../edicao/CamadaDesenho";
 import { DialogoCompactar, DialogoCorte, DialogoNota, DialogoProteger } from "../edicao/Dialogos";
 import Organizar from "../edicao/Organizar";
+import { DialogoExportar, DialogoOcr, DialogoPdfa } from "../edicao/DialogosConversao";
 import { CamadaFormulario, CamadaObjetos } from "../edicao/Camadas";
 import {
   DialogoAssinatura,
@@ -54,7 +55,15 @@ import {
   DialogoTextoNovo,
 } from "../edicao/DialogosConteudo";
 import type { Assinatura, Campo, Conteudo, ObjetoPagina } from "../edicao/tipos";
-import { FILTRO_IMAGEM, dataAtualPdf, mostrarErro, salvarDocumento, selecaoPorPagina } from "../edicao/acoes";
+import {
+  FILTRO_IMAGEM,
+  dataAtualPdf,
+  mostrarErro,
+  paraPagina,
+  retangulo,
+  salvarDocumento,
+  selecaoPorPagina,
+} from "../edicao/acoes";
 import { PX_POR_PT, tamanhoExibido, topoExibido } from "./geometria";
 
 type ModoZoom = "largura" | "pagina" | "livre";
@@ -486,6 +495,25 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
     setDialogo(null);
     void editar({ type: "content", content });
   };
+  /** Imagem arrastada até outra página. */
+  const levarImagem = (origem: number, indice: number, [px, py]: [number, number], caixa: DOMRect) => {
+    const destino = paginas.current.findIndex((el) => {
+      const c = el?.isConnected ? el.getBoundingClientRect() : null;
+      return !!c && px >= c.left && px <= c.right && py >= c.top && py <= c.bottom;
+    });
+    if (destino < 0 || destino === origem) return false;
+    const c = paginas.current[destino]!.getBoundingClientRect();
+    // Mantém a imagem inteira dentro da página de destino.
+    const largura = Math.min(caixa.width, c.width);
+    const altura = Math.min(caixa.height, c.height);
+    const x = Math.min(Math.max(caixa.x - c.left, 0), c.width - largura);
+    const y = Math.min(Math.max(caixa.y - c.top, 0), c.height - altura);
+    const ponto = (u: number, v: number) => paraPagina(u / escala, v / escala, doc.pages[destino]);
+    const rect = retangulo(ponto(x, y), ponto(x + largura, y + altura));
+    aplicarConteudo({ type: "moveImage", page: origem, index: indice, to: destino, rect });
+    return true;
+  };
+
   const aoHistorico = (refazer: boolean) => {
     setObjetoEscolhido(null);
     void alterar(() => api.historico(doc.id, refazer));
@@ -800,6 +828,7 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
                           escala={escala}
                           aoEditarTexto={(objeto) => setTextoAlvo({ pagina: i, objeto })}
                           aoAlterar={aplicarConteudo}
+                          aoSoltarFora={(indice, ponteiro, caixa) => levarImagem(i, indice, ponteiro, caixa)}
                           escolhido={objetoEscolhido?.pagina === i ? objetoEscolhido.indice : null}
                           aoEscolher={(indice) => setObjetoEscolhido(indice === null ? null : { pagina: i, indice })}
                         />
@@ -856,6 +885,11 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
       </div>
 
       {impressao && <DialogoImpressao doc={doc} atual={atual} aoFechar={() => setImpressao(false)} />}
+      {dialogo === "exportar" && <DialogoExportar doc={doc} aoFechar={() => setDialogo(null)} />}
+      {dialogo === "pdfa" && <DialogoPdfa doc={doc} aoFechar={() => setDialogo(null)} />}
+      {dialogo === "ocr" && (
+        <DialogoOcr doc={doc} atual={atual} aoAplicar={aplicarConteudo} aoFechar={() => setDialogo(null)} />
+      )}
       {dialogo === "organizar" && <Organizar doc={doc} aoAplicar={aplicarDialogo} aoFechar={() => setDialogo(null)} />}
       {dialogo === "corte" && (
         <DialogoCorte doc={doc} atual={atual} aoAplicar={aplicarDialogo} aoFechar={() => setDialogo(null)} />

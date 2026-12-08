@@ -1285,3 +1285,69 @@ a:hover {
   font-family: "Dancing Script", cursive;
   font-size: 28px;
 }
+
+.form-impressao .marcar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.revisao {
+  max-height: 45vh;
+  overflow: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.revisao li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+}
+
+.revisao input {
+  flex: 1;
+  min-width: 0;
+}
+
+.recorte {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #d97706;
+}
+
+.recorte img {
+  position: absolute;
+  max-width: none;
+}
+
+.espera {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 8px 0;
+}
+
+.espera p {
+  margin: 0;
+}
+
+.espera svg {
+  animation: girar 1s linear infinite;
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* A imagem arrastada precisa aparecer por cima das páginas vizinhas. */
+.pagina:has(.objeto.imagem.escolhido) {
+  overflow: visible;
+  z-index: 10;
+}

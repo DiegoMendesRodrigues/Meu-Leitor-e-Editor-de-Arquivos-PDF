@@ -26,6 +26,7 @@ See Arquitetura.md (architecture, in pt-BR). Summary: Tauri 2 desktop shell, Rea
 
 - `crates/pdf-core/` — Rust PDF core (PDFium via pdfium-render). All PDFium calls run on one dedicated thread (`PdfEngine`); documents never leave it.
 - `apps/desktop/` — Tauri 2 app. `src/` is the React/TS UI (all user-facing strings in `src/i18n/pt-BR.json`), `src-tauri/` is the main process (commands, `pdfpage://` page-image protocol, recent files in SQLite).
+- Conversion lives in `crates/pdf-core` (`convert`, `export`, `layout`, `import`, `ocr`, `scan`, `archive`). Tesseract, LibreOffice/MS Office, Edge/Chrome and Ghostscript are external programs, used only if installed. Tests that need Office or network are `#[ignore]`d (`cargo test -p pdf-core -- --ignored`).
 - `scripts/obter-pdfium.{ps1,sh}` — downloads the PDFium binary (chromium/8179, must match pdfium-render's `pdfium_latest`) into `apps/desktop/src-tauri/pdfium/` (git-ignored).
 
 ## Development commands
@@ -34,6 +35,7 @@ Run from the repo root unless noted. Requires Rust (stable, MSVC on Windows), No
 
 - Download PDFium (once): `scripts/obter-pdfium.ps1` (Windows) or `scripts/obter-pdfium.sh` (Linux)
 - Download bundled fonts (once, ~40 MB): `scripts/obter-fontes.ps1` or `.sh` (list in `scripts/fontes.txt`)
+- Download the layout model and ONNX Runtime (once, ~200 MB, used by Word/HTML export): `scripts/obter-modelos.ps1` or `.sh`
 - Install UI deps: `pnpm install` in `apps/desktop`
 - Run the app in dev mode: `pnpm tauri dev` in `apps/desktop`
 - Rust tests: `cargo test --workspace`

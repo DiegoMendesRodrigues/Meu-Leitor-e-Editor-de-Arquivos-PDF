@@ -91,11 +91,13 @@ pub struct Fonts {
     /// Sistema e embutidas, nessa ordem; carregadas no primeiro uso.
     sources: Option<[Source; 2]>,
     next_id: u64,
+    /// Fontes já lidas para medir texto.
+    measured: std::collections::HashMap<(String, bool, bool), Option<Vec<u8>>>,
 }
 
 impl Fonts {
     pub fn new(bundled_dirs: Vec<PathBuf>) -> Self {
-        Self { bundled_dirs, sources: None, next_id: 0 }
+        Self { bundled_dirs, sources: None, next_id: 0, measured: Default::default() }
     }
 
     fn sources(&mut self) -> &[Source; 2] {
@@ -113,6 +115,21 @@ impl Fonts {
 
     /// Dados de uma fonte para escrever texto novo, com as mesmas regras de
     /// substituição usadas na leitura.
+    /// Largura do texto na fonte, em múltiplos do corpo.
+    pub fn width(&mut self, family: &str, bold: bool, italic: bool, text: &str) -> Option<f32> {
+        let key = (family.to_string(), bold, italic);
+        if !self.measured.contains_key(&key) {
+            let data = self.find(family, bold, italic);
+            self.measured.insert(key.clone(), data);
+        }
+        let face = ttf_parser::Face::parse(self.measured.get(&key)?.as_deref()?, 0).ok()?;
+        let mut total = 0u32;
+        for c in text.chars() {
+            total += u32::from(face.glyph_hor_advance(face.glyph_index(c)?)?);
+        }
+        Some(total as f32 / f32::from(face.units_per_em()))
+    }
+
     pub fn find(&mut self, family: &str, bold: bool, italic: bool) -> Option<Vec<u8>> {
         let style = Wanted { weight: if bold { 700 } else { 400 }, italic, serif: false, mono: false };
         self.resolve(family, &style).map(|(_, data)| data)

@@ -13,6 +13,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::PdfError;
 use crate::fonts::Fonts;
+use crate::layout::{PageData, Picture, Span};
+use crate::ocr::Word;
 use crate::types::Rect;
 
 /// Fonte usada na assinatura digitada.
@@ -112,6 +114,8 @@ pub enum ContentOp {
         rotate: f32,
     },
     AddImage { page: u32, rect: Rect, path: PathBuf },
+    /// Leva uma imagem (ou assinatura) para outra página, na área `rect` dela.
+    MoveImage { page: u32, index: u32, to: u32, rect: Rect },
     /// Move/redimensiona (`rect`), substitui (`path`) ou exclui (`delete`).
     EditImage {
         page: u32,
@@ -144,6 +148,13 @@ pub enum ContentOp {
         position: String,
     },
     Sign { page: u32, rect: Rect, signature: Signature, color: String },
+    /// Texto reconhecido: invisível (PDF pesquisável) ou no lugar da imagem
+    /// (documento editável).
+    TextLayer {
+        pages: Vec<(u32, Vec<Word>)>,
+        #[serde(default)]
+        visible: bool,
+    },
 }
 
 /// Objeto de texto ou imagem de uma página.
@@ -337,6 +348,34 @@ pub fn apply(
             let mut p = page_at(doc, *page)?;
             put_image(doc, &mut p, *rect, &image)?;
         }
+        ContentOp::MoveImage { page, index, to, rect } => {
+            let [x, y, w, h] = valid(*rect)?;
+            let mut source = page_at(doc, *page)?;
+            let mut target = page_at(doc, *to)?;
+            let (from, frame) = (Frame::of(&source)?, Frame::of(&target)?);
+            let kind = source.objects().get(*index as _).map_err(failed)?.object_type();
+            if page == to || (kind != PdfPageObjectType::Image && kind != PdfPageObjectType::XObjectForm) {
+                return Err(failed("o objeto não é uma imagem"));
+            }
+            let mut object = source.objects_mut().remove_object_at_index(*index as _).map_err(failed)?;
+            // Continua em pé quando as páginas têm rotações diferentes.
+            let turn = f32::from(frame.rotation) - f32::from(from.rotation);
+            if turn != 0.0 {
+                object.rotate_counter_clockwise_degrees(turn).map_err(failed)?;
+            }
+            let old = object.bounds().map_err(failed)?.to_rect();
+            let (ow, oh) = (old.width().value.max(0.1), old.height().value.max(0.1));
+            object
+                .translate(PdfPoints::new(-old.left().value), PdfPoints::new(-old.bottom().value))
+                .map_err(failed)?;
+            object.scale(w / ow, h / oh).map_err(failed)?;
+            object
+                .translate(PdfPoints::new(frame.left + x), PdfPoints::new(frame.top - y - h))
+                .map_err(failed)?;
+            target.objects_mut().add_object(object).map_err(failed)?;
+            source.regenerate_content().map_err(failed)?;
+            target.regenerate_content().map_err(failed)?;
+        }
         ContentOp::EditImage { page, index, rect, path, delete } => {
             let mut p = page_at(doc, *page)?;
             let frame = Frame::of(&p)?;
@@ -439,8 +478,66 @@ pub fn apply(
                 p.objects_mut().add_text_object(object).map_err(failed)?;
             }
         }
+        ContentOp::TextLayer { pages, visible } => text_layer(doc, fonts, pages, *visible)?,
         ContentOp::Sign { page, rect, signature, color: paint } => {
             sign(pdfium, doc, fonts, *page, valid(*rect)?, signature, color(paint, 255)?)?;
+        }
+    }
+    Ok(())
+}
+
+fn text_layer(
+    doc: &mut PdfDocument,
+    fonts: &mut Fonts,
+    pages: &[(u32, Vec<Word>)],
+    visible: bool,
+) -> Result<(), PdfError> {
+    let font = load_font(doc, fonts, "Arial", false, false)?;
+    for (page, words) in pages {
+        let mut p = page_at(doc, *page)?;
+        let frame = Frame::of(&p)?;
+        // Altura comum por linha, para o texto visível não oscilar.
+        let mut heights = std::collections::HashMap::<u32, f32>::new();
+        for w in words {
+            let h = heights.entry(w.line).or_default();
+            *h = h.max(w.rect[3]);
+        }
+        for word in words.iter().filter(|w| !w.text.trim().is_empty()) {
+            let [u, v, w, h] = valid(word.rect).unwrap_or([0.0, 0.0, 1.0, 1.0]);
+            let size = heights.get(&word.line).copied().unwrap_or(h).clamp(3.0, 200.0);
+            let (base_x, base_y) = frame.user(u, v + h * 0.82);
+            let rotation = f32::from(frame.rotation);
+            if visible {
+                // Cobre a palavra da imagem antes de escrever.
+                let corners = [(u, v), (u + w, v), (u + w, v + h), (u, v + h)].map(|(a, b)| frame.user(a, b));
+                let mut cover = PdfPagePathObject::new(
+                    doc,
+                    PdfPoints::new(corners[0].0),
+                    PdfPoints::new(corners[0].1),
+                    None,
+                    None,
+                    Some(PdfColor::new(255, 255, 255, 255)),
+                )
+                .map_err(failed)?;
+                for (x, y) in &corners[1..] {
+                    cover.line_to(PdfPoints::new(*x), PdfPoints::new(*y)).map_err(failed)?;
+                }
+                cover.close_path().map_err(failed)?;
+                p.objects_mut().add_path_object(cover).map_err(failed)?;
+            }
+            let mut object =
+                PdfPageTextObject::new(doc, &word.text, font, PdfPoints::new(size)).map_err(failed)?;
+            if !visible {
+                object.set_render_mode(PdfPageTextRenderMode::Invisible).map_err(failed)?;
+            }
+            // Ajusta a largura para a seleção coincidir com a imagem.
+            let natural = object.width().map_err(failed)?.value;
+            if natural > 0.5 {
+                object.scale((w / natural).clamp(0.2, 5.0), 1.0).map_err(failed)?;
+            }
+            object.rotate_counter_clockwise_degrees(rotation).map_err(failed)?;
+            object.translate(PdfPoints::new(base_x), PdfPoints::new(base_y)).map_err(failed)?;
+            p.objects_mut().add_text_object(object).map_err(failed)?;
         }
     }
     Ok(())
@@ -802,10 +899,115 @@ fn draw_signature(
     Ok(())
 }
 
+/// Conteúdo da página como é exibida, para exportação.
+pub(crate) fn page_data(doc: &PdfDocument, page: &PdfPage, fonts: &mut Fonts) -> Result<PageData, PdfError> {
+    let frame = Frame::of(page)?;
+    let (width, height) = frame.shown();
+    let mut spans = Vec::new();
+    let mut pictures = Vec::new();
+    for item in list_objects(page, false)? {
+        let rect = frame.displayed(item.rect);
+        if item.kind == "text" {
+            let object = page.objects().get(item.index as _).map_err(failed)?;
+            let matrix = object.matrix().map_err(failed)?;
+            // Só o texto que aparece na horizontal pode ser reposicionado.
+            let angle = matrix.b().atan2(matrix.a()).to_degrees();
+            let level = (angle - f32::from(frame.rotation)).rem_euclid(360.0);
+            let baseline = (!(1.0..=359.0).contains(&level)).then(|| {
+                let origin = [matrix.e() - frame.left, frame.top - matrix.f(), 0.0, 0.0];
+                frame.displayed(origin)[1]
+            });
+            let letters = item.text.chars().count();
+            let spacing = match fonts.width(&item.font, item.bold, item.italic, &item.text) {
+                Some(natural) if letters >= 8 => ((rect[2] - natural * item.size) / letters as f32).clamp(-0.8, 1.5),
+                _ => 0.0,
+            };
+            spans.push(Span {
+                baseline,
+                spacing,
+                index: item.index,
+                rect,
+                text: item.text,
+                size: item.size,
+                font: item.font,
+                color: item.color,
+                bold: item.bold,
+                italic: item.italic,
+            });
+        } else if item.kind == "image" && rect[2] > 8.0 && rect[3] > 8.0 && pictures.len() < 100 {
+            let object = page.objects().get(item.index as _).map_err(failed)?;
+            let Some(image) = object.as_image_object() else { continue };
+            let Ok(bitmap) = image.get_processed_image(doc) else { continue };
+            let mut png = Vec::new();
+            if bitmap.write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).is_ok() {
+                pictures.push(Picture { rect, png });
+            }
+        }
+    }
+    Ok(PageData { width, height, spans, pictures, background: None, render: None })
+}
+
+/// Apaga os objetos de texto indicados (para desenhar só o fundo da página).
+pub(crate) fn remove_objects(page: &mut PdfPage, mut indices: Vec<u32>) -> Result<(), PdfError> {
+    indices.sort_unstable_by(|a, b| b.cmp(a));
+    // Regravar o conteúdo a cada remoção levaria minutos; para desenhar nem
+    // é preciso regravar.
+    page.set_content_regeneration_strategy(PdfPageContentRegenerationStrategy::Manual);
+    for index in indices {
+        page.objects_mut().remove_object_at_index(index as _).map_err(failed)?;
+    }
+    Ok(())
+}
+
+/// PDF A4 com o texto quebrado em linhas e páginas.
+pub(crate) fn text_document(pdfium: &'static Pdfium, fonts: &mut Fonts, text: &str) -> Result<Vec<u8>, PdfError> {
+    const SIZE: f32 = 10.0;
+    const MARGIN: f32 = 50.0;
+    // Fonte de largura fixa: cada caractere tem 0,6 do tamanho.
+    const COLUMNS: usize = ((595.0 - 2.0 * MARGIN) / (SIZE * 0.6)) as usize;
+    const ROWS: usize = ((842.0 - 2.0 * MARGIN) / (SIZE * 1.25)) as usize;
+    let mut lines = Vec::new();
+    for line in text.replace('\t', "    ").lines() {
+        let mut current = String::new();
+        for word in line.split_inclusive(' ') {
+            if !current.is_empty() && current.chars().count() + word.trim_end().chars().count() > COLUMNS {
+                lines.push(std::mem::take(&mut current));
+            }
+            current.push_str(word);
+            while current.chars().count() > COLUMNS {
+                let rest = current.chars().skip(COLUMNS).collect();
+                lines.push(current.chars().take(COLUMNS).collect());
+                current = rest;
+            }
+        }
+        lines.push(current);
+    }
+    let mut doc = pdfium.create_new_pdf().map_err(failed)?;
+    let font = load_font(&mut doc, fonts, "Courier New", false, false)?;
+    let paint = PdfColor::new(0, 0, 0, 255);
+    for chunk in lines.chunks(ROWS).chain(lines.is_empty().then_some(&[][..])) {
+        let size = PdfPagePaperSize::Custom(PdfPoints::new(595.0), PdfPoints::new(842.0));
+        let mut page = doc.pages_mut().create_page_at_end(size).map_err(failed)?;
+        for (i, line) in chunk.iter().enumerate() {
+            let baseline = MARGIN + SIZE + i as f32 * SIZE * 1.25;
+            put_line(&doc, &mut page, font, line.trim_end(), SIZE, paint, (MARGIN, baseline), 0.0)?;
+        }
+    }
+    doc.save_to_bytes().map_err(failed)
+}
+
 /// Textos e imagens de uma página, para selecionar e editar.
 pub fn objects(page: &PdfPage) -> Result<Vec<PageObject>, PdfError> {
+    list_objects(page, true)
+}
+
+/// Procurar o sublinhado custa uma volta pela página por texto: a exportação
+/// não precisa disso.
+fn list_objects(page: &PdfPage, with_underline: bool) -> Result<Vec<PageObject>, PdfError> {
     let frame = Frame::of(page)?;
     let mut out = Vec::new();
+    // Uma só leitura do texto da página: `text()` por objeto a refaria sempre.
+    let words = page.text().map_err(failed)?;
     for (index, object) in page.objects().iter().enumerate().take(20_000) {
         let Ok(bounds) = object.bounds() else { continue };
         let b = bounds.to_rect();
@@ -826,11 +1028,11 @@ pub fn objects(page: &PdfPage) -> Result<Vec<PageObject>, PdfError> {
             item.kind = "text";
             // O PDFium devolve o espaço de fontes incorporadas como não separável.
             // Também descarta o espaço que o PDFium supõe entre objetos vizinhos.
-            item.text = text.text().replace('\u{a0}', " ").trim_end().to_string();
+            item.text = words.for_object(text).replace('\u{a0}', " ").trim_end().to_string();
             item.size = (text.scaled_font_size().value * 10.0).round() / 10.0;
             item.font = text.font().family();
             (item.bold, item.italic) = style_of(&text.font().name());
-            item.underline = !underlines(page, &object).is_empty();
+            item.underline = with_underline && !underlines(page, &object).is_empty();
             if let Ok(c) = object.fill_color() {
                 item.color = format!("#{:02x}{:02x}{:02x}", c.red(), c.green(), c.blue());
             }

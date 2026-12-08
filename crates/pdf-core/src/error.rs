@@ -49,6 +49,16 @@ pub enum PdfError {
     FieldName,
     #[error("o cofre do sistema não está disponível")]
     Vault,
+    #[error("não foi possível converter: {0}")]
+    Convert(String),
+    #[error("nenhum programa disponível para converter este arquivo")]
+    ConverterMissing,
+    #[error("o Tesseract não está instalado")]
+    OcrMissing,
+    #[error("não é possível gerar PDF/A: {0}")]
+    ArchiveFonts(String),
+    #[error("o nível PDF/A-1b não permite transparência")]
+    ArchiveTransparency,
     #[error("{0}")]
     Other(String),
 }
@@ -78,6 +88,11 @@ impl PdfError {
             PdfError::InvalidLink => "link_invalido",
             PdfError::FieldName => "nome_campo",
             PdfError::Vault => "cofre",
+            PdfError::Convert(_) => "converter",
+            PdfError::ConverterMissing => "sem_conversor",
+            PdfError::OcrMissing => "sem_ocr",
+            PdfError::ArchiveFonts(_) => "pdfa_fontes",
+            PdfError::ArchiveTransparency => "pdfa_transparencia",
             PdfError::Other(_) => "outro",
         }
     }

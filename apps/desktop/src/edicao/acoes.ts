@@ -11,7 +11,7 @@ export const FILTRO_IMAGEM = [{ name: "Imagens", extensions: ["png", "jpg", "jpe
 export function mensagemErro(e: unknown): string {
   if (ehErroPdf(e)) {
     const chave = `erro.${e.code}`;
-    return temChave(chave) ? t(chave) : `${t("erro.outro")} ${e.detail}`;
+    return temChave(chave) ? t(chave, { detalhe: e.detail }) : `${t("erro.outro")} ${e.detail}`;
   }
   return `${t("erro.outro")} ${String(e)}`;
 }

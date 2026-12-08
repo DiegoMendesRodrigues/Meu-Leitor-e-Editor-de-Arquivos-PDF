@@ -37,12 +37,14 @@ interface PropsObjetos {
   escala: number;
   aoEditarTexto: (objeto: ObjetoPagina) => void;
   aoAlterar: (c: Conteudo) => void;
+  /** Imagem solta fora da página: devolve `true` se foi para outra. */
+  aoSoltarFora: (indice: number, ponteiro: [number, number], caixa: DOMRect) => boolean;
   /** Fica no visualizador para sobreviver à recriação da página após cada mudança. */
   escolhido: number | null;
   aoEscolher: (indice: number | null) => void;
 }
 
-export function CamadaObjetos({ doc, revisao, pagina, tamanho, escala, aoEditarTexto, aoAlterar, escolhido, aoEscolher }: PropsObjetos) {
+export function CamadaObjetos({ doc, revisao, pagina, tamanho, escala, aoEditarTexto, aoAlterar, aoSoltarFora, escolhido, aoEscolher }: PropsObjetos) {
   const raiz = useRef<HTMLDivElement>(null);
   const [objetos, setObjetos] = useState<ObjetoPagina[]>([]);
   /** Ângulo mostrado enquanto o usuário gira (graus, sentido horário). */
@@ -50,7 +52,8 @@ export function CamadaObjetos({ doc, revisao, pagina, tamanho, escala, aoEditarT
   const giro = useRef<{ cx: number; cy: number; ultimo: number; total: number } | null>(null);
   const jaEscolhido = useRef(false);
   const [previa, setPrevia] = useState<Rect | null>(null);
-  const arrasto = useRef<{ x: number; y: number; redimensionar: boolean; original: Rect } | null>(null);
+  const arrasto = useRef<{ x: number; y: number; redimensionar: boolean; original: Rect; rolagem: number; caixa: DOMRect } | null>(null);
+  const areaRolavel = () => raiz.current?.closest<HTMLElement>(".area") ?? null;
 
   // Só consulta as páginas que aparecem na tela.
   useEffect(() => {
@@ -76,17 +79,27 @@ export function CamadaObjetos({ doc, revisao, pagina, tamanho, escala, aoEditarT
     jaEscolhido.current = escolhido === o.index;
     aoEscolher(o.index);
     setPrevia(null);
-    arrasto.current = { x: e.clientX, y: e.clientY, redimensionar, original: o.rect };
+    const caixa = e.currentTarget.getBoundingClientRect();
+    const rolagem = areaRolavel()?.scrollTop ?? 0;
+    arrasto.current = { x: e.clientX, y: e.clientY, redimensionar, original: o.rect, rolagem, caixa };
   };
   const mover = (e: React.PointerEvent) => {
     const a = arrasto.current;
     if (!a) return;
-    const [dx, dy] = girarDeslocamento((e.clientX - a.x) / escala, (e.clientY - a.y) / escala, tamanho);
+    // Perto da borda a área rola, para alcançar outras páginas.
+    const area = areaRolavel();
+    if (area && !a.redimensionar) {
+      const limites = area.getBoundingClientRect();
+      if (e.clientY > limites.bottom - 40) area.scrollTop += 20;
+      else if (e.clientY < limites.top + 40) area.scrollTop -= 20;
+    }
+    const rolou = (area?.scrollTop ?? 0) - a.rolagem;
+    const [dx, dy] = girarDeslocamento((e.clientX - a.x) / escala, (e.clientY - a.y + rolou) / escala, tamanho);
     if (Math.abs(dx) + Math.abs(dy) < 2) return;
     const [x, y, w, h] = a.original;
     setPrevia(a.redimensionar ? [x, y, Math.max(8, w + dx), Math.max(8, h + dy)] : [x + dx, y + dy, w, h]);
   };
-  const soltar = (o: ObjetoPagina) => {
+  const soltar = (e: React.PointerEvent, o: ObjetoPagina) => {
     const a = arrasto.current;
     arrasto.current = null;
     if (!a) return;
@@ -96,6 +109,16 @@ export function CamadaObjetos({ doc, revisao, pagina, tamanho, escala, aoEditarT
     } else if (a.redimensionar) {
       aoAlterar({ type: "editImage", page: pagina, index: o.index, rect: previa });
     } else {
+      const caixa = new DOMRect(
+        e.clientX - (a.x - a.caixa.x),
+        e.clientY - (a.y - a.caixa.y),
+        a.caixa.width,
+        a.caixa.height,
+      );
+      if (o.kind !== "text" && aoSoltarFora(o.index, [e.clientX, e.clientY], caixa)) {
+        aoEscolher(null);
+        return;
+      }
       const [x, y] = a.original;
       aoAlterar({ type: "transform", page: pagina, index: o.index, dx: previa[0] - x, dy: previa[1] - y });
     }
@@ -186,7 +209,7 @@ export function CamadaObjetos({ doc, revisao, pagina, tamanho, escala, aoEditarT
           aria-label={o.kind === "text" ? `${t("objeto.editarTexto")}: ${o.text}` : t("objeto.imagem")}
           onPointerDown={(e) => iniciar(e, o, false)}
           onPointerMove={mover}
-          onPointerUp={() => soltar(o)}
+          onPointerUp={(e) => soltar(e, o)}
           onKeyDown={(e) => tecla(e, o)}
         >
           {escolhido === o.index && (
@@ -217,7 +240,7 @@ export function CamadaObjetos({ doc, revisao, pagina, tamanho, escala, aoEditarT
                   className="objeto-alca"
                   onPointerDown={(e) => iniciar(e, o, true)}
                   onPointerMove={mover}
-                  onPointerUp={(e) => (e.stopPropagation(), soltar(o))}
+                  onPointerUp={(e) => (e.stopPropagation(), soltar(e, o))}
                 />
               )}
             </>

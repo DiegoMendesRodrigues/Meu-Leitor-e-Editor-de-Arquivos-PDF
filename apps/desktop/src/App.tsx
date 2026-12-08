@@ -10,6 +10,7 @@ import Visualizador from "./componentes/Visualizador";
 import DialogoSenha from "./componentes/DialogoSenha";
 import Aviso from "./componentes/Aviso";
 import DialogoJuntar from "./componentes/DialogoJuntar";
+import DialogoCriar from "./componentes/DialogoCriar";
 import { podeDescartar } from "./edicao/acoes";
 
 interface Aberto {
@@ -27,6 +28,7 @@ export default function App() {
   const [arrastando, setArrastando] = useState(false);
   const [abrindo, setAbrindo] = useState(false);
   const [juntando, setJuntando] = useState(false);
+  const [criando, setCriando] = useState(false);
   const abertoRef = useRef<Aberto | null>(null);
   abertoRef.current = aberto;
 
@@ -160,10 +162,13 @@ export default function App() {
           aoEscolher={escolherArquivo}
           aoAbrirCaminho={abrirCaminho}
           aoJuntar={() => setJuntando(true)}
+          aoCriar={() => setCriando(true)}
         />
       )}
 
       {juntando && <DialogoJuntar aoJuntado={(c) => void abrirCaminho(c)} aoFechar={() => setJuntando(false)} />}
+
+      {criando && <DialogoCriar aoCriado={(c) => void abrirCaminho(c)} aoFechar={() => setCriando(false)} />}
 
       {arrastando && (
         <div className="soltar" aria-live="polite">

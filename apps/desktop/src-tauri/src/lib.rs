@@ -11,7 +11,11 @@ use std::sync::{Arc, Mutex};
 use pdf_core::{
     AnnotationInfo, DocumentInfo, PageLink, PdfEngine, PdfError, SearchResult, TextSpan,
 };
+use pdf_core::archive::Level;
 use pdf_core::content::{PageObject, Signature};
+use pdf_core::convert::Format;
+use pdf_core::ocr::Word;
+use pdf_core::scan::Treatment;
 use pdf_core::edit::{Operation, Protection};
 use pdf_core::forms::FieldInfo;
 use serde::Serialize;
@@ -251,6 +255,60 @@ async fn exportar_dados(estado: State<'_, Estado>, id: u32, destino: String) -> 
     em_segundo_plano(move || motor.export_form(id, PathBuf::from(destino))).await
 }
 
+#[tauri::command]
+async fn exportar(
+    app: AppHandle,
+    estado: State<'_, Estado>,
+    id: u32,
+    formato: Format,
+    paginas: String,
+    dpi: u32,
+    destino: String,
+) -> Result<u32, PdfError> {
+    let motor = estado.motor()?;
+    let pastas = pastas_modelos(&app);
+    em_segundo_plano(move || {
+        let paginas = motor.print_pages(id, paginas)?;
+        motor.export(id, formato, paginas, dpi, PathBuf::from(destino), &pastas)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn reconhecer(estado: State<'_, Estado>, id: u32, paginas: Vec<u32>) -> Result<Vec<(u32, Vec<Word>)>, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.recognize(id, paginas)).await
+}
+
+#[tauri::command]
+async fn salvar_pdfa(estado: State<'_, Estado>, id: u32, nivel: Level, destino: String) -> Result<(), PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.to_pdfa(id, nivel, PathBuf::from(destino))).await
+}
+
+#[tauri::command]
+async fn criar_pdf(
+    estado: State<'_, Estado>,
+    arquivos: Vec<String>,
+    tratamento: Option<Treatment>,
+    destino: String,
+) -> Result<(), PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || {
+        let destino = PathBuf::from(destino);
+        if arquivos.is_empty() {
+            return motor.create_blank(destino);
+        }
+        motor.create_pdf(arquivos.into_iter().map(PathBuf::from).collect(), tratamento, destino)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn pdf_da_web(url: String, destino: String) -> Result<(), PdfError> {
+    em_segundo_plano(move || pdf_core::import::web_to_pdf(&url, &PathBuf::from(destino))).await
+}
+
 fn modelos<'a>(estado: &'a State<'_, Estado>) -> Result<std::sync::MutexGuard<'a, Modelos>, PdfError> {
     estado.assinaturas.as_ref().and_then(|m| m.lock().ok()).ok_or(PdfError::Vault)
 }
@@ -306,6 +364,12 @@ fn pastas_fontes(app: &AppHandle) -> Vec<PathBuf> {
     let desenvolvimento = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("fontes");
     // A primeira que existir: carregar as duas duplicaria as fontes.
     instaladas.into_iter().chain([desenvolvimento]).find(|p| p.is_dir()).into_iter().collect()
+}
+
+/// Pastas do modelo de layout e do ONNX Runtime (scripts/obter-modelos).
+fn pastas_modelos(app: &AppHandle) -> Vec<PathBuf> {
+    let instalados = app.path().resource_dir().ok().map(|r| r.join("modelos"));
+    instalados.into_iter().chain([PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("modelos")]).collect()
 }
 
 /// Imagem de página: `pdfpage://localhost/<documento>/<pagina>/<largura>`.
@@ -389,6 +453,11 @@ pub fn run() {
             objetos_pagina,
             campos,
             exportar_dados,
+            exportar,
+            reconhecer,
+            salvar_pdfa,
+            criar_pdf,
+            pdf_da_web,
             listar_assinaturas,
             salvar_assinatura,
             remover_assinatura,

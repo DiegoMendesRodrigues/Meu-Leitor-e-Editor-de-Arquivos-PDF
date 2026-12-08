@@ -17,6 +17,10 @@ lopdf = "0.48.0"
 roxmltree = "0.21.2"
 fontdb = "0.24.0"
 getrandom = "0.4.4"
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "load-dynamic", "api-23"] }
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
+tiff = "0.11.3"
+ttf-parser = "0.25.1"
 
 [dev-dependencies]
 image.workspace = true

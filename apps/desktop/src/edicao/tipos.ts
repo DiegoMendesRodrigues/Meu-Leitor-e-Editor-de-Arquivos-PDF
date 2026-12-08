@@ -45,6 +45,8 @@ export type Conteudo =
       date: string;
     }
   | { type: "watermark"; pages: number[]; text: string; style: EstiloTexto; opacity: number; angle: number; position: string }
+  | { type: "moveImage"; page: number; index: number; to: number; rect: import("../api").Rect }
+  | { type: "textLayer"; pages: [number, import("../api").Palavra[]][]; visible: boolean }
   | { type: "sign"; page: number; rect: Rect; signature: Assinatura; color: string };
 
 export interface ObjetoPagina {

@@ -4,6 +4,9 @@ import {
   Crop,
   Download,
   FileArchive,
+  FileOutput,
+  Archive,
+  ScanText,
   FormInput,
   Image,
   Link,
@@ -31,7 +34,7 @@ import type { DocumentInfo, TipoAnotacao } from "../api";
 import { t, type Chave } from "../i18n";
 import type { Ferramenta } from "./CamadaDesenho";
 
-export type Dialogo = "organizar" | "corte" | "compactar" | "proteger" | "cabecalho" | "marca" | "assinatura";
+export type Dialogo = "organizar" | "corte" | "compactar" | "proteger" | "cabecalho" | "marca" | "assinatura" | "exportar" | "ocr" | "pdfa";
 
 interface Props {
   doc: DocumentInfo;
@@ -98,6 +101,9 @@ export default function BarraEdicao(p: Props) {
       {botao("barra.organizar", LayoutGrid, () => p.aoDialogo("organizar"), bloqueado)}
       {botao("barra.girar", RotateCw, p.aoGirar, bloqueado)}
       {botao("corte.titulo", Crop, () => p.aoDialogo("corte"), bloqueado)}
+      {botao("exportar.titulo", FileOutput, () => p.aoDialogo("exportar"), bloqueado)}
+      {botao("ocr.titulo", ScanText, () => p.aoDialogo("ocr"), bloqueado)}
+      {botao("pdfa.titulo", Archive, () => p.aoDialogo("pdfa"), bloqueado)}
       {botao("compactar.titulo", FileArchive, () => p.aoDialogo("compactar"), bloqueado)}
       {botao(bloqueado ? "proteger.removerTitulo" : "proteger.titulo", Lock, () => p.aoDialogo("proteger"))}
       {bloqueado && <span className="dica">{t("barra.protegido")}</span>}

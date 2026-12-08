@@ -7,7 +7,14 @@
 //! isolado por documento; a interface pública já foi pensada para isso
 //! (somente dados serializáveis entram e saem).
 
+pub mod archive;
 pub mod content;
+pub mod convert;
+pub mod export;
+pub mod import;
+pub mod layout;
+pub mod ocr;
+pub mod scan;
 pub mod edit;
 pub mod forms;
 mod engine;

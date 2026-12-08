@@ -45,7 +45,8 @@
     ],
     "resources": {
       "pdfium/*": "pdfium/",
-      "fontes/*": "fontes/"
+      "fontes/*": "fontes/",
+      "modelos/*": "modelos/"
     },
     "fileAssociations": [
       {
