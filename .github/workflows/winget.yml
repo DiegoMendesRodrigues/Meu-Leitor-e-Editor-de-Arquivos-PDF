@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Envia a versão publicada ao repositório do winget (microsoft/winget-pkgs).
+# Requer o segredo WINGET_TOKEN: um token clássico do GitHub com o escopo
+# public_repo, da conta que fará o fork de winget-pkgs. Sem ele, o envio é
+# pulado. Os manifestos ficam em winget/ e recebem aqui a versão, o endereço
+# e o SHA-256 do instalador.
+name: Enviar ao winget
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag da versão (ex.: v1.0.0)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  winget:
+    runs-on: windows-latest
+    env:
+      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sem token, nada a fazer
+        if: env.WINGET_TOKEN == ''
+        run: echo "::notice::Segredo WINGET_TOKEN ausente; envio ao winget pulado."
+      - name: Preparar os manifestos
+        if: env.WINGET_TOKEN != ''
+        shell: pwsh
+        run: |
+          $versao = $env:TAG.TrimStart("v")
+          $ativo = gh release view $env:TAG --json assets --jq '.assets[] | select(.name | endswith("_x64-setup.exe")) | .url'
+          if (-not $ativo) { throw "instalador _x64-setup.exe não encontrado na versão $env:TAG" }
+          $arquivo = Join-Path $env:RUNNER_TEMP "setup.exe"
+          Invoke-WebRequest $ativo -OutFile $arquivo
+          $sha = (Get-FileHash $arquivo -Algorithm SHA256).Hash
+          $saida = "winget-saida"
+          New-Item -ItemType Directory -Force $saida | Out-Null
+          Get-ChildItem winget -Filter *.yaml | ForEach-Object {
+            (Get-Content $_.FullName -Raw).Replace("{VERSAO}", $versao).Replace("{URL}", $ativo).Replace("{SHA256}", $sha) |
+              Set-Content (Join-Path $saida $_.Name) -Encoding utf8NoBOM
+          }
+          Get-ChildItem $saida
+      - name: Enviar
+        if: env.WINGET_TOKEN != ''
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
+          ./wingetcreate.exe submit --token $env:WINGET_TOKEN --prtitle "New version: DiegoMendesRodrigues.MeuLeitorEditorPDF $($env:TAG.TrimStart('v'))" winget-saida

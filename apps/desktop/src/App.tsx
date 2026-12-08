@@ -11,6 +11,7 @@ import DialogoSenha from "./componentes/DialogoSenha";
 import Aviso from "./componentes/Aviso";
 import DialogoJuntar from "./componentes/DialogoJuntar";
 import DialogoCriar from "./componentes/DialogoCriar";
+import Atualizacao from "./componentes/Atualizacao";
 import { FileText, Home, Plus, X } from "lucide-react";
 import type { Acao } from "./edicao/BarraEdicao";
 import { podeDescartar } from "./edicao/acoes";
@@ -250,6 +251,8 @@ export default function App() {
           aoCancelar={() => setPedirSenha(null)}
         />
       )}
+
+      <Atualizacao />
 
       {erro && (
         <Aviso titulo={erro.titulo ?? t("erro.titulo")} aoFechar={() => setErro(null)}>
