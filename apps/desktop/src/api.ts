@@ -141,7 +141,9 @@ export type Operacao =
   | { type: "fill"; values: [string, string][] }
   | { type: "createField"; field: NovoCampo }
   | { type: "deleteField"; name: string }
-  | { type: "content"; content: Conteudo };
+  | { type: "content"; content: Conteudo }
+  | { type: "redact"; areas: [number, Rect][]; black: boolean }
+  | { type: "sanitize"; comments: boolean };
 
 export interface Protecao {
   openPassword: string;
@@ -168,6 +170,55 @@ export type NivelPdfa = "a1b" | "a2b" | "a3b";
 export interface Tratamento {
   crop: boolean;
   mode: "color" | "gray" | "blackWhite";
+}
+
+export interface Achado {
+  code: string;
+  count: number;
+}
+
+export interface CertificadoSistema {
+  thumbprint: string;
+  name: string;
+  issuer: string;
+  expires: string;
+}
+
+export interface PedidoAssinatura {
+  signer: { kind: "pfx"; path: string; password: string } | { kind: "store"; thumbprint: string };
+  reason: string;
+  location: string;
+  date: string;
+  shownDate: string;
+  place: [number, Rect] | null;
+}
+
+export interface RelatorioAssinatura {
+  name: string;
+  issuer: string;
+  date: string | null;
+  reason: string | null;
+  intact: boolean;
+  wholeFile: boolean;
+  trusted: boolean | null;
+  trustDetail: string;
+  icpBrasil: boolean;
+  expired: boolean;
+  problem: string | null;
+}
+
+export interface Diferenca {
+  kind: "added" | "removed" | "changed" | "format" | "image" | "look";
+  before: string;
+  after: string;
+  old: [number, Rect][];
+  new: [number, Rect][];
+}
+
+export interface Comparacao {
+  differences: Diferenca[];
+  oldSizes: [number, number][];
+  newSizes: [number, number][];
 }
 
 /** Erro vindo do Rust: `code` é estável, `detail` é técnico. */
@@ -213,6 +264,13 @@ export const api = {
   criarPdf: (arquivos: string[], tratamento: Tratamento | null, destino: string) =>
     invoke<void>("criar_pdf", { arquivos, tratamento, destino }),
   pdfDaWeb: (url: string, destino: string) => invoke<void>("pdf_da_web", { url, destino }),
+  verificarSeguranca: (id: number) => invoke<Achado[]>("verificar_seguranca", { id }),
+  certificados: () => invoke<CertificadoSistema[]>("certificados"),
+  assinar: (id: number, pedido: PedidoAssinatura, destino: string) => invoke<void>("assinar", { id, pedido, destino }),
+  validarAssinaturas: (id: number) => invoke<RelatorioAssinatura[]>("validar_assinaturas", { id }),
+  comparar: (original: number, novo: number) => invoke<Comparacao>("comparar", { original, novo }),
+  relatorioComparacao: (original: number, novo: number, destino: string) =>
+    invoke<void>("relatorio_comparacao", { original, novo, destino }),
   listarAssinaturas: () => invoke<Modelo[]>("listar_assinaturas"),
   salvarAssinatura: (nome: string, assinatura: Assinatura) => invoke<void>("salvar_assinatura", { nome, assinatura }),
   removerAssinatura: (id: number) => invoke<void>("remover_assinatura", { id }),

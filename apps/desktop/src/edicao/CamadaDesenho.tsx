@@ -4,7 +4,7 @@ import type { PageSize, Rect } from "../api";
 import { paraPagina, retangulo } from "./acoes";
 
 /** Ferramentas que pedem um ponto ou uma área na página. */
-export type FerramentaArea = "nota" | "desenho" | "retangulo" | "elipse" | "texto" | "imagem" | "link" | "assinar" | "campo";
+export type FerramentaArea = "nota" | "desenho" | "retangulo" | "elipse" | "texto" | "imagem" | "link" | "assinar" | "campo" | "tarja";
 /** Inclui os modos de edição de objetos e de preenchimento. */
 export type Ferramenta = FerramentaArea | "objetos" | "formulario";
 

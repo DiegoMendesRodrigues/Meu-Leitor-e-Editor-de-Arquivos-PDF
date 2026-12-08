@@ -155,6 +155,7 @@ export default function App() {
           aoAbrir={escolherArquivo}
           aoFechar={() => void fecharDocumento()}
           aoDocumento={atualizarDocumento}
+          aoAbrirCaminho={(c) => void abrirCaminho(c)}
         />
       ) : (
         <Inicio

@@ -1351,3 +1351,152 @@ a:hover {
   overflow: visible;
   z-index: 10;
 }
+
+/* Tarja */
+/* A barra fica acima das páginas, não ao lado delas. */
+.area-wrap:has(> .barra-tarja) {
+  flex-direction: column;
+}
+
+.area-wrap:has(> .barra-tarja) > .area {
+  min-height: 0;
+}
+
+.barra-tarja {
+  background: var(--superficie);
+  border-bottom: 1px solid var(--borda);
+  font-size: 13px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+}
+
+.camada-tarjas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.tarja {
+  position: absolute;
+  background: rgb(0 0 0 / 55%);
+  outline: 1px dashed #dc2626;
+}
+
+.tarja button {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  line-height: 1;
+  border-radius: 50%;
+  pointer-events: auto;
+}
+
+/* Assinaturas digitais */
+.assinatura-digital h3,
+.assinatura-digital p {
+  margin: 2px 0;
+}
+
+.assinatura-digital .ok {
+  color: #15803d;
+}
+
+.assinatura-digital .atencao {
+  color: #b45309;
+}
+
+/* Comparação */
+.modal.largo:has(.comparar-lados) {
+  width: min(1200px, 96vw);
+}
+
+.comparar-lista {
+  max-height: 160px;
+  overflow: auto;
+}
+
+.comparar-lista button {
+  width: 100%;
+  text-align: left;
+}
+
+.comparar-lista del {
+  color: #b91c1c;
+}
+
+.comparar-lista ins {
+  color: #15803d;
+}
+
+.comparar-lados {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.comparar-lados figure {
+  margin: 0;
+}
+
+.comparar-pagina {
+  position: relative;
+}
+
+.comparar-pagina img {
+  display: block;
+  width: 100%;
+}
+
+.comparar-pagina svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.comparar-pagina rect {
+  fill: rgb(235 170 0 / 30%);
+}
+
+.comparar-pagina .marca-added {
+  fill: rgb(20 150 60 / 30%);
+}
+
+.comparar-pagina .marca-removed,
+.comparar-pagina .marca-changed {
+  fill: rgb(215 40 40 / 30%);
+}
+
+.comparar-pagina .atual {
+  stroke: #2563eb;
+  stroke-width: 2;
+}
+
+/* Formulário com o rótulo acima de cada campo; nada alarga a janela. */
+.form-impressao {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.form-impressao.em-coluna label {
+  display: grid;
+  gap: 4px;
+}
+
+.form-impressao.em-coluna :is(input, select) {
+  width: 100%;
+  min-width: 0;
+}
+
+.barra-tarja input {
+  width: 250px;
+}

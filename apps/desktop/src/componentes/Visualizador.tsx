@@ -46,6 +46,15 @@ import Organizar from "../edicao/Organizar";
 import { DialogoExportar, DialogoOcr, DialogoPdfa } from "../edicao/DialogosConversao";
 import { CamadaFormulario, CamadaObjetos } from "../edicao/Camadas";
 import {
+  BarraTarja,
+  CamadaTarjas,
+  DialogoCertificado,
+  DialogoComparar,
+  DialogoHigienizar,
+  DialogoValidar,
+  type Area,
+} from "../edicao/Seguranca";
+import {
   DialogoAssinatura,
   DialogoCabecalho,
   DialogoCampo,
@@ -81,6 +90,7 @@ interface Props {
   aoAbrir: () => void;
   aoFechar: () => void;
   aoDocumento: (doc: DocumentInfo) => void;
+  aoAbrirCaminho: (caminho: string) => void;
 }
 
 function digitando(e: KeyboardEvent): boolean {
@@ -88,7 +98,7 @@ function digitando(e: KeyboardEvent): boolean {
   return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
 }
 
-export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, aoDocumento }: Props) {
+export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, aoDocumento, aoAbrirCaminho }: Props) {
   const total = doc.pages.length;
   const [zoom, setZoom] = useState(1);
   const [modoZoom, setModoZoom] = useState<ModoZoom>("largura");
@@ -113,6 +123,9 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
   const [assinatura, setAssinatura] = useState<Assinatura | null>(null);
   const [objetoEscolhido, setObjetoEscolhido] = useState<{ pagina: number; indice: number } | null>(null);
   const [campos, setCampos] = useState<Campo[]>([]);
+  const [tarjas, setTarjas] = useState<Area[]>([]);
+  // Alterar as páginas muda as posições: as marcações deixam de valer.
+  useEffect(() => setTarjas([]), [doc.revision]);
   const [valores, setValores] = useState<Record<string, string>>({});
   const [campoPagina, setCampoPagina] = useState(String(atual + 1));
 
@@ -377,7 +390,8 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
   };
 
   const desenhado = (pagina: number, rects: Rect[], strokes: number[][]) => {
-    if (ferramenta === "nota") setNota({ pagina, rects });
+    if (ferramenta === "tarja") setTarjas((a) => [...a, [pagina, rects[0]]]);
+    else if (ferramenta === "nota") setNota({ pagina, rects });
     else if (ferramenta === "texto" || ferramenta === "link" || ferramenta === "campo") {
       setArea({ tipo: ferramenta, pagina, rect: rects[0] });
       setFerramenta(null);
@@ -512,6 +526,15 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
     const rect = retangulo(ponto(x, y), ponto(x + largura, y + altura));
     aplicarConteudo({ type: "moveImage", page: origem, index: indice, to: destino, rect });
     return true;
+  };
+
+  const aplicarTarjas = async (black: boolean) => {
+    const ok = await ask(t("tarja.confirmar"), { title: t("tarja.titulo"), kind: "warning" });
+    if (!ok) return;
+    if (await editar({ type: "redact", areas: tarjas, black })) {
+      setFerramenta(null);
+      await message(t("tarja.pronto"), { title: t("tarja.titulo") });
+    }
   };
 
   const aoHistorico = (refazer: boolean) => {
@@ -793,6 +816,15 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
           />}
 
         <div className="area-wrap">
+          {ferramenta === "tarja" && !leitura && (
+            <BarraTarja
+              doc={doc}
+              areas={tarjas}
+              aoMarcar={(novas) => setTarjas((a) => [...a, ...novas])}
+              aoLimpar={() => setTarjas([])}
+              aoAplicar={(preto) => void aplicarTarjas(preto)}
+            />
+          )}
           {pesquisaAberta && !leitura && (
             <BarraPesquisa
               docId={doc.id}
@@ -847,13 +879,24 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
                         />
                       ) : (
                         ferramenta && (
-                          <CamadaDesenho
-                            ferramenta={ferramenta}
-                            tamanho={doc.pages[i]}
-                            escala={escala}
-                            cor={cor}
-                            aoConcluir={(rects, strokes) => desenhado(i, rects, strokes)}
-                          />
+                          <>
+                            <CamadaDesenho
+                              ferramenta={ferramenta}
+                              tamanho={doc.pages[i]}
+                              escala={escala}
+                              cor={cor}
+                              aoConcluir={(rects, strokes) => desenhado(i, rects, strokes)}
+                            />
+                            {ferramenta === "tarja" && (
+                              <CamadaTarjas
+                                areas={tarjas}
+                                pagina={i}
+                                doc={doc}
+                                escala={escala}
+                                aoRemover={(n) => setTarjas((a) => a.filter((_, k) => k !== n))}
+                              />
+                            )}
+                          </>
                         )
                       )
                     }
@@ -890,6 +933,18 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
       {dialogo === "ocr" && (
         <DialogoOcr doc={doc} atual={atual} aoAplicar={aplicarConteudo} aoFechar={() => setDialogo(null)} />
       )}
+      {dialogo === "higienizar" && (
+        <DialogoHigienizar
+          doc={doc}
+          aoFechar={() => setDialogo(null)}
+          aoAplicar={(comments) => aplicarDialogo({ type: "sanitize", comments })}
+        />
+      )}
+      {dialogo === "certificado" && (
+        <DialogoCertificado doc={doc} atual={atual} aoAssinado={aoAbrirCaminho} aoFechar={() => setDialogo(null)} />
+      )}
+      {dialogo === "validar" && <DialogoValidar doc={doc} aoFechar={() => setDialogo(null)} />}
+      {dialogo === "comparar" && <DialogoComparar doc={doc} aoFechar={() => setDialogo(null)} />}
       {dialogo === "organizar" && <Organizar doc={doc} aoAplicar={aplicarDialogo} aoFechar={() => setDialogo(null)} />}
       {dialogo === "corte" && (
         <DialogoCorte doc={doc} atual={atual} aoAplicar={aplicarDialogo} aoFechar={() => setDialogo(null)} />

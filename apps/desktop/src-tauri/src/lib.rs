@@ -18,6 +18,9 @@ use pdf_core::ocr::Word;
 use pdf_core::scan::Treatment;
 use pdf_core::edit::{Operation, Protection};
 use pdf_core::forms::FieldInfo;
+use pdf_core::compare::Comparison;
+use pdf_core::security::Finding;
+use pdf_core::sign::{SignRequest, SignatureReport, StoreCertificate};
 use serde::Serialize;
 use tauri::http::{Response, StatusCode, header};
 use tauri::{AppHandle, Manager, State};
@@ -309,6 +312,41 @@ async fn pdf_da_web(url: String, destino: String) -> Result<(), PdfError> {
     em_segundo_plano(move || pdf_core::import::web_to_pdf(&url, &PathBuf::from(destino))).await
 }
 
+#[tauri::command]
+async fn verificar_seguranca(estado: State<'_, Estado>, id: u32) -> Result<Vec<Finding>, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.security_check(id)).await
+}
+
+#[tauri::command]
+async fn certificados() -> Result<Vec<StoreCertificate>, PdfError> {
+    em_segundo_plano(pdf_core::sign::store_certificates).await
+}
+
+#[tauri::command]
+async fn assinar(estado: State<'_, Estado>, id: u32, pedido: SignRequest, destino: String) -> Result<(), PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.sign(id, pedido, PathBuf::from(destino))).await
+}
+
+#[tauri::command]
+async fn validar_assinaturas(estado: State<'_, Estado>, id: u32) -> Result<Vec<SignatureReport>, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.signatures(id)).await
+}
+
+#[tauri::command]
+async fn comparar(estado: State<'_, Estado>, original: u32, novo: u32) -> Result<Comparison, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.compare(original, novo)).await
+}
+
+#[tauri::command]
+async fn relatorio_comparacao(estado: State<'_, Estado>, original: u32, novo: u32, destino: String) -> Result<(), PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.comparison_report(original, novo, &PathBuf::from(destino))).await
+}
+
 fn modelos<'a>(estado: &'a State<'_, Estado>) -> Result<std::sync::MutexGuard<'a, Modelos>, PdfError> {
     estado.assinaturas.as_ref().and_then(|m| m.lock().ok()).ok_or(PdfError::Vault)
 }
@@ -458,6 +496,12 @@ pub fn run() {
             salvar_pdfa,
             criar_pdf,
             pdf_da_web,
+            verificar_seguranca,
+            certificados,
+            assinar,
+            validar_assinaturas,
+            comparar,
+            relatorio_comparacao,
             listar_assinaturas,
             salvar_assinatura,
             remover_assinatura,

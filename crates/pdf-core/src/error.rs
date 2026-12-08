@@ -59,6 +59,10 @@ pub enum PdfError {
     ArchiveFonts(String),
     #[error("o nível PDF/A-1b não permite transparência")]
     ArchiveTransparency,
+    #[error("não foi possível assinar ou validar: {0}")]
+    Signature(String),
+    #[error("não foi possível abrir o certificado: confira o arquivo e a senha")]
+    CertificatePassword,
     #[error("{0}")]
     Other(String),
 }
@@ -93,6 +97,8 @@ impl PdfError {
             PdfError::OcrMissing => "sem_ocr",
             PdfError::ArchiveFonts(_) => "pdfa_fontes",
             PdfError::ArchiveTransparency => "pdfa_transparencia",
+            PdfError::Signature(_) => "assinatura",
+            PdfError::CertificatePassword => "certificado_senha",
             PdfError::Other(_) => "outro",
         }
     }

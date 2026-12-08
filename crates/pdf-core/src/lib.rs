@@ -8,6 +8,9 @@
 //! (somente dados serializáveis entram e saem).
 
 pub mod archive;
+pub mod compare;
+pub mod security;
+pub mod sign;
 pub mod content;
 pub mod convert;
 pub mod export;

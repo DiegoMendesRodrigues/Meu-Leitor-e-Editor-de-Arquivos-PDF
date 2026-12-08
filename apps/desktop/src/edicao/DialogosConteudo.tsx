@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { Trash2 } from "lucide-react";
 import { api, type DocumentInfo, type Rect } from "../api";
-import { FUSO, t } from "../i18n";
+import { formatarData, FUSO, t } from "../i18n";
 import Aviso from "../componentes/Aviso";
 import { FILTRO_IMAGEM, mensagemErro } from "./acoes";
 import { FONTES, type Assinatura, type Conteudo, type EstiloTexto, type Modelo, type NovoCampo, type ObjetoPagina, type TipoCampo } from "./tipos";
@@ -317,6 +317,15 @@ export function DialogoMarca({
       <Linha rotulo={t("texto.conteudo")}>
         <input type="text" value={texto} onChange={(e) => setTexto(e.target.value)} />
       </Linha>
+      <button
+        type="button"
+        onClick={() => {
+          setTexto(t("marca.textoSeguranca", { data: formatarData(Date.now()) }));
+          setEstilo({ ...estilo, size: 28 });
+        }}
+      >
+        {t("marca.seguranca")}
+      </button>
       <Linha rotulo={t("marca.posicao")}>
         <select value={local} onChange={(e) => setLocal(e.target.value)}>
           {(["c", "tl", "tr", "bl", "br"] as const).map((p) => (

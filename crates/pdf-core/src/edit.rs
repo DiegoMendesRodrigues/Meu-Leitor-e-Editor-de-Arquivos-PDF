@@ -116,6 +116,18 @@ pub enum Operation {
     DeleteField { name: String },
     /// Texto, imagens, carimbos e assinaturas: aplicados pelo PDFium.
     Content { content: ContentOp },
+    /// Tarja real: áreas por página, no espaço sem rotação (aplicada pelo motor).
+    /// `black` pinta de preto; senão as áreas recebem a cor do fundo ao redor.
+    Redact {
+        areas: Vec<(u32, Rect)>,
+        #[serde(default)]
+        black: bool,
+    },
+    /// Remove metadados, anexos, scripts e histórico.
+    Sanitize {
+        #[serde(default)]
+        comments: bool,
+    },
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -161,6 +173,8 @@ pub fn apply(doc: &mut Document, operation: &Operation) -> Result<(), PdfError> 
                 .collect::<Result<Vec<_>, _>>()?;
             arrange(doc, pages, others)
         }
+        Operation::Sanitize { comments } => crate::security::sanitize(doc, *comments),
+        Operation::Redact { .. } => Err(failed("a tarja é aplicada pelo motor")),
         Operation::Rotate { pages, degrees } => {
             for id in selected(doc, pages)? {
                 rotate(doc, id, *degrees)?;

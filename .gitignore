@@ -34,3 +34,6 @@ desktop.ini
 .env.*
 *.pfx
 *.p12
+
+# Certificado autoassinado e descartável usado pelos testes.
+!crates/pdf-core/tests/dados/teste.pfx

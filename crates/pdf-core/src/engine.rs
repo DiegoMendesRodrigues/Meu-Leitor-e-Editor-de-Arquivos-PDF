@@ -7,6 +7,7 @@ use std::sync::{Arc, mpsc};
 use std::thread;
 
 use image::{DynamicImage, ImageEncoder, RgbImage, imageops};
+use image::codecs::jpeg::JpegEncoder;
 use image::codecs::png::{CompressionType, FilterType, PngEncoder};
 use pdfium_render::prelude::*;
 
@@ -20,6 +21,8 @@ use crate::search::{CharBox, PageIndex, normalize_query};
 use crate::content::{self, PageObject};
 use crate::forms::{self, FieldInfo};
 use crate::layout::PageData;
+use crate::security::{Finding, Flattened};
+use crate::sign::{self, SignRequest, SignatureReport};
 use crate::types::*;
 
 pub type DocId = u32;
@@ -272,6 +275,12 @@ impl PdfEngine {
                     Ok(doc.save_to_bytes()?)
                 })?
             }
+            Operation::Redact { areas, black } => {
+                let mut source = edit::load(&bytes)?;
+                let flat = self.flatten(id, areas, black)?;
+                crate::security::replace_pages(&mut source, &flat)?;
+                edit::save(&mut source)?
+            }
             other => {
                 let mut source = edit::load(&bytes)?;
                 edit::apply(&mut source, &other)?;
@@ -295,6 +304,129 @@ impl PdfEngine {
             }
             st.reload(id, session)
         })
+    }
+
+    /// Redesenha as páginas com as áreas tarjadas já pintadas de preto.
+    fn flatten(&self, id: DocId, areas: Vec<(u32, Rect)>, black_fill: bool) -> Result<Vec<Flattened>, PdfError> {
+        if areas.is_empty() || areas.iter().any(|(_, r)| !r.iter().all(|v| v.is_finite()) || r[2] <= 0.0 || r[3] <= 0.0) {
+            return Err(PdfError::Other("área de tarja inválida".into()));
+        }
+        self.call(move |st| {
+            let od = st.docs.get_mut(&id).ok_or(PdfError::UnknownDocument)?;
+            let mut pages: Vec<u32> = areas.iter().map(|a| a.0).collect();
+            pages.sort_unstable();
+            pages.dedup();
+            pages
+                .into_iter()
+                .map(|page| {
+                    let size = od.sizes.get(page as usize).ok_or(PdfError::PageOutOfRange)?.clone();
+                    // Do espaço sem rotação para o da página como aparece.
+                    let shown = |[x, y, w, h]: Rect| match size.rotation {
+                        90 => [size.height - y - h, x, h, w],
+                        180 => [size.width - x - w, size.height - y - h, w, h],
+                        270 => [y, size.width - x - w, h, w],
+                        _ => [x, y, w, h],
+                    };
+                    let (width, height) = if size.rotation % 180 == 0 {
+                        (size.width, size.height)
+                    } else {
+                        (size.height, size.width)
+                    };
+                    let black: Vec<Rect> = areas.iter().filter(|a| a.0 == page).map(|a| a.1).collect();
+                    let hidden = |r: &Rect| {
+                        black.iter().any(|a| {
+                            r[0] < a[0] + a[2] && r[0] + r[2] > a[0] && r[1] < a[1] + a[3] && r[1] + r[3] > a[1]
+                        })
+                    };
+
+                    // Palavras inteiras fora das áreas continuam pesquisáveis.
+                    let mut words = Vec::new();
+                    {
+                        let p = get_page(&od.doc, page)?;
+                        let text = p.text()?;
+                        let mut word = String::new();
+                        let mut bounds: Option<Rect> = None;
+                        let mut covered = false;
+                        for c in text.chars().iter().map(Some).chain([None]) {
+                            let ch = c.as_ref().and_then(|c| c.unicode_char()).filter(|c| !c.is_whitespace() && !c.is_control());
+                            let rect = c.as_ref().and_then(|c| c.loose_bounds().ok()).map(|r| to_rect(&r, &size, od.origins[page as usize]));
+                            match (ch, rect) {
+                                (Some(ch), Some(r)) => {
+                                    word.push(ch);
+                                    covered |= hidden(&r);
+                                    bounds = Some(bounds.map_or(r, |b| {
+                                        let (x, y) = (b[0].min(r[0]), b[1].min(r[1]));
+                                        [x, y, (b[0] + b[2]).max(r[0] + r[2]) - x, (b[1] + b[3]).max(r[1] + r[3]) - y]
+                                    }));
+                                }
+                                _ => {
+                                    if let Some(b) = bounds.take().filter(|_| !covered) {
+                                        words.push((std::mem::take(&mut word), shown(b)));
+                                    }
+                                    word.clear();
+                                    covered = false;
+                                }
+                            }
+                        }
+                    }
+
+                    let scale = 200.0 / 72.0;
+                    let config = PdfRenderConfig::new()
+                        .set_target_width(((width * scale) as i32).clamp(16, MAX_RENDER_WIDTH))
+                        .use_print_quality(true)
+                        .render_form_data(true)
+                        .render_annotations(true);
+                    let mut image = get_page(&od.doc, page)?.render_with_config(&config)?.as_image()?.into_rgb8();
+                    let scale = image.width() as f32 / width;
+                    let boxes: Vec<[u32; 4]> = black
+                        .iter()
+                        .map(|area| {
+                            let [x, y, w, h] = shown(*area);
+                            [
+                                ((x * scale).floor().max(0.0) as u32).min(image.width()),
+                                ((y * scale).floor().max(0.0) as u32).min(image.height()),
+                                (((x + w) * scale).ceil().max(0.0) as u32).min(image.width()),
+                                (((y + h) * scale).ceil().max(0.0) as u32).min(image.height()),
+                            ]
+                        })
+                        .collect();
+                    // As cores são medidas antes de qualquer área ser pintada.
+                    let colors: Vec<image::Rgb<u8>> = boxes
+                        .iter()
+                        .map(|b| if black_fill { image::Rgb([0, 0, 0]) } else { around(&image, *b) })
+                        .collect();
+                    for ([x0, y0, x1, y1], color) in boxes.into_iter().zip(colors) {
+                        for py in y0..y1 {
+                            for px in x0..x1 {
+                                image.put_pixel(px, py, color);
+                            }
+                        }
+                    }
+                    let mut jpeg = Vec::new();
+                    image
+                        .write_with_encoder(JpegEncoder::new_with_quality(&mut jpeg, 90))
+                        .map_err(|e| PdfError::Other(e.to_string()))?;
+                    Ok(Flattened { page, width, height, jpeg, pixels: image.dimensions(), words })
+                })
+                .collect()
+        })
+    }
+
+    /// Itens que merecem atenção: scripts, anexos, links, metadados...
+    pub fn security_check(&self, id: DocId) -> Result<Vec<Finding>, PdfError> {
+        let (bytes, _) = self.snapshot(id)?;
+        Ok(crate::security::check(&edit::load(&bytes)?))
+    }
+
+    /// Valida as assinaturas digitais do arquivo como está gravado.
+    pub fn signatures(&self, id: DocId) -> Result<Vec<SignatureReport>, PdfError> {
+        sign::validate(&self.current_bytes(id)?)
+    }
+
+    /// Grava em `destination` uma cópia assinada digitalmente.
+    pub fn sign(&self, id: DocId, request: SignRequest, destination: PathBuf) -> Result<(), PdfError> {
+        let signed = sign::sign(&self.current_bytes(id)?, &request)?;
+        write_atomic(&destination, &signed)
     }
 
     pub fn info(&self, id: DocId) -> Result<DocumentInfo, PdfError> {
@@ -698,6 +830,23 @@ impl PdfEngine {
             std::fs::write(&dest, bytes).map_err(|e| PdfError::Other(e.to_string()))
         })
     }
+}
+
+/// Cor predominante no contorno da área, para o apagamento sumir no fundo.
+fn around(image: &RgbImage, [x0, y0, x1, y1]: [u32; 4]) -> image::Rgb<u8> {
+    const RING: u32 = 4;
+    let mut counts = HashMap::<[u8; 3], (u32, [u8; 3])>::new();
+    for y in y0.saturating_sub(RING)..(y1 + RING).min(image.height()) {
+        for x in x0.saturating_sub(RING)..(x1 + RING).min(image.width()) {
+            if x >= x0 && x < x1 && y >= y0 && y < y1 {
+                continue;
+            }
+            let color = image.get_pixel(x, y).0;
+            counts.entry(color.map(|c| c >> 3)).or_insert((0, color)).0 += 1;
+        }
+    }
+    let best = counts.into_values().max_by_key(|(n, color)| (*n, *color));
+    image::Rgb(best.map_or([255, 255, 255], |b| b.1))
 }
 
 fn compose_sheet(

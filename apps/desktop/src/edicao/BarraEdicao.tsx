@@ -29,12 +29,17 @@ import {
   Strikethrough,
   Underline,
   Undo2,
+  BadgeCheck,
+  Eraser,
+  FileKey,
+  GitCompare,
+  RectangleHorizontal,
 } from "lucide-react";
 import type { DocumentInfo, TipoAnotacao } from "../api";
 import { t, type Chave } from "../i18n";
 import type { Ferramenta } from "./CamadaDesenho";
 
-export type Dialogo = "organizar" | "corte" | "compactar" | "proteger" | "cabecalho" | "marca" | "assinatura" | "exportar" | "ocr" | "pdfa";
+export type Dialogo = "organizar" | "corte" | "compactar" | "proteger" | "cabecalho" | "marca" | "assinatura" | "exportar" | "ocr" | "pdfa" | "higienizar" | "certificado" | "validar" | "comparar";
 
 interface Props {
   doc: DocumentInfo;
@@ -105,6 +110,12 @@ export default function BarraEdicao(p: Props) {
       {botao("ocr.titulo", ScanText, () => p.aoDialogo("ocr"), bloqueado)}
       {botao("pdfa.titulo", Archive, () => p.aoDialogo("pdfa"), bloqueado)}
       {botao("compactar.titulo", FileArchive, () => p.aoDialogo("compactar"), bloqueado)}
+      <span className="separador" />
+      {ferramenta("tarja", "tarja.titulo", RectangleHorizontal)}
+      {botao("higiene.titulo", Eraser, () => p.aoDialogo("higienizar"), bloqueado)}
+      {botao("certificado.titulo", FileKey, () => p.aoDialogo("certificado"), bloqueado)}
+      {botao("validar.titulo", BadgeCheck, () => p.aoDialogo("validar"), bloqueado)}
+      {botao("comparar.titulo", GitCompare, () => p.aoDialogo("comparar"), bloqueado)}
       {botao(bloqueado ? "proteger.removerTitulo" : "proteger.titulo", Lock, () => p.aoDialogo("proteger"))}
       {bloqueado && <span className="dica">{t("barra.protegido")}</span>}
     </div>
