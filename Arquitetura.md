@@ -26,18 +26,18 @@ Versão 1.1 · 07/12/2026 · Responde à seção "Arquitetura Tecnológica" do [
 | Núcleo | **Rust** (workspace com vários crates) | — |
 | Motor de PDF (renderização, texto, formulários, anotações, objetos de página) | **PDFium** via `pdfium-render` | Apache-2.0 / BSD |
 | Estrutura de baixo nível (objetos, tags, PDF/A, FDF, redação) | **lopdf** + código próprio | MIT |
-| Otimização, criptografia, linearização, reparo | **qpdf** (biblioteca C) | Apache-2.0 |
+| Reparo de PDFs danificados que o PDFium não abre | **qpdf** (programa separado; incluído no Windows, dependência no Linux) | Apache-2.0 |
 | OCR | **Tesseract 5** com dados `por` + `eng` | Apache-2.0 |
-| Tratamento de imagem (bordas, contraste, endireitamento) | **OpenCV** (crate `opencv`) | Apache-2.0 |
+| Tratamento de imagem (bordas, perspectiva, contraste, preto e branco) | Código próprio em Rust sobre o crate `image` (módulo `scan`); o OpenCV não foi adotado (seção 11) | MIT/Apache-2.0 |
 | Compressão de imagens | `image`, **mozjpeg**, `oxipng` | BSD/MIT |
 | Office → PDF | **LibreOffice** em modo headless (instalado no sistema ou componente opcional) | MPL-2.0 |
 | PDF → Office | Reconstrução própria + `docx-rs`, `rust_xlsxwriter`, gerador PPTX próprio | MIT |
 | Análise de layout e tabelas (IA local) | Modelos do **Docling** (layout + TableFormer) em ONNX, executados pelo **ONNX Runtime** (`ort`) | Código MIT; pesos `docling-models` CDLA-Permissive-2.0 |
 | Página web → PDF | WebView do sistema (`PrintToPdf` no WebView2; WebKitGTK no Linux) | — |
 | Conversão robusta para PDF/A e PDF/X, compactação de arquivos difíceis | **Ghostscript** (programa separado, chamado por linha de comando) | AGPL-3.0 |
-| Validação PDF/A, PDF/UA | **veraPDF** (componente opcional, com Java embutido via `jlink`) | MPL-2.0 |
+| Validação dos PDF/A gerados | **veraPDF**, nos testes e na integração contínua (não acompanha o aplicativo) | GPL-3.0/MPL-2.0 |
 | Assinatura digital (PAdES) | `cms`, `x509-cert`, `p12`, `cryptoki` (PKCS#11), API de certificados do Windows | MIT/Apache-2.0 |
-| Leitura em voz alta | Vozes do sistema (Windows OneCore; Linux speech-dispatcher) + **Piper** com voz pt-BR embutida | MIT |
+| Leitura em voz alta | **Piper** com voz pt-BR embutida; vozes do WebView como alternativa (o speech-dispatcher foi retirado em 08/12/2026) | MIT |
 | Fontes | `fontdb` + `rustybuzz` | MIT |
 | IA | API Claude, API da OpenAI (ChatGPT) ou API do DeepSeek, à escolha do usuário (opcional, com consentimento) | — |
 | Dados locais (recentes, preferências, modelos de assinatura) | **SQLite** (`rusqlite`) | Domínio público |
@@ -67,19 +67,20 @@ Alternativas descartadas estão na seção 12.
                 │ IPC binário (bitmaps, dados) │
 ┌───────────────┴──────────────────────────────▼───────────────┐
 │ Processos de trabalho isolados (Rust)                        │
-│  pdf-worker: PDFium + lopdf + qpdf (1 por documento aberto)  │
-│  ocr-worker: Tesseract + OpenCV                              │
+│  motor de PDF: PDFium + lopdf (1 por documento aberto,       │
+│  mais 1 geral para criar e juntar arquivos)                  │
 └───────────────▲──────────────────────────────────────────────┘
                 │ chamadas de linha de comando
 ┌───────────────┴──────────────────────────────────────────────┐
-│ Ferramentas externas (componentes opcionais)                 │
-│  LibreOffice · Ghostscript · veraPDF · Piper (voz)           │
+│ Programas separados                                          │
+│  Incluídos: Tesseract · Ghostscript · qpdf · Piper (voz)     │
+│  Opcionais: LibreOffice/MS Office · Edge/Chrome              │
 └──────────────────────────────────────────────────────────────┘
 ```
 
 Regras principais:
 
-1. **Isolamento.** Cada documento aberto tem seu `pdf-worker`. Se um arquivo malformado travar o PDFium, só aquele documento é fechado, com aviso ao usuário, sem derrubar o aplicativo.
+1. **Isolamento (implementado em 08/12/2026).** Cada documento aberto tem seu processo de trabalho: o próprio executável do aplicativo iniciado com `--motor-pdf` (`pdf_core::remote`), que conversa com o processo principal pela entrada e saída padrão (JSON, com imagens em binário cru). Se um arquivo malformado derrubar o PDFium ou travar além do prazo (2 minutos para abrir e desenhar; 1 hora para OCR, exportação e afins), só aquele documento é fechado, com aviso ao usuário, sem derrubar o aplicativo. Operações sem documento (criar PDF, juntar) usam um processo geral, refeito quando falha; a comparação leva uma cópia de um documento ao processo do outro. O OCR já roda como programa separado (Tesseract), por isso não há um processo próprio para ele.
 2. **Renderização em blocos.** As páginas são renderizadas em blocos de 512×512 px, conforme o zoom e a área visível, e enviadas como bitmap por protocolo binário do Tauri (sem base64). Há cache de blocos e miniaturas em memória e em disco.
 3. **Tarefas longas** (OCR, conversão, compactação, comparação) entram numa fila com barra de progresso e botão de cancelar. A interface nunca congela.
 4. **Edição não destrutiva.** As alterações ficam num registro de operações (para desfazer/refazer) e só são gravadas ao salvar. Ao salvar, grava-se num arquivo temporário e depois o original é substituído de forma atômica.
@@ -230,7 +231,7 @@ O mesmo pipeline (passos 1 a 7) alimenta as exportações para RTF, HTML, Excel 
 
 ### 8 e 14. OCR, digitalização e tratamento
 
-1. Foto ou digitalização → OpenCV: detecção automática de bordas, correção de perspectiva, endireitamento, ajuste de contraste, remoção de ruído e binarização.
+1. Foto ou digitalização → módulo `scan` (Rust): detecção automática do papel, correção de perspectiva, ajuste de contraste e binarização (limiar de Otsu).
 2. Tesseract (português + inglês) → texto com posições.
 3. Geração de **PDF pesquisável**: imagem da página + camada de texto invisível.
 4. Tela de revisão do OCR: palavras de baixa confiança destacadas para correção.
@@ -320,26 +321,24 @@ Nenhum documento sai do computador, exceto quando o usuário usa a IA (com conse
 
 | Sistema | Pacote |
 |---|---|
-| Windows 11 | Instalador MSI e NSIS, assinado pela **SignPath Foundation** (gratuito para código aberto); depois, winget |
-| Debian, Ubuntu, Mint | `.deb` |
-| Fedora | `.rpm` |
-| Qualquer Linux | AppImage e **Flatpak no Flathub** |
+| Windows 11 | Instalador MSI e NSIS, assinado pela **SignPath Foundation** (gratuito para código aberto, quando aprovado) e winget |
+| Debian, Ubuntu, Mint | `.deb` (depende de `tesseract-ocr`, `tesseract-ocr-por`, `ghostscript` e `qpdf`) |
+| Fedora | `.rpm` (depende de `tesseract`, `tesseract-langpack-por`, `ghostscript` e `qpdf`) |
+| Qualquer Linux | AppImage (o Flatpak/Flathub ficou de fora em 08/12/2026) |
 
-- Código e versões publicados no GitHub (repositório público, GitHub Releases com os instaladores). O site oficial aponta para as versões.
+- **Versão pública 1.0.0** (08/12/2026). Código e versões publicados no GitHub: uma tag `v*` dispara `.github/workflows/release.yml`, que publica os instaladores no **GitHub Releases** — a página de download (o site não tem página própria de download). O winget recebe os manifestos de `winget/` por `.github/workflows/winget.yml`.
 - Compilações reproduzíveis na integração contínua, para que qualquer pessoa confira que o instalador corresponde ao código.
-- Atualização automática pelo atualizador do Tauri, com manifesto assinado. Nas versões Flatpak e de repositórios de distribuição, a atualização fica a cargo do gerenciador de pacotes.
-- **Componentes opcionais** baixados sob demanda, com aviso de tamanho: LibreOffice (no Linux, preferir o pacote da distribuição), Ghostscript (no Linux, idem), veraPDF e vozes adicionais.
-- Arquivos do projeto: `LICENSE`, `README.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md` (relato de vulnerabilidades pelo e-mail de suporte).
-- Tamanho estimado do instalador base: 60 a 90 MB (PDFium, Tesseract com português e inglês, OpenCV mínimo, fontes, voz pt-BR).
+- Atualização automática pelo atualizador do Tauri: o `latest.json` e os pacotes vão assinados (chave nos segredos do GitHub; a pública em `tauri.conf.json`). O aplicativo pergunta antes de instalar; a procura ao abrir pode ser desligada na tela inicial.
+- **Componentes incluídos (decidido em 08/12/2026):** no Windows, o instalador traz o Tesseract (com `por`, `eng` e `osd`), o Ghostscript, o qpdf e a voz Piper; no Linux, Tesseract, Ghostscript e qpdf vêm como dependências dos pacotes, e a voz vai no pacote. O LibreOffice continua opcional.
+- Arquivos do projeto: `LICENSE`, `THIRD_PARTY_LICENSES` (gerado por `scripts/gerar-licencas.py` e incluído no instalador), `README.md`, `INSTALL.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md` (relato de vulnerabilidades pelo e-mail de suporte).
+- Tamanho instalado no Windows: cerca de 590 MB (componentes: Tesseract ~207 MB, modelo de layout e ONNX Runtime ~183 MB, voz ~98 MB, fontes ~46 MB, Ghostscript ~24 MB, qpdf ~9 MB, PDFium ~8 MB); o instalador compactado fica bem menor.
 
 ## 8. Qualidade e testes
 
-- **Rust:** testes unitários por crate (`cargo test`), testes de propriedade (`proptest`) e fuzzing do leitor com arquivos corrompidos (`cargo-fuzz`).
-- **Renderização:** testes de regressão comparando imagens de referência por página.
-- **Corpus:** PDFs normais, quebrados, criptografados, PDF/A, formulários, assinados, digitalizados e com fontes parciais.
-- **Conformidade:** todo PDF/A gerado passa pelo veraPDF na integração contínua.
-- **Interface:** Vitest para componentes; testes de ponta a ponta com `tauri-driver` (WebDriver) em Windows e Linux.
-- **Integração contínua:** GitHub Actions com Windows 11, Ubuntu e Fedora.
+- **Rust:** testes unitários e de integração (`cargo test --workspace`), inclusive dos processos isolados (queda de um processo) e do reparo com o qpdf. Fuzzing e testes de regressão de renderização ficaram de fora em 08/12/2026.
+- **Conformidade:** os PDF/A-1b, 2b e 3b gerados a partir de texto, imagem, formulário, PDF comum e PDF sem fontes embutidas passam pelo veraPDF na integração contínua (`crates/pdf-core/tests/verapdf.rs`).
+- **Interface:** Vitest para as funções da interface; testes de ponta a ponta com `tauri-driver` (WebDriver) no Linux da integração contínua e, localmente, no Windows.
+- **Integração contínua:** GitHub Actions com Windows, Ubuntu 22.04 e Fedora (contêiner, com instalação do `.rpm`).
 
 ## 9. Desempenho — metas
 
@@ -373,7 +372,8 @@ Nenhum documento sai do computador, exceto quando o usuário usa a IA (com conse
    - os membros com permissão de publicar versões devem usar autenticação em dois fatores no GitHub;
    - a solicitação costuma exigir que o projeto já tenha versão publicada e documentação; até a aprovação, as primeiras versões saem sem assinatura, com aviso no site sobre o alerta do SmartScreen.
 4. ~~Licença dos modelos Docling~~ — **resolvido em 07/12/2026:** pesos `docling-models` (layout e TableFormer) sob CDLA-Permissive-2.0, código MIT, modelos Granite Docling sob Apache-2.0. Todas permitem redistribuição no instalador, exigindo só manter os avisos de direitos autorais e o texto da licença em `THIRD_PARTY_LICENSES`. **Regra:** não incluir modelos de terceiros com restrição de uso (ex.: variantes do Surya OCR sob OpenRAIL-M modificada).
-5. **Hospedagem do repositório:** GitHub (assumido) e nome da organização ou usuário.
+5. ~~Hospedagem do repositório~~ — GitHub, `DiegoMendesRodrigues/Meu-Leitor-e-Editor-de-Arquivos-PDF`.
+6. ~~qpdf e OpenCV~~ — **decidido em 08/12/2026:** o qpdf entra como programa separado, só para reparar arquivos que o PDFium recusa (a criptografia AES-256, a compactação e a reorganização já são feitas com lopdf e PDFium). O OpenCV não foi adotado: o módulo `scan` já faz detecção do papel, perspectiva, contraste e binarização em Rust puro, e o crate `opencv` exigiria a biblioteca C++ e o libclang em cada sistema de compilação, além de dezenas de MB no instalador.
 
 ## 12. Alternativas avaliadas
 

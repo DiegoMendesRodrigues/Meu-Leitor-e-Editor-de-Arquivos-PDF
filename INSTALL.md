@@ -13,7 +13,11 @@ Sistemas suportados: Windows 11 e versões recentes do Debian, Ubuntu, Linux Min
 
 ### 1.1 Obter o instalador
 
-Os instaladores são gerados pela integração contínua (GitHub Actions) a partir do código público. Baixe a versão mais recente na página de versões do repositório ou no site <https://meuleitoreeditordepdf.aplicativoia.online/>.
+Os instaladores são gerados pela integração contínua (GitHub Actions) a partir do código público e publicados no **GitHub Releases**, que é a página de download: <https://github.com/DiegoMendesRodrigues/Meu-Leitor-e-Editor-de-Arquivos-PDF/releases/latest>. No Windows também é possível instalar pelo winget:
+
+```powershell
+winget install DiegoMendesRodrigues.MeuLeitorEditorPDF
+```
 
 | Sistema | Arquivo |
 |---|---|
@@ -22,7 +26,7 @@ Os instaladores são gerados pela integração contínua (GitHub Actions) a part
 | Fedora | `.rpm` |
 | Qualquer Linux | `.AppImage` |
 
-O PDFium, as fontes embutidas e o modelo de layout usado na exportação para Word já vêm dentro do instalador.
+O PDFium, as fontes embutidas, o modelo de layout usado na exportação para Word e a voz neural em português já vêm dentro do instalador. No Windows, o instalador traz também o Tesseract (OCR em português e inglês), o Ghostscript e o qpdf; no Linux, eles são instalados como dependências dos pacotes `.deb` e `.rpm`.
 
 ### 1.2 Instalar
 
@@ -49,40 +53,37 @@ chmod +x ./<arquivo-baixado>.AppImage
 ./<arquivo-baixado>.AppImage
 ```
 
-Os pacotes `.deb` e `.rpm` associam o aplicativo aos arquivos `.pdf`, `.fdf` e `.xfdf`.
+Os pacotes `.deb` e `.rpm` associam o aplicativo aos arquivos `.pdf`, `.fdf` e `.xfdf` e instalam junto o Tesseract (com o idioma português), o Ghostscript e o qpdf. Quem usa o AppImage instala esses três pelo gerenciador de pacotes da distribuição (veja 1.3).
 
-### 1.3 Programas opcionais
+### 1.3 Programas incluídos e opcionais
 
-Algumas funções usam programas externos, se estiverem instalados. Sem eles o aplicativo funciona normalmente e avisa quando uma função precisar de um deles.
+| Função | Programa | Windows | Linux (.deb/.rpm) |
+|---|---|---|---|
+| OCR (texto em digitalizações) | Tesseract, com português e inglês | incluído | dependência do pacote |
+| Compactação máxima e PDF/A de arquivos difíceis | Ghostscript | incluído | dependência do pacote |
+| Reparo de PDFs danificados | qpdf | incluído | dependência do pacote |
+| Leitura em voz alta | Piper com voz pt-BR | incluído | incluído |
+| Word, Excel e PowerPoint para PDF | LibreOffice (ou Microsoft Office, no Windows) | opcional | opcional |
+| Página da web para PDF | Microsoft Edge, Google Chrome ou Chromium | opcional | opcional |
 
-| Função | Programa |
-|---|---|
-| OCR (texto em digitalizações) | Tesseract, com o idioma português |
-| Word, Excel e PowerPoint para PDF | LibreOffice (ou Microsoft Office, no Windows) |
-| Página da web para PDF | Microsoft Edge, Google Chrome ou Chromium |
-| Compactação máxima e PDF/A de arquivos difíceis | Ghostscript |
-| Leitura em voz alta no Linux | speech-dispatcher (`spd-say`) |
+Os opcionais são usados se estiverem instalados; sem eles o aplicativo funciona normalmente e avisa quando uma função precisar de um deles.
 
 **Windows** (PowerShell):
 
 ```powershell
-winget install UB-Mannheim.TesseractOCR
 winget install TheDocumentFoundation.LibreOffice
-winget install ArtifexSoftware.GhostScript
 ```
 
-No instalador do Tesseract, marque o idioma **Portuguese** em *Additional language data*.
-
-**Debian, Ubuntu e Linux Mint:**
+**Debian, Ubuntu e Linux Mint** (o LibreOffice; as três primeiras linhas só para quem usa o AppImage):
 
 ```sh
-sudo apt install tesseract-ocr tesseract-ocr-por libreoffice ghostscript speech-dispatcher
+sudo apt install tesseract-ocr tesseract-ocr-por ghostscript qpdf libreoffice
 ```
 
 **Fedora:**
 
 ```sh
-sudo dnf install tesseract tesseract-langpack-por libreoffice ghostscript speech-dispatcher-utils
+sudo dnf install tesseract tesseract-langpack-por ghostscript qpdf libreoffice
 ```
 
 ### 1.4 Inteligência artificial (opcional)
@@ -95,7 +96,11 @@ A IA usa a sua própria chave de API. Abra um documento, vá à área **IA** no 
 
 A chave fica no cofre de senhas do sistema (Gerenciador de Credenciais no Windows, Secret Service/GNOME Keyring ou KWallet no Linux). O uso é cobrado na conta do serviço escolhido.
 
-### 1.5 Desinstalar
+### 1.5 Atualizações
+
+O aplicativo procura uma versão nova no GitHub Releases ao abrir (a opção fica na tela inicial, em *Procurar ao abrir o aplicativo*; o link *Procurar atualizações* faz a procura na hora). Se houver, ele pergunta antes de baixar e instalar; os pacotes são assinados e conferidos antes da instalação. No Windows e no AppImage a atualização é feita pelo próprio aplicativo; nos pacotes `.deb` e `.rpm`, se a instalação automática não for possível, o aplicativo leva à página de download.
+
+### 1.6 Desinstalar
 
 - **Windows:** Configurações → Aplicativos → Aplicativos instalados → *Meu Leitor e Editor de Arquivos PDF* → Desinstalar.
 - **Debian/Ubuntu/Mint e Fedora:** remova pela loja de aplicativos da distribuição ou pelo terminal, com `sudo apt remove <pacote>` ou `sudo dnf remove <pacote>`; o nome do pacote aparece em `dpkg -l | grep -i leitor` ou `rpm -qa | grep -i leitor`.
@@ -167,7 +172,11 @@ Execute a partir da raiz do repositório. Cada script baixa para uma pasta ignor
 | PDFium (chromium/8179), obrigatório | `.\scripts\obter-pdfium.ps1` | `sh scripts/obter-pdfium.sh` | ~5 MB |
 | Fontes embutidas | `.\scripts\obter-fontes.ps1` | `sh scripts/obter-fontes.sh` | ~40 MB |
 | Modelo de layout e ONNX Runtime (exportação para Word) | `.\scripts\obter-modelos.ps1` | `sh scripts/obter-modelos.sh` | ~200 MB |
-| Voz neural pt-BR (Piper), opcional | `.\scripts\obter-voz.ps1` | `sh scripts/obter-voz.sh` | ~90 MB |
+| Voz neural pt-BR (Piper) | `.\scripts\obter-voz.ps1` | `sh scripts/obter-voz.sh` | ~90 MB |
+| Tesseract com português e inglês (só Windows; requer 7-Zip) | `.\scripts\obter-tesseract.ps1` | pacote `tesseract-ocr` / `tesseract` | ~200 MB |
+| Ghostscript (só Windows; requer 7-Zip) | `.\scripts\obter-ghostscript.ps1` | pacote `ghostscript` | ~25 MB |
+| qpdf (só Windows) | `.\scripts\obter-qpdf.ps1` | pacote `qpdf` | ~9 MB |
+| veraPDF, só para os testes de PDF/A (requer Java 11+) | — | `sh scripts/obter-verapdf.sh` | ~60 MB |
 
 A versão do PDFium precisa casar com a feature `pdfium_latest` do `pdfium-render`; ao atualizar um, atualize o outro.
 
@@ -196,8 +205,18 @@ cargo test --workspace
 # Testes que exigem Office, rede ou openssl
 cargo test -p pdf-core -- --ignored
 
-# Em apps/desktop: verificação de tipos da interface
+# Validação dos PDF/A gerados com o veraPDF (scripts/obter-verapdf.sh)
+VERAPDF=.verapdf/verapdf cargo test -p pdf-core --test verapdf -- --ignored
+
+# Em apps/desktop: verificação de tipos e testes da interface (Vitest)
 pnpm typecheck
+pnpm test
+
+# Em apps/desktop: testes de ponta a ponta com o aplicativo compilado
+# (cargo install tauri-driver --locked; no Linux, o pacote webkit2gtk-driver;
+#  no Windows, o msedgedriver da mesma versão do WebView2, em NATIVE_DRIVER)
+pnpm tauri build --debug --no-bundle
+APP=../../target/debug/meu-leitor-pdf pnpm test:e2e
 ```
 
 `crates/pdf-core/tests/dados/teste.pfx` é um certificado autoassinado descartável, só para testes (senha `teste`).
@@ -213,7 +232,21 @@ Os pacotes ficam em `target/release/bundle/`: `msi/` e `nsis/` no Windows; `deb/
 
 ### 2.8 Integração contínua e publicação
 
-O fluxo `.github/workflows/ci.yml` roda em cada push na `master` e em cada pull request, no Windows e no Ubuntu 22.04: baixa os componentes, verifica os tipos, compila, roda `cargo test --workspace` e gera os instaladores como artefatos.
+O fluxo `.github/workflows/ci.yml` roda em cada push na `master` e em cada pull request:
+
+- **Windows e Ubuntu 22.04:** baixa os componentes, verifica os tipos, roda os testes da interface (Vitest) e do Rust, gera os instaladores como artefatos; no Ubuntu também valida os PDF/A com o veraPDF e roda os testes de ponta a ponta (tauri-driver, com tela virtual).
+- **Fedora (contêiner):** testes, pacote `.rpm` e instalação com o `dnf`, conferindo as dependências.
+
+**Publicar uma versão:** atualize a versão em `Cargo.toml` (`[workspace.package]`) e em `apps/desktop/package.json`, faça o commit na `master` e envie a tag:
+
+```sh
+git tag v1.0.1
+git push origin v1.0.1
+```
+
+O fluxo `.github/workflows/release.yml` gera os instaladores, publica a versão no GitHub Releases e gera o `latest.json` assinado usado pela atualização automática. Ele exige os segredos `TAURI_SIGNING_PRIVATE_KEY` e `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (a chave de assinatura das atualizações; a chave pública está em `tauri.conf.json`). Guarde a chave privada fora do repositório: sem ela não é possível publicar atualizações para quem já instalou.
+
+Quando a versão é publicada, `.github/workflows/winget.yml` envia os manifestos de `winget/` ao repositório `microsoft/winget-pkgs`. Ele exige o segredo `WINGET_TOKEN` (token clássico do GitHub com o escopo `public_repo`); sem o segredo, o envio é pulado. A primeira versão passa pela revisão da equipe do winget antes de aparecer.
 
 A assinatura de código dos instaladores do Windows foi decidida com a **SignPath Foundation** (gratuita para código aberto) e será feita dentro da integração contínua; nada será assinado a partir de compilação local. A etapa ainda não está no fluxo.
 

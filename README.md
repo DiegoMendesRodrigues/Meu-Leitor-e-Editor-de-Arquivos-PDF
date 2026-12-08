@@ -6,6 +6,7 @@ Leitor e editor de PDF para computador, de código aberto, em português do Bras
 - **Suporte:** <suporte@meuleitoreeditordepdf.aplicativoia.online>
 - **Desenvolvedor:** [Diego Mendes Rodrigues](https://www.linkedin.com/in/diegomendesrodrigues/)
 - **Licença:** [GPL-3.0-or-later](LICENSE)
+- **Versão atual:** 1.0.0 — baixe em [GitHub Releases](https://github.com/DiegoMendesRodrigues/Meu-Leitor-e-Editor-de-Arquivos-PDF/releases/latest) (Windows: também `winget install DiegoMendesRodrigues.MeuLeitorEditorPDF`)
 
 ## Propósito
 
@@ -31,7 +32,7 @@ Oferecer, de graça e com código aberto, as funções que o dia a dia exige de 
 - Pesquisa de palavras e expressões, sem diferenciar acentos e maiúsculas.
 - Seleção e cópia de texto.
 - Painel lateral redimensionável: miniaturas, marcadores (sumário), anexos, comentários e a área de IA.
-- Modo de leitura, tela cheia e leitura em voz alta (vozes do sistema ou voz neural Piper em português, opcional).
+- Modo de leitura, tela cheia e leitura em voz alta com a voz neural Piper em português, incluída no aplicativo (ou as vozes do sistema).
 - Propriedades do documento.
 
 ### Criação e importação
@@ -51,7 +52,7 @@ Oferecer, de graça e com código aberto, as funções que o dia a dia exige de 
 - Juntar PDFs, dividir, extrair, excluir, inserir de outro PDF, reordenar, girar, substituir, duplicar e inserir páginas em branco.
 
 ### Compactação e otimização
-- Compactar e reduzir o tamanho, otimizar e reamostrar imagens, remover dados desnecessários, otimizar para a web e reduzir digitalizações (com o Ghostscript, se instalado, na compactação máxima).
+- Compactar e reduzir o tamanho, otimizar e reamostrar imagens, remover dados desnecessários, otimizar para a web e reduzir digitalizações (com o Ghostscript, incluído, na compactação máxima).
 
 ### Exportação
 - Word (DOCX) com análise de layout por IA local (modelo Docling em ONNX, sem enviar nada), Excel, PowerPoint, imagens JPG/PNG/TIFF, texto, HTML e RTF.
@@ -88,6 +89,11 @@ Oferecer, de graça e com código aberto, as funções que o dia a dia exige de 
 - Escolha de páginas, várias páginas por folha, frente e verso e impressão de comentários.
 - Verificação de PDF/A e PDF/X.
 
+### Robustez e atualizações
+- Cada documento aberto roda num **processo isolado** do motor de PDF: um arquivo malformado que derrube ou trave o motor fecha só aquele documento, com aviso, sem derrubar o aplicativo.
+- PDFs danificados que o motor não abre são **reparados com o qpdf** e abertos como alteração a salvar.
+- **Atualização automática:** o aplicativo avisa quando há versão nova no GitHub Releases e a instala com a sua confirmação (pode ser desligada na tela inicial).
+
 ### Acessibilidade
 - Interface navegável por teclado e compatível com leitores de tela.
 - Verificação de acessibilidade do PDF (PDF/UA), correção de problemas comuns, marcação automática (tags), edição da estrutura e da ordem de leitura.
@@ -99,16 +105,18 @@ Oferecer, de graça e com código aberto, as funções que o dia a dia exige de 
 | Aplicativo desktop | [Tauri 2](https://tauri.app/) (WebView2 no Windows, WebKitGTK no Linux) |
 | Interface | React 19, TypeScript 7, Vite 8, ícones Lucide |
 | Núcleo | Rust (crate `crates/pdf-core`) |
-| Motor de PDF | [PDFium](https://pdfium.googlesource.com/pdfium/) via `pdfium-render`, numa thread dedicada |
+| Motor de PDF | [PDFium](https://pdfium.googlesource.com/pdfium/) via `pdfium-render`, um processo isolado por documento |
 | Manipulação de baixo nível | `lopdf` |
 | Assinatura digital | `cms`, `x509-cert`, `rsa`, `p256`/`p384`, `p12-keystore`, `cryptoki` (PKCS#11) |
 | Análise de layout (exportação para Word) | Modelo Docling em ONNX, executado pelo ONNX Runtime (`ort`) |
 | Dados locais | SQLite (`rusqlite`) para recentes e preferências |
 | Chaves de API | Cofre do sistema (`keyring`: Gerenciador de Credenciais do Windows, Secret Service no Linux) |
 | IA | APIs do Claude (Messages), da OpenAI (Responses) e do DeepSeek (Chat Completions), chamadas diretamente, sem servidor intermediário |
-| Voz | Vozes do sistema; Piper com voz pt-BR (opcional); `spd-say` no Linux |
+| Voz | Piper com voz pt-BR, incluído; vozes do sistema como alternativa |
+| Atualização | Atualizador do Tauri, com pacotes assinados publicados no GitHub Releases |
+| Testes | `cargo test`, Vitest (interface), tauri-driver/WebDriver (ponta a ponta) e veraPDF (PDF/A) |
 
-Programas externos usados quando instalados: **Tesseract** (OCR), **LibreOffice** ou **Microsoft Office** (Office para PDF), **Edge/Chrome/Chromium** (páginas da web para PDF) e **Ghostscript** (compactação máxima e PDF/A difíceis, como programa separado).
+Programas separados que acompanham o aplicativo (no Windows, dentro do instalador; no Linux, como dependências do pacote): **Tesseract** (OCR, com português e inglês), **Ghostscript** (compactação máxima e PDF/A difíceis) e **qpdf** (reparo de PDFs danificados). Usados quando instalados: **LibreOffice** ou **Microsoft Office** (Office para PDF) e **Edge/Chrome/Chromium** (páginas da web para PDF).
 
 Detalhes das decisões de arquitetura estão em [Arquitetura.md](Arquitetura.md).
 
@@ -119,13 +127,18 @@ apps/desktop/          Aplicativo Tauri
   src/                 Interface React/TypeScript (textos em src/i18n/pt-BR.json)
   src-tauri/           Processo principal em Rust (comandos, imagens de página, IA, voz)
 crates/pdf-core/       Núcleo de PDF em Rust (leitura, edição, conversão, segurança, assinatura)
-scripts/               Download de PDFium, fontes, modelos e voz
-.github/workflows/     Integração contínua: testes e instaladores
+scripts/               Download de PDFium, fontes, modelos, voz, Tesseract, Ghostscript e qpdf
+winget/                Manifestos do winget (preenchidos a cada versão)
+.github/workflows/     Integração contínua, publicação de versões e envio ao winget
 ```
 
 ## Instalação
 
 Veja [INSTALL.md](INSTALL.md) para instalar o aplicativo e para preparar o ambiente de desenvolvimento.
+
+## Contribuir
+
+Veja [CONTRIBUTING.md](CONTRIBUTING.md) e o [Código de Conduta](CODE_OF_CONDUCT.md). Falhas de segurança: [SECURITY.md](SECURITY.md).
 
 ## Licença
 
@@ -133,4 +146,4 @@ Copyright © 2026 Diego Mendes Rodrigues.
 
 Este programa é software livre: você pode redistribuí-lo e modificá-lo nos termos da Licença Pública Geral GNU, versão 3 ou (a seu critério) qualquer versão posterior, publicada pela Free Software Foundation. Ele é distribuído na esperança de ser útil, mas SEM NENHUMA GARANTIA. Veja o arquivo [LICENSE](LICENSE).
 
-Cada arquivo de código traz o identificador `SPDX-License-Identifier: GPL-3.0-or-later`. Componentes de terceiros mantêm as próprias licenças (PDFium: BSD-3-Clause e Apache-2.0; ONNX Runtime: MIT; modelo Docling: Apache-2.0; Piper: MIT, com o eSpeak NG sob GPL-3.0; fontes: licenças de cada família, como a SIL Open Font License).
+Cada arquivo de código traz o identificador `SPDX-License-Identifier: GPL-3.0-or-later`. Componentes de terceiros mantêm as próprias licenças (PDFium: BSD-3-Clause e Apache-2.0; Tesseract e qpdf: Apache-2.0; Ghostscript: AGPL-3.0, usado como programa separado; ONNX Runtime: MIT; modelo Docling: Apache-2.0; Piper: MIT, com o eSpeak NG sob GPL-3.0; fontes: licenças de cada família, como a SIL Open Font License). A lista completa está em [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES).

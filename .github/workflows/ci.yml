@@ -10,6 +10,11 @@ on:
 permissions:
   contents: read
 
+# Um envio novo ao mesmo branch cancela a verificação anterior, ainda em curso.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   compilar:
     strategy:
