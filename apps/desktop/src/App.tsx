@@ -14,7 +14,7 @@ import DialogoJuntar from "./componentes/DialogoJuntar";
 import DialogoCriar from "./componentes/DialogoCriar";
 import Atualizacao from "./componentes/Atualizacao";
 import { FileText, Home, Plus, X } from "lucide-react";
-import type { Acao } from "./edicao/BarraEdicao";
+import type { Acao } from "./edicao/FaixaOpcoes";
 import { podeDescartar } from "./edicao/acoes";
 
 interface Aberto {
@@ -107,6 +107,14 @@ export default function App() {
     setAbertos((l) => l.map((a) => (a.doc.id === doc.id ? { ...a, doc } : a)));
   }, []);
 
+  /** Abre os arquivos um depois do outro (cada um pode pedir senha). */
+  const abrirVarios = useCallback(
+    async (caminhos: string[]) => {
+      for (const c of caminhos) await abrirCaminho(c);
+    },
+    [abrirCaminho],
+  );
+
   const fecharDocumento = useCallback(async (id: number) => {
     const lista = abertosRef.current;
     const posicao = lista.findIndex((a) => a.doc.id === id);
@@ -136,9 +144,15 @@ export default function App() {
     api.estadoInicial().then((e) => {
       setInicial(e);
       if (e.erroMotor) setErro({ mensagem: t("erro.biblioteca"), detalhe: e.erroMotor });
-      else if (e.arquivoInicial) void abrirCaminho(e.arquivoInicial);
+      else void abrirVarios(e.arquivosIniciais);
     });
-  }, [abrirCaminho]);
+  }, [abrirCaminho, abrirVarios]);
+
+  // Arquivos abertos pelo explorador com o aplicativo já aberto.
+  useEffect(() => {
+    const desligar = listen<string[]>("abrir-arquivos", ({ payload }) => void abrirVarios(payload));
+    return () => void desligar.then((f) => f());
+  }, [abrirVarios]);
 
   // Título da janela acompanha o documento aberto.
   useEffect(() => {

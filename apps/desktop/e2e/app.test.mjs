@@ -21,6 +21,9 @@ const pdf = path.join(raiz, "crates/pdf-core/tests/dados/duas-paginas.pdf");
 const driverExe = process.platform === "win32" ? "tauri-driver.exe" : "tauri-driver";
 const tauriDriver = [path.join(homedir(), ".cargo/bin", driverExe)].find(existsSync) ?? driverExe;
 
+// Histórico de recentes só na memória: os testes não mexem no do usuário.
+process.env.MEU_LEITOR_PDF_TESTE = "1";
+
 let driverProc;
 let navegador;
 
@@ -64,7 +67,7 @@ describe("tela inicial", () => {
     await esperar(".rapida");
     const rapidas = await navegador.findElements(By.css(".rapida"));
     assert.ok(rapidas.length >= 10, `esperava as ferramentas rápidas, achou ${rapidas.length}`);
-    const titulo = await navegador.findElement(By.css(".inicio-conteudo h2")).getText();
+    const titulo = await navegador.findElement(By.css("#titulo-rapidas")).getText();
     assert.equal(titulo, "Ferramentas rápidas");
   });
 
@@ -73,6 +76,13 @@ describe("tela inicial", () => {
     assert.match(rodape, /Versão \d+\.\d+\.\d+/);
     const caixa = await navegador.findElement(By.css(".inicio-auto input"));
     assert.equal(await caixa.isSelected(), true);
+    assert.match(rodape, /Manual do usuário/);
+  });
+
+  it("mostra os recentes à esquerda e as ferramentas à direita", async () => {
+    const recentes = await (await esperar(".inicio-recentes")).getRect();
+    const ferramentas = await navegador.findElement(By.css(".inicio-ferramentas")).getRect();
+    assert.ok(recentes.x < ferramentas.x, "os recentes deveriam ficar à esquerda");
   });
 });
 
@@ -96,5 +106,31 @@ describe("documento aberto", () => {
 
   it("desenha as páginas", async () => {
     await navegador.wait(async () => (await navegador.findElements(By.css("img[src*='pdfpage']"))).length > 0, 20000);
+  });
+
+  it("troca as abas da faixa de opções", async () => {
+    const abas = await navegador.findElements(By.css(".faixa-aba"));
+    assert.equal(abas.length, 7);
+    await navegador.findElement(By.css("#faixa-aba-paginas")).click();
+    await esperar('.faixa-painel button[title="Organizar páginas"]', 5000);
+    await navegador.findElement(By.css("#faixa-aba-inicio")).click();
+  });
+
+  it("põe Pesquisar à direita de Propriedades do documento", async () => {
+    const props = await (await esperar('.faixa-painel button[title="Propriedades do documento"]')).getRect();
+    const pesquisar = await navegador.findElement(By.css('.faixa-painel button[title="Pesquisar (Ctrl+F)"]')).getRect();
+    assert.ok(pesquisar.x > props.x && Math.abs(pesquisar.y - props.y) < 4);
+  });
+
+  it("abre o manual numa janela separada", async () => {
+    await (await esperar('.faixa-manual[aria-label="Manual do usuário"]')).click();
+    await navegador.wait(async () => (await navegador.getAllWindowHandles()).length === 2, 15000);
+    const principal = await navegador.getWindowHandle();
+    const manual = (await navegador.getAllWindowHandles()).find((h) => h !== principal);
+    await navegador.switchTo().window(manual);
+    const titulo = await (await esperar("h1")).getText();
+    assert.match(titulo, /Meu Leitor e Editor/);
+    await navegador.close();
+    await navegador.switchTo().window(principal);
   });
 });

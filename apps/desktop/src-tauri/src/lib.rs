@@ -38,7 +38,7 @@ struct Estado {
     motor: Result<Arc<RemoteEngine>, String>,
     recentes: Mutex<Recentes>,
     assinaturas: Option<Mutex<Modelos>>,
-    arquivo_inicial: Mutex<Option<String>>,
+    arquivos_iniciais: Mutex<Vec<String>>,
 }
 
 impl Estado {
@@ -56,11 +56,31 @@ async fn em_segundo_plano<T: Send + 'static>(
         .map_err(|e| PdfError::Other(e.to_string()))?
 }
 
+/// Arquivos passados ao executável (pelo explorador de arquivos, por exemplo).
+/// Opções começando com "-" e caminhos que não existem são ignorados (o
+/// WebDriver dos testes acrescenta os seus); caminhos relativos partem de `pasta`.
+fn arquivos_dos_argumentos(argumentos: impl IntoIterator<Item = String>, pasta: &std::path::Path) -> Vec<String> {
+    let mut arquivos: Vec<String> = Vec::new();
+    for a in argumentos {
+        if a.starts_with('-') {
+            continue;
+        }
+        let caminho = pasta.join(&a);
+        if caminho.is_file() {
+            let caminho = caminho.to_string_lossy().into_owned();
+            if !arquivos.contains(&caminho) {
+                arquivos.push(caminho);
+            }
+        }
+    }
+    arquivos
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct EstadoInicial {
     erro_motor: Option<String>,
-    arquivo_inicial: Option<String>,
+    arquivos_iniciais: Vec<String>,
     versao: String,
 }
 
@@ -68,7 +88,7 @@ struct EstadoInicial {
 fn estado_inicial(app: AppHandle, estado: State<'_, Estado>) -> EstadoInicial {
     EstadoInicial {
         erro_motor: estado.motor.as_ref().err().cloned(),
-        arquivo_inicial: estado.arquivo_inicial.lock().unwrap().take(),
+        arquivos_iniciais: std::mem::take(&mut *estado.arquivos_iniciais.lock().unwrap()),
         versao: app.package_info().version.to_string(),
     }
 }
@@ -611,6 +631,18 @@ pub fn run() {
         return;
     }
     tauri::Builder::default()
+        // Uma instância só: abrir outro arquivo com o aplicativo aberto (pelo
+        // explorador de arquivos) leva o arquivo à janela que já existe.
+        .plugin(tauri_plugin_single_instance::init(|app, argumentos, pasta| {
+            let arquivos = arquivos_dos_argumentos(argumentos.into_iter().skip(1), std::path::Path::new(&pasta));
+            if let Some(janela) = app.get_webview_window("main") {
+                let _ = janela.unminimize();
+                let _ = janela.set_focus();
+            }
+            if !arquivos.is_empty() {
+                let _ = app.emit("abrir-arquivos", arquivos);
+            }
+        }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -641,21 +673,24 @@ pub fn run() {
                     let _ = app.emit("documento-perdido", id);
                 });
             }
+            // MEU_LEITOR_PDF_TESTE: testes e capturas do manual não tocam no
+            // histórico real de arquivos recentes.
+            let teste = std::env::var_os("MEU_LEITOR_PDF_TESTE").is_some();
             let recentes = app
                 .path()
                 .app_data_dir()
                 .ok()
+                .filter(|_| !teste)
                 .and_then(|dir| {
                     std::fs::create_dir_all(&dir).ok()?;
                     Recentes::abrir(&dir.join("recentes.sqlite")).ok()
                 })
                 .unwrap_or_else(Recentes::em_memoria);
-            // O primeiro argumento que for um arquivo (o WebDriver acrescenta outros)
-            // ou, nos testes de ponta a ponta, MEU_LEITOR_PDF_ARQUIVO.
-            let arquivo_inicial = std::env::args()
-                .skip(1)
-                .chain(std::env::var("MEU_LEITOR_PDF_ARQUIVO"))
-                .find(|a| !a.starts_with('-') && std::path::Path::new(a).is_file());
+            // Arquivos da linha de comando ou, nos testes de ponta a ponta,
+            // MEU_LEITOR_PDF_ARQUIVO.
+            let pasta = std::env::current_dir().unwrap_or_default();
+            let arquivos_iniciais =
+                arquivos_dos_argumentos(std::env::args().skip(1).chain(std::env::var("MEU_LEITOR_PDF_ARQUIVO")), &pasta);
             let assinaturas = app
                 .path()
                 .app_data_dir()
@@ -666,7 +701,7 @@ pub fn run() {
                 motor,
                 assinaturas,
                 recentes: Mutex::new(recentes),
-                arquivo_inicial: Mutex::new(arquivo_inicial),
+                arquivos_iniciais: Mutex::new(arquivos_iniciais),
             });
             Ok(())
         })
@@ -726,4 +761,22 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o aplicativo");
+}
+
+#[cfg(test)]
+mod testes_argumentos {
+    use super::arquivos_dos_argumentos;
+
+    #[test]
+    fn pega_so_arquivos_existentes() {
+        let pasta = std::env::temp_dir().join(format!("mlp-args-{}", std::process::id()));
+        std::fs::create_dir_all(&pasta).unwrap();
+        std::fs::write(pasta.join("a.pdf"), b"%PDF").unwrap();
+        std::fs::write(pasta.join("b.pdf"), b"%PDF").unwrap();
+        let args = ["--flag", "a.pdf", "nao-existe.pdf", "data:,", "b.pdf", "a.pdf"].map(String::from);
+        let lista = arquivos_dos_argumentos(args, &pasta);
+        assert_eq!(lista.len(), 2);
+        assert!(lista[0].ends_with("a.pdf") && lista[1].ends_with("b.pdf"));
+        let _ = std::fs::remove_dir_all(&pasta);
+    }
 }

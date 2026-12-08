@@ -7,7 +7,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use rusqlite::{Connection, params};
 use serde::Serialize;
 
-const LIMITE: i64 = 30;
+const LIMITE: i64 = 20;
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -74,25 +74,33 @@ impl Recentes {
         let _ = self.db.execute("DELETE FROM recentes WHERE caminho = ?1", [caminho]);
     }
 
+    /// Os últimos 20 arquivos abertos. Os que não existem mais saem da lista.
     pub fn listar(&self) -> Vec<Recente> {
         let Ok(mut st) = self.db.prepare(
             "SELECT caminho, nome, paginas, ultima_pagina, aberto_em FROM recentes ORDER BY aberto_em DESC",
         ) else {
             return Vec::new();
         };
-        st.query_map([], |r| {
-            let caminho: String = r.get(0)?;
-            Ok(Recente {
-                existe: Path::new(&caminho).is_file(),
-                caminho,
-                nome: r.get(1)?,
-                paginas: r.get(2)?,
-                ultima_pagina: r.get(3)?,
-                aberto_em: r.get(4)?,
+        let todos: Vec<Recente> = st
+            .query_map([], |r| {
+                let caminho: String = r.get(0)?;
+                Ok(Recente {
+                    existe: Path::new(&caminho).is_file(),
+                    caminho,
+                    nome: r.get(1)?,
+                    paginas: r.get(2)?,
+                    ultima_pagina: r.get(3)?,
+                    aberto_em: r.get(4)?,
+                })
             })
-        })
-        .map(|linhas| linhas.filter_map(Result::ok).collect())
-        .unwrap_or_default()
+            .map(|linhas| linhas.filter_map(Result::ok).collect())
+            .unwrap_or_default();
+        drop(st);
+        let (existentes, sumidos): (Vec<_>, Vec<_>) = todos.into_iter().partition(|r| r.existe);
+        for r in &sumidos {
+            self.remover(&r.caminho);
+        }
+        existentes.into_iter().take(LIMITE as usize).collect()
     }
 }
 
@@ -112,8 +120,25 @@ mod testes {
         assert_eq!(r.registrar("/a.pdf", "a.pdf", 10), 7);
         // Página fora do documento (arquivo mudou) volta para o início.
         assert_eq!(r.registrar("/a.pdf", "a.pdf", 5), 0);
-        assert_eq!(r.listar().len(), 1);
-        r.remover("/a.pdf");
+        // Arquivo que não existe mais sai da lista sozinho.
         assert!(r.listar().is_empty());
+    }
+
+    #[test]
+    fn lista_os_vinte_ultimos_que_existem() {
+        let r = Recentes::em_memoria();
+        let pasta = std::env::temp_dir().join(format!("mlp-recentes-{}", std::process::id()));
+        std::fs::create_dir_all(&pasta).unwrap();
+        for i in 0..25 {
+            let arquivo = pasta.join(format!("{i}.pdf"));
+            std::fs::write(&arquivo, b"%PDF").unwrap();
+            r.registrar(arquivo.to_str().unwrap(), &format!("{i}.pdf"), 1);
+        }
+        let lista = r.listar();
+        assert_eq!(lista.len(), 20);
+        std::fs::remove_file(pasta.join("24.pdf")).unwrap();
+        let lista = r.listar();
+        assert!(lista.iter().all(|x| x.existe && x.nome != "24.pdf"));
+        let _ = std::fs::remove_dir_all(&pasta);
     }
 }

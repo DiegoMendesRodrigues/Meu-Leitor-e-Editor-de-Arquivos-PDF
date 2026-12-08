@@ -217,7 +217,13 @@ pnpm test
 #  no Windows, o msedgedriver da mesma versão do WebView2, em NATIVE_DRIVER)
 pnpm tauri build --debug --no-bundle
 APP=../../target/debug/meu-leitor-pdf pnpm test:e2e
+
+# Em apps/desktop: refazer as capturas de tela do Manual do usuário
+# (public/manual/img/, convertidas para WebP; requer o Pillow do Python)
+APP=../../target/debug/meu-leitor-pdf pnpm manual:capturas
 ```
+
+Os testes de ponta a ponta e as capturas usam `MEU_LEITOR_PDF_TESTE=1`, que guarda os arquivos recentes só na memória.
 
 `crates/pdf-core/tests/dados/teste.pfx` é um certificado autoassinado descartável, só para testes (senha `teste`).
 
