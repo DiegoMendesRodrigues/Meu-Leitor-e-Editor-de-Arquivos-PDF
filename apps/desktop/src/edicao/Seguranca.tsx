@@ -155,6 +155,11 @@ export function DialogoCertificado({
   const [digital, setDigital] = useState("");
   const [arquivo, setArquivo] = useState("");
   const [senha, setSenha] = useState("");
+  const [biblioteca, setBiblioteca] = useState(() => localStorage.getItem("token-biblioteca") ?? "");
+  const [doToken, setDoToken] = useState<CertificadoSistema[]>([]);
+  const [idToken, setIdToken] = useState("");
+  const [carimbo, setCarimbo] = useState(() => localStorage.getItem("carimbo-url") ?? "");
+  const [longoPrazo, setLongoPrazo] = useState(false);
   const [motivo, setMotivo] = useState("");
   const [local, setLocal] = useState("");
   const [canto, setCanto] = useState<(typeof CANTOS)[number]>("br");
@@ -168,6 +173,32 @@ export function DialogoCertificado({
   const escolher = async () => {
     const c = await open({ multiple: false, directory: false, filters: [{ name: "PKCS#12", extensions: ["pfx", "p12"] }] });
     if (typeof c === "string") setArquivo(c);
+  };
+
+  const usaToken = digital === "token";
+
+  const escolherBiblioteca = async () => {
+    const c = await open({ multiple: false, directory: false });
+    if (typeof c !== "string") return;
+    setBiblioteca(c);
+    setDoToken([]);
+    setIdToken("");
+  };
+
+  const listarToken = async () => {
+    setErro(null);
+    setOcupado(true);
+    try {
+      const lista = await api.certificadosToken(biblioteca);
+      localStorage.setItem("token-biblioteca", biblioteca);
+      setDoToken(lista);
+      setIdToken(lista[0]?.thumbprint ?? "");
+      if (lista.length === 0) setErro(t("certificado.tokenVazio"));
+    } catch (e) {
+      setErro(mensagemErro(e));
+    } finally {
+      setOcupado(false);
+    }
   };
 
   /** Quadro de 220 × 60 pt no canto escolhido da página como é exibida. */
@@ -190,7 +221,13 @@ export function DialogoCertificado({
       await api.assinar(
         doc.id,
         {
-          signer: digital ? { kind: "store", thumbprint: digital } : { kind: "pfx", path: arquivo, password: senha },
+          signer: usaToken
+            ? { kind: "token", library: biblioteca, pin: senha, id: idToken }
+            : digital
+              ? { kind: "store", thumbprint: digital }
+              : { kind: "pfx", path: arquivo, password: senha },
+          timestampUrl: carimbo.trim() || null,
+          longTerm: longoPrazo && !!carimbo.trim(),
           reason: motivo,
           location: local,
           date: dataAtualPdf(),
@@ -200,6 +237,7 @@ export function DialogoCertificado({
         destino,
       );
       setSenha("");
+      localStorage.setItem("carimbo-url", carimbo.trim());
       aoFechar();
       aoAssinado(destino);
     } catch (e) {
@@ -214,11 +252,17 @@ export function DialogoCertificado({
       <div className="form-impressao em-coluna" aria-busy={ocupado}>
         <p className="dica">{t("certificado.dica")}</p>
         {doc.modified && <p className="dica">{t("certificado.alterado")}</p>}
-        {certificados.length > 0 && (
-          <label>
+        <label>
             {t("certificado.origem")}
-            <select value={digital} onChange={(e) => setDigital(e.target.value)}>
+            <select
+              value={digital}
+              onChange={(e) => {
+                setDigital(e.target.value);
+                setSenha("");
+              }}
+            >
               <option value="">{t("certificado.arquivo")}</option>
+              <option value="token">{t("certificado.token")}</option>
               {certificados.map((c) => (
                 <option key={c.thumbprint} value={c.thumbprint}>
                   {t("certificado.item", { nome: c.name, emissor: c.issuer, validade: c.expires })}
@@ -226,6 +270,37 @@ export function DialogoCertificado({
               ))}
             </select>
           </label>
+        {usaToken && (
+          <>
+            <div className="acoes">
+              <span>{biblioteca.split(/[\\/]/).pop()}</span>
+              <button type="button" onClick={() => void escolherBiblioteca()}>
+                {t("certificado.biblioteca")}
+              </button>
+              <button type="button" disabled={ocupado || !biblioteca} onClick={() => void listarToken()}>
+                {t("certificado.listar")}
+              </button>
+            </div>
+            <p className="dica">{t("certificado.bibliotecaDica")}</p>
+            {doToken.length > 0 && (
+              <>
+                <label>
+                  {t("certificado.titular")}
+                  <select value={idToken} onChange={(e) => setIdToken(e.target.value)}>
+                    {doToken.map((c) => (
+                      <option key={c.thumbprint} value={c.thumbprint}>
+                        {t("certificado.item", { nome: c.name, emissor: c.issuer, validade: c.expires })}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  {t("certificado.pin")}
+                  <input type="password" value={senha} onChange={(e) => setSenha(e.target.value)} autoComplete="off" />
+                </label>
+              </>
+            )}
+          </>
         )}
         {!digital && (
           <>
@@ -259,6 +334,20 @@ export function DialogoCertificado({
             ))}
           </select>
         </label>
+        <label>
+          {t("certificado.carimbo")}
+          <input type="url" value={carimbo} onChange={(e) => setCarimbo(e.target.value)} placeholder="http://…" />
+        </label>
+        <p className="dica">{t("certificado.carimboDica")}</p>
+        <label className="marcar">
+          <input
+            type="checkbox"
+            checked={longoPrazo && !!carimbo.trim()}
+            disabled={!carimbo.trim()}
+            onChange={(e) => setLongoPrazo(e.target.checked)}
+          />
+          {t("certificado.longoPrazo")}
+        </label>
         {ocupado && <Espera texto={t("certificado.aguarde")} />}
         {erro && (
           <p className="erro" role="alert">
@@ -266,7 +355,7 @@ export function DialogoCertificado({
           </p>
         )}
         <div className="acoes">
-          <button type="button" className="primario" disabled={ocupado || (!digital && !arquivo)} onClick={() => void assinar()}>
+          <button type="button" className="primario" disabled={ocupado || (usaToken ? !idToken || !senha : !digital && !arquivo)} onClick={() => void assinar()}>
             {t("certificado.assinar")}
           </button>
         </div>
@@ -305,7 +394,18 @@ export function DialogoValidar({ doc, aoFechar }: { doc: DocumentInfo; aoFechar:
               </p>
               {a.expired && <p className="erro">{t("validar.vencido")}</p>}
               <p className="dica">{t("validar.emissor", { emissor: a.issuer })}</p>
-              {data && <p className="dica">{t("validar.data", { data: formatarData(data) })}</p>}
+              {data && (
+                <p className="dica">{t(a.timestamp ? "validar.dataAssinante" : "validar.data", { data: formatarData(data) })}</p>
+              )}
+              {a.timestamp && (
+                <p className={a.timestamp.trusted ? "ok" : "atencao"}>
+                  {t(a.timestamp.trusted ? "validar.carimbo" : "validar.carimboNaoConfiavel", {
+                    data: formatarData(dataPdf(a.timestamp.date) ?? new Date()),
+                    autoridade: a.timestamp.authority,
+                  })}
+                </p>
+              )}
+              {a.longTerm && <p className="dica">{t("validar.longoPrazo")}</p>}
               {a.reason && <p className="dica">{t("validar.motivo", { motivo: a.reason })}</p>}
             </section>
           );

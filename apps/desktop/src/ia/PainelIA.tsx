@@ -1,25 +1,33 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Assistente de IA: resumo e perguntas sobre o documento, com a chave do usuário.
+// Assistente de IA: resumo e perguntas sobre o documento, com a chave do usuário,
+// pelo Claude, pelo ChatGPT ou pelo DeepSeek.
 import { useEffect, useRef, useState } from "react";
 import { Channel } from "@tauri-apps/api/core";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { KeyRound, Send, Sparkles, Square, X } from "lucide-react";
-import { api, type DocumentInfo, type MensagemIA } from "../api";
+import { KeyRound, MessageSquarePlus, Send, Sparkles, Square } from "lucide-react";
+import { api, type DocumentInfo, type MensagemIA, type Rect } from "../api";
 import { t } from "../i18n";
 import { mensagemErro } from "../edicao/acoes";
+import { localizarCitacao } from "./localizar";
+import Markdown from "./Markdown";
+import { aoMudarProvedor, escolherProvedor, PROVEDORES, provedorAtual, type Provedor } from "./provedor";
 
-const CONSOLE = "https://console.anthropic.com/settings/keys";
 /** Acima disso o envio é confirmado antes. */
 const ENVIO_GRANDE = 100_000;
 
-export const consentiu = () => localStorage.getItem("ia-consentimento") === "sim";
+/** O consentimento vale para cada empresa que recebe o texto. */
+const chaveConsentimento = (p: Provedor) => (p === "claude" ? "ia-consentimento" : `ia-consentimento-${p}`);
 
-/** Pede o consentimento no primeiro uso e a confirmação de envios grandes. */
-export async function autorizarEnvio(doc: DocumentInfo): Promise<boolean> {
-  if (!consentiu()) {
-    if (!(await ask(t("ia.consentimento"), { title: t("ia.titulo"), kind: "warning" }))) return false;
-    localStorage.setItem("ia-consentimento", "sim");
+/** Pede o consentimento no primeiro uso de cada serviço e a confirmação de envios grandes. */
+export async function autorizarEnvio(doc: DocumentInfo, provedor: Provedor): Promise<boolean> {
+  const chave = chaveConsentimento(provedor);
+  if (localStorage.getItem(chave) !== "sim") {
+    const { nome, empresa } = PROVEDORES[provedor];
+    const destino = nome === empresa ? nome : `${empresa} (${nome})`;
+    if (!(await ask(t("ia.consentimento", { destino }), { title: t("ia.titulo"), kind: "warning" })))
+      return false;
+    localStorage.setItem(chave, "sim");
   }
   const caracteres = (await api.textoDocumento(doc.id)).reduce((s, p) => s + p.length, 0);
   if (caracteres <= ENVIO_GRANDE) return true;
@@ -28,28 +36,45 @@ export async function autorizarEnvio(doc: DocumentInfo): Promise<boolean> {
   return ask(t("ia.envioGrande", { paginas: doc.pages.length, tokens }), { title: t("ia.titulo") });
 }
 
-/** Troca "[p. 3]" por um botão que leva à página. */
-function comPaginas(texto: string, irPara: (pagina: number) => void) {
-  return texto.split(/(\[p\.\s*\d+(?:\s*[,–-]\s*\d+)*\])/g).map((parte, i) => {
-    const pagina = /^\[p\.\s*(\d+)/.exec(parte)?.[1];
-    return pagina ? (
-      <button key={i} type="button" className="ia-pagina" onClick={() => irPara(Number(pagina) - 1)}>
-        {parte.slice(1, -1)}
-      </button>
-    ) : (
-      parte
-    );
-  });
+/** Provedor escolhido, acompanhando a troca feita em qualquer painel. */
+export function useProvedor(): Provedor {
+  const [provedor, setProvedor] = useState(provedorAtual);
+  useEffect(() => aoMudarProvedor(() => setProvedor(provedorAtual())), []);
+  return provedor;
+}
+
+/** Botões Claude | ChatGPT | DeepSeek, acima das abas da área de IA. */
+export function EscolhaProvedor() {
+  const provedor = useProvedor();
+  return (
+    <div className="segmentos ia-provedor" role="radiogroup" aria-label={t("ia.provedor")}>
+      {(Object.keys(PROVEDORES) as Provedor[]).map((p) => (
+        <button
+          key={p}
+          type="button"
+          role="radio"
+          aria-checked={provedor === p}
+          className={provedor === p ? "ligado" : ""}
+          onClick={() => escolherProvedor(p)}
+        >
+          {PROVEDORES[p].nome}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 interface Props {
   doc: DocumentInfo;
   irPara: (pagina: number) => void;
-  aoFechar: () => void;
+  aoDestacar: (pagina: number, areas: Rect[]) => void;
   aoSensiveis: () => void;
 }
 
-export default function PainelIA({ doc, irPara, aoFechar, aoSensiveis }: Props) {
+/** Conversa com o assistente. Exibida na aba "IA" do painel lateral. */
+export default function PainelIA({ doc, irPara, aoDestacar, aoSensiveis }: Props) {
+  const provedor = useProvedor();
+  const { nome, chaves: urlChaves } = PROVEDORES[provedor];
   const [temChave, setTemChave] = useState<boolean | null>(null);
   const [chave, setChave] = useState("");
   const [mensagens, setMensagens] = useState<MensagemIA[]>([]);
@@ -59,15 +84,28 @@ export default function PainelIA({ doc, irPara, aoFechar, aoSensiveis }: Props) 
   const fim = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    api.iaTemChave().then(setTemChave).catch(() => setTemChave(false));
-    return () => void api.iaCancelar();
-  }, []);
-  useEffect(() => fim.current?.scrollIntoView({ block: "end" }), [mensagens]);
+    let atual = true;
+    setTemChave(null);
+    setChave("");
+    setErro("");
+    api
+      .iaTemChave(provedor)
+      .then((v) => atual && setTemChave(v))
+      .catch(() => atual && setTemChave(false));
+    return () => {
+      atual = false;
+    };
+  }, [provedor]);
+  useEffect(() => () => void api.iaCancelar(), []);
+  // Chaves obrigatórias: no WebView2 atual scrollIntoView devolve uma Promise, que o React recusa.
+  useEffect(() => {
+    fim.current?.scrollIntoView({ block: "end" });
+  }, [mensagens]);
 
   const guardar = async (valor: string) => {
     setErro("");
     try {
-      await api.iaSalvarChave(valor);
+      await api.iaSalvarChave(provedor, valor);
       setChave("");
       setTemChave(!!valor.trim());
     } catch (e) {
@@ -75,12 +113,18 @@ export default function PainelIA({ doc, irPara, aoFechar, aoSensiveis }: Props) 
     }
   };
 
+  const citar = async (paginas: number[], trecho: string, contexto: string) => {
+    const achado = await localizarCitacao(doc.id, paginas, trecho, contexto).catch(() => null);
+    if (achado) aoDestacar(achado.page, achado.rects);
+    else irPara(paginas[0]);
+  };
+
   const enviar = async (texto: string) => {
     if (ocupado || !texto.trim()) return;
     setErro("");
     setOcupado(true);
     try {
-      if (!(await autorizarEnvio(doc))) return;
+      if (!(await autorizarEnvio(doc, provedor))) return;
       const historico: MensagemIA[] = [...mensagens, { papel: "user", texto }];
       setMensagens([...historico, { papel: "assistant", texto: "" }]);
       setPergunta("");
@@ -90,7 +134,7 @@ export default function PainelIA({ doc, irPara, aoFechar, aoSensiveis }: Props) 
         resposta += trecho;
         setMensagens([...historico, { papel: "assistant", texto: resposta }]);
       };
-      await api.iaPerguntar(doc.id, historico, canal);
+      await api.iaPerguntar(provedor, doc.id, historico, canal);
     } catch (e) {
       setErro(mensagemErro(e));
       // Sem resposta, a pergunta volta para a caixa.
@@ -101,30 +145,25 @@ export default function PainelIA({ doc, irPara, aoFechar, aoSensiveis }: Props) 
     }
   };
 
-  return (
-    <aside className="ia" aria-label={t("ia.titulo")}>
-      <header className="painel-topo">
-        <strong>{t("ia.titulo")}</strong>
-        <span>
-          {temChave && (
-            <button
-              type="button"
-              className="icone"
-              title={t("ia.removerChave")}
-              aria-label={t("ia.removerChave")}
-              onClick={() =>
-                void ask(t("ia.confirmarRemocao"), { title: t("ia.removerChave") }).then((sim) => void (sim && guardar("")))
-              }
-            >
-              <KeyRound size={16} />
-            </button>
-          )}
-          <button type="button" className="icone" onClick={aoFechar} title={t("prop.fechar")} aria-label={t("prop.fechar")}>
-            <X size={16} />
-          </button>
-        </span>
-      </header>
+  const atalhos = (
+    <>
+      <button type="button" disabled={ocupado} onClick={() => void enviar(t("ia.pedirResumo"))}>
+        <Sparkles size={15} aria-hidden />
+        {t("ia.resumir")}
+      </button>
+      <button type="button" disabled={ocupado} onClick={() => void enviar(t("ia.pedirPontos"))}>
+        <Sparkles size={15} aria-hidden />
+        {t("ia.pontos")}
+      </button>
+      <button type="button" onClick={aoSensiveis}>
+        <Sparkles size={15} aria-hidden />
+        {t("sensiveis.titulo")}
+      </button>
+    </>
+  );
 
+  return (
+    <div className="ia">
       {temChave === false && (
         <form
           className="ia-chave"
@@ -133,16 +172,16 @@ export default function PainelIA({ doc, irPara, aoFechar, aoSensiveis }: Props) 
             void guardar(chave);
           }}
         >
-          <p>{t("ia.explicacao")}</p>
+          <p>{t("ia.explicacao", { nome })}</p>
           <label>
-            {t("ia.chave")}
+            {t("ia.chave", { nome })}
             <input type="password" value={chave} onChange={(e) => setChave(e.target.value)} autoComplete="off" />
           </label>
           <button type="submit" className="primario" disabled={!chave.trim()}>
             {t("ia.salvarChave")}
           </button>
-          <a href={CONSOLE} onClick={(e) => (e.preventDefault(), void openUrl(CONSOLE))}>
-            {t("ia.obterChave")}
+          <a href={urlChaves} onClick={(e) => (e.preventDefault(), void openUrl(urlChaves))}>
+            {t("ia.obterChave", { nome })}
           </a>
           <button type="button" onClick={aoSensiveis}>
             {t("sensiveis.titulo")}
@@ -153,29 +192,36 @@ export default function PainelIA({ doc, irPara, aoFechar, aoSensiveis }: Props) 
       {temChave && (
         <>
           <div className="ia-conversa" aria-live="polite">
-            {mensagens.length === 0 && (
-              <div className="ia-atalhos">
-                <button type="button" onClick={() => void enviar(t("ia.pedirResumo"))}>
-                  <Sparkles size={15} aria-hidden />
-                  {t("ia.resumir")}
-                </button>
-                <button type="button" onClick={() => void enviar(t("ia.pedirPontos"))}>
-                  <Sparkles size={15} aria-hidden />
-                  {t("ia.pontos")}
-                </button>
-                <button type="button" onClick={aoSensiveis}>
-                  <Sparkles size={15} aria-hidden />
-                  {t("sensiveis.titulo")}
-                </button>
-              </div>
-            )}
+            {mensagens.length === 0 && <div className="ia-atalhos">{atalhos}</div>}
             {mensagens.map((m, i) => (
               <div key={i} className={`ia-mensagem ${m.papel}`}>
-                {m.texto ? comPaginas(m.texto, irPara) : t("ia.pensando")}
+                {!m.texto ? (
+                  t("ia.pensando")
+                ) : m.papel === "assistant" ? (
+                  <Markdown texto={m.texto} aoCitar={(p, tr, ctx) => void citar(p, tr, ctx)} />
+                ) : (
+                  m.texto
+                )}
               </div>
             ))}
             <div ref={fim} />
           </div>
+          {mensagens.length > 0 && (
+            <div className="ia-atalhos compactos">
+              {atalhos}
+              <button
+                type="button"
+                disabled={ocupado}
+                onClick={() => {
+                  setMensagens([]);
+                  setErro("");
+                }}
+              >
+                <MessageSquarePlus size={15} aria-hidden />
+                {t("ia.novaConversa")}
+              </button>
+            </div>
+          )}
           <form
             className="ia-entrada"
             onSubmit={(e) => {
@@ -199,7 +245,21 @@ export default function PainelIA({ doc, irPara, aoFechar, aoSensiveis }: Props) 
               </button>
             )}
           </form>
-          <p className="ia-aviso">{t("ia.aviso")}</p>
+          <p className="ia-aviso">
+            {t("ia.aviso")}{" "}
+            <button
+              type="button"
+              className="ia-link"
+              onClick={() =>
+                void ask(t("ia.confirmarRemocao", { nome }), { title: t("ia.removerChave") }).then(
+                  (sim) => void (sim && guardar("")),
+                )
+              }
+            >
+              <KeyRound size={12} aria-hidden />
+              {t("ia.removerChave")}
+            </button>
+          </p>
         </>
       )}
       {erro && (
@@ -207,6 +267,6 @@ export default function PainelIA({ doc, irPara, aoFechar, aoSensiveis }: Props) 
           {erro}
         </p>
       )}
-    </aside>
+    </div>
   );
 }

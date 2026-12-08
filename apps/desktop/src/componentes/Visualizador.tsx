@@ -6,7 +6,6 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import {
   Archive,
   BookOpen,
-  Bookmark,
   ChevronLeft,
   ChevronRight,
   Columns2,
@@ -21,6 +20,8 @@ import {
   Printer,
   Redo2,
   Rows3,
+  ScanEye,
+  ScanSearch,
   Save,
   SaveAll,
   Search,
@@ -44,13 +45,13 @@ import { formatarTamanho, t } from "../i18n";
 import BarraPesquisa from "./BarraPesquisa";
 import DialogoImpressao from "./DialogoImpressao";
 import Pagina, { limparCacheDocumento } from "./Pagina";
-import PainelLateral, { type Aba } from "./PainelLateral";
+import PainelLateral, { LARGURA_PAINEL_PADRAO, limitarLargura, type Aba } from "./PainelLateral";
 import Propriedades from "./Propriedades";
 import BarraEdicao, { type Acao, type Dialogo } from "../edicao/BarraEdicao";
 import PainelFerramentas from "./PainelFerramentas";
-import PainelIA from "../ia/PainelIA";
-import DialogoSensiveis from "../ia/Sensiveis";
+import ResultadosIA, { type VistaIA } from "../ia/ResultadosIA";
 import LeituraVoz, { type Selecao } from "./LeituraVoz";
+import Lupa, { type ModoLupa } from "./Lupa";
 import { DialogoAcessibilidade, DialogoPadroes } from "../edicao/Acessibilidade";
 import CamadaDesenho, { type Ferramenta } from "../edicao/CamadaDesenho";
 import { DialogoCompactar, DialogoCorte, DialogoNota, DialogoProteger } from "../edicao/Dialogos";
@@ -147,7 +148,28 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
   const [campoPagina, setCampoPagina] = useState(String(atual + 1));
   /** Mão: arrastar rola o documento em vez de selecionar texto. */
   const [mao, setMao] = useState(false);
-  const [assistente, setAssistente] = useState(false);
+  /** Lupa (janela) ou Ampliar (lente); exclusivas com seleção e mão. */
+  const [lupa, setLupa] = useState<ModoLupa | null>(null);
+  const [nivelLupa, setNivelLupa] = useState(() => Number(localStorage.getItem("nivel-lupa")) || 200);
+  useEffect(() => localStorage.setItem("nivel-lupa", String(nivelLupa)), [nivelLupa]);
+  /** Vista da aba "IA"; `null` enquanto a IA não foi usada neste documento. */
+  const [vistaIA, setVistaIA] = useState<VistaIA | null>(null);
+  const [larguraPainel, setLarguraPainel] = useState(() =>
+    limitarLargura(Number(localStorage.getItem("largura-painel")) || LARGURA_PAINEL_PADRAO),
+  );
+  useEffect(() => localStorage.setItem("largura-painel", String(larguraPainel)), [larguraPainel]);
+  /** Verdadeiro enquanto o usuário arrasta a borda do painel lateral. */
+  const arrastandoPainel = useRef(false);
+  const abrirIA = useCallback((vista: VistaIA) => {
+    setVistaIA(vista);
+    setAba("ia");
+  }, []);
+  // "Dados confidenciais" pode ser pedido por qualquer menu: abre na aba "IA".
+  useEffect(() => {
+    if (dialogo !== "sensiveis") return;
+    setDialogo(null);
+    abrirIA("sensiveis");
+  }, [dialogo, abrirIA]);
   /** Página onde a leitura em voz alta começou; `null` desligada. */
   const [voz, setVoz] = useState<{ n: number; pagina: number; selecao: Selecao | null } | null>(null);
   const [fala, setFala] = useState<{ page: number; rects: Rect[] } | null>(null);
@@ -231,6 +253,11 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
     const recalcular = () => {
       const z = calcularAjuste(modoZoom);
       if (z && Math.abs(z - zoom) > 0.002) definirZoom(z, modoZoom);
+      // Zoom livre: ao alargar o painel lateral, reduz o zoom só se a página deixar de caber.
+      if (modoZoom === "livre" && arrastandoPainel.current) {
+        const cabe = calcularAjuste("largura");
+        if (cabe && zoom > cabe + 0.002) definirZoom(cabe, "livre");
+      }
     };
     recalcular();
     const obs = new ResizeObserver(recalcular);
@@ -336,8 +363,20 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
 
   const hitAtivo = resultado?.hits[ativo];
 
+  // Trecho apontado pela IA (dado confidencial ou citação do assistente).
+  const [realceIA, setRealceIA] = useState<{ page: number; rects: Rect[] } | null>(null);
+  const destacar = useCallback(
+    (page: number, rects: Rect[]) => {
+      setRealceIA(rects.length ? { page, rects } : null);
+      const r = rects[0];
+      irPara(page, r ? topoExibido(r, doc.pages[page]) : 0);
+    },
+    [irPara, doc.pages],
+  );
+
   useEffect(() => {
     if (!hitAtivo) return;
+    setRealceIA(null);
     const r = hitAtivo.rects[0];
     irPara(hitAtivo.page, r ? topoExibido(r, doc.pages[hitAtivo.page]) : 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -568,7 +607,7 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
 
   useEffect(() => {
     if (!pedido) return;
-    if (pedido.acao === "ia") return setAssistente(true);
+    if (pedido.acao === "ia") return abrirIA("assistente");
     if (doc.protected && pedido.acao !== "proteger") return;
     if (pedido.acao === "objetos") escolherFerramenta("objetos");
     else setDialogo(pedido.acao);
@@ -583,7 +622,7 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
     await editar({ type: "arrange", pages, files: [] });
   };
 
-  const usarMao = !ferramenta && mao;
+  const usarMao = !ferramenta && !lupa && mao;
   const puxar = {
     onPointerDown: (e: React.PointerEvent) => {
       if (!usarMao || e.button !== 0) return;
@@ -660,6 +699,8 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
         void alternarTelaCheia();
       } else if (e.key === "Escape" && !digitando(e)) {
         if (ferramenta) escolherFerramenta(null);
+        else if (lupa) setLupa(null);
+        else if (realceIA) setRealceIA(null);
         else if (leitura) setLeitura(false);
         else if (telaCheia) void alternarTelaCheia();
       } else if (ctrl && (e.key === "=" || e.key === "+")) {
@@ -693,7 +734,7 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [resultado, leitura, telaCheia, alternarTelaCheia, passoZoom, aplicarModo, aoFechar, irPara, layout, total, impressao, dialogo, nota, ferramenta, doc, areaEscolhida, textoAlvo, valores, ativa]);
+  }, [resultado, leitura, telaCheia, alternarTelaCheia, passoZoom, aplicarModo, aoFechar, irPara, layout, total, impressao, dialogo, nota, ferramenta, doc, areaEscolhida, textoAlvo, valores, ativa, realceIA, lupa]);
 
   // ---- Páginas exibidas --------------------------------------------------
   const linhas: number[][] = useMemo(() => {
@@ -759,92 +800,6 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
             {doc.pdfa && <span className="selo">{doc.pdfa}</span>}
           </div>
 
-          <div className="barra-grupo centro">
-            <button
-              className="icone"
-              onClick={() => irPara(atual - (layout === "dupla" ? 2 : 1))}
-              disabled={atual === 0}
-              title={t("barra.anterior")}
-              aria-label={t("barra.anterior")}
-            >
-              <ChevronLeft size={18} />
-            </button>
-            <form onSubmit={enviarCampoPagina} className="campo-pagina">
-              <input
-                value={campoPagina}
-                onChange={(e) => setCampoPagina(e.target.value.replace(/\D/g, ""))}
-                onBlur={() => setCampoPagina(String(atual + 1))}
-                inputMode="numeric"
-                aria-label={t("barra.pagina")}
-              />
-              <span>{t("barra.de", { total })}</span>
-            </form>
-            <button
-              className="icone"
-              onClick={() => irPara(atual + (layout === "dupla" ? 2 : 1))}
-              disabled={atual >= total - 1}
-              title={t("barra.proxima")}
-              aria-label={t("barra.proxima")}
-            >
-              <ChevronRight size={18} />
-            </button>
-
-            <span className="separador" />
-
-            <button className={!mao ? "icone ligado" : "icone"} onClick={() => (setMao(false), escolherFerramenta(null))} aria-pressed={!mao} title={t("ferr.selecionar")} aria-label={t("ferr.selecionar")}>
-              <MousePointer2 size={18} />
-            </button>
-            <button className={mao ? "icone ligado" : "icone"} onClick={() => (setMao(true), escolherFerramenta(null))} aria-pressed={mao} title={t("ferr.mao")} aria-label={t("ferr.mao")}>
-              <Hand size={18} />
-            </button>
-            <span className="separador" />
-
-            <button className="icone" onClick={() => passoZoom(-1)} title={t("barra.reduzir")} aria-label={t("barra.reduzir")}>
-              <ZoomOut size={18} />
-            </button>
-            <select
-              value={valorZoom}
-              aria-label={t("barra.zoom")}
-              onChange={(e) => {
-                const v = e.target.value;
-                if (v === "largura" || v === "pagina") aplicarModo(v);
-                else definirZoom(Number(v) / 100);
-              }}
-            >
-              <option value="largura">{t("barra.ajustarLargura")}</option>
-              <option value="pagina">{t("barra.ajustarPagina")}</option>
-              {opcoesZoom.map((z) => (
-                <option key={z} value={String(z)}>
-                  {z}%
-                </option>
-              ))}
-            </select>
-            <button className="icone" onClick={() => passoZoom(1)} title={t("barra.ampliar")} aria-label={t("barra.ampliar")}>
-              <ZoomIn size={18} />
-            </button>
-
-            <span className="separador" />
-
-            {(
-              [
-                ["continuo", Rows3, "barra.continuo"],
-                ["unica", Square, "barra.unica"],
-                ["dupla", Columns2, "barra.dupla"],
-              ] as const
-            ).map(([id, Icone, rotulo]) => (
-              <button
-                key={id}
-                className={layout === id ? "icone ligado" : "icone"}
-                onClick={() => setLayout(id)}
-                title={t(rotulo)}
-                aria-label={t(rotulo)}
-                aria-pressed={layout === id}
-              >
-                <Icone size={18} />
-              </button>
-            ))}
-          </div>
-
           <div className="barra-grupo direita">
             <button
               className={pesquisaAberta ? "icone ligado" : "icone"}
@@ -853,20 +808,6 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
               aria-label={t("barra.pesquisar")}
             >
               <Search size={18} />
-            </button>
-            <button className={aba === "marcadores" ? "icone ligado" : "icone"} onClick={() => setAba(aba === "marcadores" ? null : "marcadores")} title={t("painel.marcadores")} aria-label={t("painel.marcadores")}>
-              <Bookmark size={18} />
-            </button>
-            <button className="icone" onClick={() => setLeitura(true)} title={t("barra.leitura")} aria-label={t("barra.leitura")}>
-              <BookOpen size={18} />
-            </button>
-            <button
-              className="icone"
-              onClick={() => void alternarTelaCheia()}
-              title={t("barra.telaCheia")}
-              aria-label={t("barra.telaCheia")}
-            >
-              {telaCheia ? <Minimize size={18} /> : <Maximize size={18} />}
             </button>
             <button
               className="icone"
@@ -900,7 +841,29 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
             doc={doc}
             aba={aba}
             atual={atual}
-            aoMudarAba={setAba}
+            aoMudarAba={(nova) => {
+              if (nova === "ia" && !vistaIA) setVistaIA("assistente");
+              setAba(nova);
+            }}
+            largura={larguraPainel}
+            aoLargura={setLarguraPainel}
+            aoArrastar={(ativo) => (arrastandoPainel.current = ativo)}
+            tituloIA={vistaIA === "sensiveis" ? t("sensiveis.titulo") : t("ia.titulo")}
+            conteudoIA={
+              vistaIA && (
+                <ResultadosIA
+                  doc={doc}
+                  vista={vistaIA}
+                  aoVista={setVistaIA}
+                  irPara={irPara}
+                  aoDestacar={destacar}
+                  aoMarcar={(areas) => {
+                    escolherFerramenta("tarja");
+                    setTarjas((a) => [...a, ...areas]);
+                  }}
+                />
+              )
+            }
             irPara={irPara}
             aoExcluirAnotacao={(page, index) => void editar({ type: "deleteAnnotation", page, index })}
             aoGirar={(degrees) => void editar({ type: "rotate", pages: [atual], degrees })}
@@ -933,9 +896,21 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
           {voz && ativa && (
             <LeituraVoz key={voz.n} doc={doc} inicio={voz.pagina} selecao={voz.selecao} aoDestacar={setFala} irPara={irPara} aoFechar={() => setVoz(null)} />
           )}
+          {lupa && !ferramenta && !leitura && (
+            <Lupa
+              modo={lupa}
+              doc={doc.id}
+              revisao={doc.revision}
+              area={area}
+              paginas={paginas}
+              nivel={nivelLupa}
+              aoNivel={setNivelLupa}
+              aoFechar={() => setLupa(null)}
+            />
+          )}
           <div
             ref={area}
-            className={`area layout-${layout}${usarMao ? " mao" : ""}`}
+            className={`area layout-${layout}${usarMao ? " mao" : ""}${lupa && !ferramenta ? ` com-lupa-${lupa}` : ""}`}
             {...puxar}
             onScroll={aoRolar}
             tabIndex={0}
@@ -1003,7 +978,15 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
                     escala={escala}
                     raiz={area}
                     destaques={destaques.get(i)}
-                    ativo={fala?.page === i ? fala.rects : hitAtivo?.page === i ? hitAtivo.rects : undefined}
+                    ativo={
+                      fala?.page === i
+                        ? fala.rects
+                        : realceIA?.page === i
+                          ? realceIA.rects
+                          : hitAtivo?.page === i
+                            ? hitAtivo.rects
+                            : undefined
+                    }
                     registrar={registrar}
                     aoLink={aoLink}
                   />
@@ -1023,17 +1006,9 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
             </div>
           )}
         </div>
-        {!leitura && assistente && (
-          <PainelIA
-            doc={doc}
-            irPara={irPara}
-            aoFechar={() => setAssistente(false)}
-            aoSensiveis={() => setDialogo("sensiveis")}
-          />
-        )}
-        {!leitura && !assistente && (
+        {!leitura && (
           <PainelFerramentas
-            aoIA={() => setAssistente(true)}
+            aoIA={() => abrirIA("assistente")}
             aoVoz={lerEmVozAlta}
             bloqueado={doc.protected}
             aoCriar={aoCriar}
@@ -1043,6 +1018,132 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
           />
         )}
       </div>
+
+      {/* Navegação, ferramentas de seleção, zoom e modo de exibição ficam no rodapé. */}
+      {!leitura && (
+        <footer className="barra rodape" role="toolbar" aria-label={t("barra.navegacao")}>
+          {/* Coluna vazia à esquerda: mantém o grupo do meio centralizado. */}
+          <div className="barra-grupo" />
+          <div className="barra-grupo centro">
+            <button
+              className="icone"
+              onClick={() => irPara(atual - (layout === "dupla" ? 2 : 1))}
+              disabled={atual === 0}
+              title={t("barra.anterior")}
+              aria-label={t("barra.anterior")}
+            >
+              <ChevronLeft size={18} />
+            </button>
+            <form onSubmit={enviarCampoPagina} className="campo-pagina">
+              <input
+                value={campoPagina}
+                onChange={(e) => setCampoPagina(e.target.value.replace(/\D/g, ""))}
+                onBlur={() => setCampoPagina(String(atual + 1))}
+                inputMode="numeric"
+                aria-label={t("barra.pagina")}
+              />
+              <span>{t("barra.de", { total })}</span>
+            </form>
+            <button
+              className="icone"
+              onClick={() => irPara(atual + (layout === "dupla" ? 2 : 1))}
+              disabled={atual >= total - 1}
+              title={t("barra.proxima")}
+              aria-label={t("barra.proxima")}
+            >
+              <ChevronRight size={18} />
+            </button>
+
+            <span className="separador" />
+
+            <button className={!mao && !lupa ? "icone ligado" : "icone"} onClick={() => (setMao(false), setLupa(null), escolherFerramenta(null))} aria-pressed={!mao && !lupa} title={t("ferr.selecionar")} aria-label={t("ferr.selecionar")}>
+              <MousePointer2 size={18} />
+            </button>
+            <button className={mao && !lupa ? "icone ligado" : "icone"} onClick={() => (setMao(true), setLupa(null), escolherFerramenta(null))} aria-pressed={mao && !lupa} title={t("ferr.mao")} aria-label={t("ferr.mao")}>
+              <Hand size={18} />
+            </button>
+            {(
+              [
+                ["janela", ScanSearch, "ferr.lupa"],
+                ["lente", ScanEye, "ferr.ampliar"],
+              ] as const
+            ).map(([modo, Icone, rotulo]) => (
+              <button
+                key={modo}
+                className={lupa === modo ? "icone ligado" : "icone"}
+                onClick={() => {
+                  escolherFerramenta(null);
+                  setLupa(lupa === modo ? null : modo);
+                }}
+                aria-pressed={lupa === modo}
+                title={t(rotulo)}
+                aria-label={t(rotulo)}
+              >
+                <Icone size={18} />
+              </button>
+            ))}
+            <span className="separador" />
+
+            <button className="icone" onClick={() => passoZoom(-1)} title={t("barra.reduzir")} aria-label={t("barra.reduzir")}>
+              <ZoomOut size={18} />
+            </button>
+            <select
+              value={valorZoom}
+              aria-label={t("barra.zoom")}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (v === "largura" || v === "pagina") aplicarModo(v);
+                else definirZoom(Number(v) / 100);
+              }}
+            >
+              <option value="largura">{t("barra.ajustarLargura")}</option>
+              <option value="pagina">{t("barra.ajustarPagina")}</option>
+              {opcoesZoom.map((z) => (
+                <option key={z} value={String(z)}>
+                  {z}%
+                </option>
+              ))}
+            </select>
+            <button className="icone" onClick={() => passoZoom(1)} title={t("barra.ampliar")} aria-label={t("barra.ampliar")}>
+              <ZoomIn size={18} />
+            </button>
+
+            <span className="separador" />
+
+            {(
+              [
+                ["continuo", Rows3, "barra.continuo"],
+                ["unica", Square, "barra.unica"],
+                ["dupla", Columns2, "barra.dupla"],
+              ] as const
+            ).map(([id, Icone, rotulo]) => (
+              <button
+                key={id}
+                className={layout === id ? "icone ligado" : "icone"}
+                onClick={() => setLayout(id)}
+                title={t(rotulo)}
+                aria-label={t(rotulo)}
+                aria-pressed={layout === id}
+              >
+                <Icone size={18} />
+              </button>
+            ))}
+          </div>
+          <div className="barra-grupo direita">
+            <button className="icone" onClick={() => setLeitura(true)} title={t("barra.leitura")} aria-label={t("barra.leitura")}>
+              <BookOpen size={18} />
+            </button>
+            <button
+              className="icone"
+              onClick={() => void alternarTelaCheia()}
+              title={t("barra.telaCheia")}
+              aria-label={t("barra.telaCheia")}
+            >
+              {telaCheia ? <Minimize size={18} /> : <Maximize size={18} />}
+            </button>
+          </div>
+        </footer>
+      )}
 
       {impressao && <DialogoImpressao doc={doc} atual={atual} aoFechar={() => setImpressao(false)} />}
       {dialogo === "exportar" && <DialogoExportar doc={doc} aoFechar={() => setDialogo(null)} />}
@@ -1061,17 +1162,6 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
         <DialogoCertificado doc={doc} atual={atual} aoAssinado={aoAbrirCaminho} aoFechar={() => setDialogo(null)} />
       )}
       {dialogo === "validar" && <DialogoValidar doc={doc} aoFechar={() => setDialogo(null)} />}
-      {dialogo === "sensiveis" && (
-        <DialogoSensiveis
-          doc={doc}
-          aoFechar={() => setDialogo(null)}
-          aoMarcar={(areas) => {
-            setDialogo(null);
-            escolherFerramenta("tarja");
-            setTarjas((a) => [...a, ...areas]);
-          }}
-        />
-      )}
       {dialogo === "acessibilidade" && <DialogoAcessibilidade doc={doc} aoEditar={editar} aoFechar={() => setDialogo(null)} />}
       {dialogo === "padroes" && <DialogoPadroes doc={doc} aoFechar={() => setDialogo(null)} />}
       {dialogo === "comparar" && <DialogoComparar doc={doc} aoFechar={() => setDialogo(null)} />}

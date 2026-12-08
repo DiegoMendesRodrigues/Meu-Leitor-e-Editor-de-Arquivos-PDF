@@ -1,17 +1,35 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { memo, useEffect, useRef, useState } from "react";
 import { save, message } from "@tauri-apps/plugin-dialog";
-import { Bookmark, ChevronDown, ChevronRight, Download, LayoutGrid, MessageSquare, Paperclip, RotateCcw, RotateCw, Trash2, X } from "lucide-react";
+import { ArrowLeftRight, Bookmark, Bot, ChevronDown, ChevronRight, Download, LayoutGrid, MessageSquare, Paperclip, RotateCcw, RotateCw, Trash2, X } from "lucide-react";
 import { api, urlPagina, type AnnotationInfo, type DocumentInfo, type OutlineItem } from "../api";
 import { dataPdf, formatarData, formatarTamanho, t, temChave } from "../i18n";
 import { tamanhoExibido } from "./geometria";
 
-export type Aba = "miniaturas" | "marcadores" | "anexos" | "comentarios";
+export type Aba = "miniaturas" | "marcadores" | "anexos" | "comentarios" | "ia";
+
+export const LARGURA_PAINEL_PADRAO = 300;
+export const LARGURA_PAINEL_MIN = 200;
+/** Fração máxima da janela que o painel pode ocupar. */
+const FRACAO_MAX = 0.6;
+
+export function limitarLargura(largura: number): number {
+  const max = Math.max(LARGURA_PAINEL_MIN, window.innerWidth * FRACAO_MAX);
+  return Math.round(Math.min(max, Math.max(LARGURA_PAINEL_MIN, largura)));
+}
 
 interface Props {
   doc: DocumentInfo;
   /** `null` deixa só o trilho de ícones. */
   aba: Aba | null;
+  /** Largura do painel em pixels. */
+  largura: number;
+  aoLargura: (largura: number) => void;
+  /** Avisa o início (`true`) e o fim (`false`) do arraste da borda. */
+  aoArrastar: (ativo: boolean) => void;
+  /** Conteúdo da aba "IA". Enquanto existir, fica montado mesmo com o painel fechado. */
+  conteudoIA: React.ReactNode | null;
+  tituloIA: string;
   atual: number;
   aoMudarAba: (aba: Aba | null) => void;
   aoGirar: (graus: number) => void;
@@ -26,7 +44,57 @@ const ABAS: { id: Aba; icone: typeof LayoutGrid; rotulo: Parameters<typeof t>[0]
   { id: "marcadores", icone: Bookmark, rotulo: "painel.marcadores" },
   { id: "anexos", icone: Paperclip, rotulo: "painel.anexos" },
   { id: "comentarios", icone: MessageSquare, rotulo: "painel.comentarios" },
+  { id: "ia", icone: Bot, rotulo: "painel.ia" },
 ];
+
+/** Borda arrastável que muda a largura do painel (também pelo teclado). */
+function Alca({ largura, aoLargura, aoArrastar }: Pick<Props, "largura" | "aoLargura" | "aoArrastar">) {
+  const inicio = useRef<{ x: number; largura: number } | null>(null);
+  return (
+    <div
+      className="painel-alca"
+      role="separator"
+      aria-orientation="vertical"
+      aria-valuenow={largura}
+      aria-valuemin={LARGURA_PAINEL_MIN}
+      aria-label={t("painel.redimensionar")}
+      title={t("painel.redimensionar")}
+      tabIndex={0}
+      onPointerDown={(e) => {
+        e.preventDefault();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        inicio.current = { x: e.clientX, largura };
+        aoArrastar(true);
+      }}
+      onPointerMove={(e) => {
+        if (inicio.current) aoLargura(limitarLargura(inicio.current.largura + e.clientX - inicio.current.x));
+      }}
+      onPointerUp={(e) => {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+        inicio.current = null;
+        aoArrastar(false);
+      }}
+      onPointerCancel={() => {
+        inicio.current = null;
+        aoArrastar(false);
+      }}
+      onDoubleClick={() => aoLargura(limitarLargura(LARGURA_PAINEL_PADRAO))}
+      onKeyDown={(e) => {
+        const passo = e.shiftKey ? 64 : 16;
+        if (e.key === "ArrowLeft") aoLargura(limitarLargura(largura - passo));
+        else if (e.key === "ArrowRight") aoLargura(limitarLargura(largura + passo));
+        else if (e.key === "Home") aoLargura(LARGURA_PAINEL_MIN);
+        else return;
+        e.preventDefault();
+        e.stopPropagation();
+      }}
+    >
+      <span className="painel-alca-botao" aria-hidden>
+        <ArrowLeftRight size={16} />
+      </span>
+    </div>
+  );
+}
 
 export default function PainelLateral(p: Props) {
   const { doc, aba, atual, aoMudarAba, irPara, aoExcluirAnotacao } = p;
@@ -51,10 +119,10 @@ export default function PainelLateral(p: Props) {
           </button>
         ))}
       </nav>
-      {aba && (
-        <aside className="painel">
+      {(aba || p.conteudoIA) && (
+        <aside className="painel" style={{ width: p.largura }} hidden={!aba}>
           <header className="painel-topo">
-            <strong>{t(ABAS.find((a) => a.id === aba)!.rotulo)}</strong>
+            <strong>{aba === "ia" ? p.tituloIA : aba ? t(ABAS.find((a) => a.id === aba)!.rotulo) : ""}</strong>
             <button type="button" className="icone" onClick={() => aoMudarAba(null)} aria-label={t("prop.fechar")} title={t("prop.fechar")}>
               <X size={16} />
             </button>
@@ -73,7 +141,13 @@ export default function PainelLateral(p: Props) {
             {aba === "marcadores" && <Marcadores itens={doc.outline} atual={atual} irPara={irPara} />}
             {aba === "anexos" && <Anexos doc={doc} />}
             {aba === "comentarios" && <Comentarios doc={doc} irPara={irPara} aoExcluir={aoExcluirAnotacao} />}
+            {p.conteudoIA && (
+              <div className="painel-ia" hidden={aba !== "ia"}>
+                {p.conteudoIA}
+              </div>
+            )}
           </div>
+          <Alca largura={p.largura} aoLargura={p.aoLargura} aoArrastar={p.aoArrastar} />
         </aside>
       )}
     </>

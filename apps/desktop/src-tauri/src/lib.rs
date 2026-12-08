@@ -329,6 +329,11 @@ async fn certificados() -> Result<Vec<StoreCertificate>, PdfError> {
 }
 
 #[tauri::command]
+async fn certificados_token(biblioteca: String) -> Result<Vec<StoreCertificate>, PdfError> {
+    em_segundo_plano(move || pdf_core::sign::token_certificates(std::path::Path::new(&biblioteca))).await
+}
+
+#[tauri::command]
 async fn assinar(estado: State<'_, Estado>, id: u32, pedido: SignRequest, destino: String) -> Result<(), PdfError> {
     let motor = estado.motor()?;
     em_segundo_plano(move || motor.sign(id, pedido, PathBuf::from(destino))).await
@@ -341,13 +346,13 @@ async fn validar_assinaturas(estado: State<'_, Estado>, id: u32) -> Result<Vec<S
 }
 
 #[tauri::command]
-fn ia_tem_chave() -> bool {
-    ia::tem_chave()
+fn ia_tem_chave(provedor: ia::Provedor) -> bool {
+    ia::tem_chave(provedor)
 }
 
 #[tauri::command]
-fn ia_salvar_chave(chave: String) -> Result<(), ia::Erro> {
-    ia::salvar_chave(&chave)
+fn ia_salvar_chave(provedor: ia::Provedor, chave: String) -> Result<(), ia::Erro> {
+    ia::salvar_chave(provedor, &chave)
 }
 
 #[tauri::command]
@@ -365,6 +370,7 @@ async fn texto_documento(estado: State<'_, Estado>, id: u32) -> Result<Vec<Strin
 #[tauri::command]
 async fn ia_perguntar(
     estado: State<'_, Estado>,
+    provedor: ia::Provedor,
     id: u32,
     mensagens: Vec<ia::Mensagem>,
     canal: Channel<String>,
@@ -372,7 +378,7 @@ async fn ia_perguntar(
     let motor = estado.motor()?;
     tauri::async_runtime::spawn_blocking(move || {
         let paginas = motor.document_text(id)?;
-        ia::perguntar(paginas, mensagens, &mut |t| {
+        ia::perguntar(provedor, paginas, mensagens, &mut |t| {
             let _ = canal.send(t.to_string());
         })
     })
@@ -381,10 +387,14 @@ async fn ia_perguntar(
 }
 
 #[tauri::command]
-async fn ia_sensiveis(estado: State<'_, Estado>, id: u32) -> Result<Vec<Sensitive>, ia::Erro> {
+async fn ia_sensiveis(
+    estado: State<'_, Estado>,
+    provedor: ia::Provedor,
+    id: u32,
+) -> Result<Vec<Sensitive>, ia::Erro> {
     let motor = estado.motor()?;
     tauri::async_runtime::spawn_blocking(move || {
-        let achados = ia::nomes_e_enderecos(&motor.document_text(id)?)?;
+        let achados = ia::nomes_e_enderecos(provedor, &motor.document_text(id)?)?;
         Ok(motor.locate_texts(id, achados)?)
     })
     .await
@@ -413,6 +423,69 @@ async fn marcacao(estado: State<'_, Estado>, id: u32) -> Result<Vec<Tag>, PdfErr
 async fn padroes(estado: State<'_, Estado>, id: u32, padrao: Standard) -> Result<Vec<Problem>, PdfError> {
     let motor = estado.motor()?;
     em_segundo_plano(move || motor.standards_check(id, padrao)).await
+}
+
+/// Programa Piper e voz em português (scripts/obter-voz), se presentes.
+fn voz_neural(app: &AppHandle) -> Option<(PathBuf, PathBuf)> {
+    let instalada = app.path().resource_dir().ok().map(|r| r.join("voz"));
+    let programa = if cfg!(windows) { "piper.exe" } else { "piper" };
+    instalada
+        .into_iter()
+        .chain([PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("voz")])
+        .map(|pasta| (pasta.join(programa), pasta.join("pt_BR-faber-medium.onnx")))
+        .find(|(programa, voz)| programa.is_file() && voz.is_file())
+}
+
+#[tauri::command]
+fn tem_voz_neural(app: AppHandle) -> bool {
+    voz_neural(&app).is_some()
+}
+
+/// Sintetiza a frase com o Piper e devolve o áudio WAV. O texto vai pela
+/// entrada padrão; nada sai do computador.
+#[tauri::command]
+async fn sintetizar(app: AppHandle, texto: String, velocidade: f32) -> Result<tauri::ipc::Response, PdfError> {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+    let (programa, voz) = voz_neural(&app).ok_or_else(|| PdfError::Other("voz não instalada".into()))?;
+    let audio = em_segundo_plano(move || {
+        let falha = |e: std::io::Error| PdfError::Other(format!("voz: {e}"));
+        // Em arquivo: no Windows o Piper corrompe o áudio enviado à saída padrão.
+        static VEZ: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        let vez = VEZ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let arquivo = std::env::temp_dir().join(format!("mlp-voz-{}-{vez}.wav", std::process::id()));
+        let mut comando = Command::new(programa);
+        comando
+            .arg("--model")
+            .arg(voz)
+            .arg("--output_file")
+            .arg(&arquivo)
+            .args(["--quiet", "--length_scale"])
+            .arg((1.0 / velocidade.clamp(0.5, 3.0)).to_string())
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            comando.creation_flags(0x0800_0000); // sem janela
+        }
+        let mut processo = comando.spawn().map_err(falha)?;
+        // Uma linha só: cada linha viraria um áudio separado.
+        let linha = texto.replace(['\r', '\n'], " ");
+        if let Some(mut entrada) = processo.stdin.take() {
+            entrada.write_all(linha.as_bytes()).map_err(falha)?;
+        }
+        let situacao = processo.wait().map_err(falha)?;
+        let audio = std::fs::read(&arquivo);
+        let _ = std::fs::remove_file(&arquivo);
+        match audio {
+            Ok(audio) if situacao.success() && audio.starts_with(b"RIFF") => Ok(audio),
+            _ => Err(PdfError::Other("voz: o Piper não gerou áudio".into())),
+        }
+    })
+    .await?;
+    Ok(tauri::ipc::Response::new(audio))
 }
 
 /// Leitura em voz alta pelo speech-dispatcher, quando o WebView não tem vozes (Linux).
@@ -609,6 +682,9 @@ pub fn run() {
             falar,
             parar_fala,
             certificados,
+            certificados_token,
+            tem_voz_neural,
+            sintetizar,
             assinar,
             validar_assinaturas,
             comparar,

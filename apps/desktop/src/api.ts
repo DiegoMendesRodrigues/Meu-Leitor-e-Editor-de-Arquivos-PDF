@@ -34,6 +34,7 @@ export type Padrao = "pdfa" | "pdfx1a" | "pdfx4";
 
 /** `[x, y, largura, altura]` em pontos, página sem rotação, origem no topo. */
 import type { Assinatura, Campo, Conteudo, Modelo, NovoCampo, ObjetoPagina } from "./edicao/tipos";
+import type { Provedor } from "./ia/provedor";
 
 export type Rect = [number, number, number, number];
 
@@ -218,12 +219,15 @@ export interface CertificadoSistema {
 }
 
 export interface PedidoAssinatura {
-  signer: { kind: "pfx"; path: string; password: string } | { kind: "store"; thumbprint: string };
+  signer: { kind: "pfx"; path: string; password: string } | { kind: "store"; thumbprint: string }
+    | { kind: "token"; library: string; pin: string; id: string };
   reason: string;
   location: string;
   date: string;
   shownDate: string;
   place: [number, Rect] | null;
+  timestampUrl: string | null;
+  longTerm: boolean;
 }
 
 export interface RelatorioAssinatura {
@@ -238,6 +242,8 @@ export interface RelatorioAssinatura {
   icpBrasil: boolean;
   expired: boolean;
   problem: string | null;
+  timestamp: { date: string; authority: string; trusted: boolean | null } | null;
+  longTerm: boolean;
 }
 
 export interface Diferenca {
@@ -297,12 +303,12 @@ export const api = {
   criarPdf: (arquivos: string[], tratamento: Tratamento | null, destino: string) =>
     invoke<void>("criar_pdf", { arquivos, tratamento, destino }),
   pdfDaWeb: (url: string, destino: string) => invoke<void>("pdf_da_web", { url, destino }),
-  iaTemChave: () => invoke<boolean>("ia_tem_chave"),
-  iaSalvarChave: (chave: string) => invoke<void>("ia_salvar_chave", { chave }),
+  iaTemChave: (provedor: Provedor) => invoke<boolean>("ia_tem_chave", { provedor }),
+  iaSalvarChave: (provedor: Provedor, chave: string) => invoke<void>("ia_salvar_chave", { provedor, chave }),
   iaCancelar: () => invoke<void>("ia_cancelar"),
-  iaPerguntar: (id: number, mensagens: MensagemIA[], canal: Channel<string>) =>
-    invoke<void>("ia_perguntar", { id, mensagens, canal }),
-  iaSensiveis: (id: number) => invoke<DadoSensivel[]>("ia_sensiveis", { id }),
+  iaPerguntar: (provedor: Provedor, id: number, mensagens: MensagemIA[], canal: Channel<string>) =>
+    invoke<void>("ia_perguntar", { provedor, id, mensagens, canal }),
+  iaSensiveis: (provedor: Provedor, id: number) => invoke<DadoSensivel[]>("ia_sensiveis", { provedor, id }),
   textoDocumento: (id: number) => invoke<string[]>("texto_documento", { id }),
   dadosSensiveis: (id: number) => invoke<DadoSensivel[]>("dados_sensiveis", { id }),
   acessibilidade: (id: number) => invoke<Problema[]>("acessibilidade", { id }),
@@ -312,6 +318,9 @@ export const api = {
   pararFala: () => invoke<void>("parar_fala"),
   verificarSeguranca: (id: number) => invoke<Achado[]>("verificar_seguranca", { id }),
   certificados: () => invoke<CertificadoSistema[]>("certificados"),
+  certificadosToken: (biblioteca: string) => invoke<CertificadoSistema[]>("certificados_token", { biblioteca }),
+  temVozNeural: () => invoke<boolean>("tem_voz_neural"),
+  sintetizar: (texto: string, velocidade: number) => invoke<ArrayBuffer>("sintetizar", { texto, velocidade }),
   assinar: (id: number, pedido: PedidoAssinatura, destino: string) => invoke<void>("assinar", { id, pedido, destino }),
   validarAssinaturas: (id: number) => invoke<RelatorioAssinatura[]>("validar_assinaturas", { id }),
   comparar: (original: number, novo: number) => invoke<Comparacao>("comparar", { original, novo }),
