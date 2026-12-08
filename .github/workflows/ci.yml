@@ -90,6 +90,10 @@ jobs:
         working-directory: apps/desktop
         env:
           NO_STRIP: "true"
+        env:
+          # O linuxdeploy acha as bibliotecas do Piper (libespeak-ng etc.) por aqui.
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/apps/desktop/src-tauri/voz
       - name: Testes de ponta a ponta (Linux)
         if: runner.os == 'Linux'
         run: |

@@ -86,8 +86,7 @@ fn aponta_problemas_de_pdfx() {
 /// Com o PDFium real: marcar não muda a aparência, mesmo com imagem no conteúdo.
 #[test]
 fn marcacao_preserva_a_aparencia() {
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../apps/desktop/src-tauri");
-    let engine = pdf_core::PdfEngine::start(vec![root.join("pdfium")], vec![root.join("fontes")]).unwrap();
+    let engine = motor();
     let dir = pdf_core::import::TempDir::new().unwrap();
 
     let mut doc = sample();
@@ -106,11 +105,19 @@ fn marcacao_preserva_a_aparencia() {
     assert!(engine.tags(info.id).unwrap().len() >= 4);
 }
 
+/// O PDFium só pode ser iniciado uma vez por processo: os testes dividem o motor.
+fn motor() -> &'static pdf_core::PdfEngine {
+    static MOTOR: std::sync::OnceLock<pdf_core::PdfEngine> = std::sync::OnceLock::new();
+    MOTOR.get_or_init(|| {
+        let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../apps/desktop/src-tauri");
+        pdf_core::PdfEngine::start(vec![root.join("pdfium")], vec![root.join("fontes")]).unwrap()
+    })
+}
+
 /// Palavra desenhada em pedaços separados é lida inteira.
 #[test]
 fn texto_em_pedacos_forma_palavras() {
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../apps/desktop/src-tauri");
-    let engine = pdf_core::PdfEngine::start(vec![root.join("pdfium")], vec![root.join("fontes")]).unwrap();
+    let engine = motor();
     let dir = pdf_core::import::TempDir::new().unwrap();
 
     let mut doc = sample();

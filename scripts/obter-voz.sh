@@ -17,5 +17,7 @@ for arquivo in pt_BR-faber-medium.onnx pt_BR-faber-medium.onnx.json MODEL_CARD; 
     curl -fsSL "$base/$arquivo" -o "$destino/$arquivo"
 done
 
-cp -a "$temp/piper/." "$destino/"
+# -L: copia os arquivos no lugar dos links (libespeak-ng.so.1 etc.), que o
+# empacotamento do Tauri não leva.
+cp -RL "$temp/piper/." "$destino/"
 echo "Voz instalada em $destino"
