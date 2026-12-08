@@ -1483,7 +1483,8 @@ a:hover {
 
 /* Tarja */
 /* A barra fica acima das páginas, não ao lado delas. */
-.area-wrap:has(> .barra-tarja) {
+.area-wrap:has(> .barra-tarja),
+.area-wrap:has(> .voz) {
   flex-direction: column;
 }
 
@@ -1888,4 +1889,214 @@ button.acao.ligado {
   .ferramentas {
     width: 180px;
   }
+}
+
+/* ---- Assistente de IA, voz e acessibilidade --------------------------- */
+
+.voz {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 4px 10px;
+  font-size: 13px;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--borda);
+}
+
+.ia {
+  width: 320px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--superficie);
+  border-left: 1px solid var(--borda);
+  font-size: 13px;
+}
+
+.ia-chave,
+.ia-atalhos {
+  display: grid;
+  gap: 10px;
+  padding: 8px 12px;
+  overflow: auto;
+}
+
+.ia-chave label {
+  display: grid;
+  gap: 4px;
+}
+
+.ia-conversa {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 6px 10px;
+  user-select: text;
+}
+
+.ia-mensagem {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  margin-bottom: 10px;
+}
+
+.ia-mensagem.user {
+  background: var(--destaque-suave);
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+
+button.ia-pagina {
+  display: inline;
+  padding: 0 5px;
+  font-size: 11px;
+  color: var(--destaque);
+}
+
+.ia-entrada {
+  display: flex;
+  gap: 6px;
+  padding: 8px 10px 2px;
+}
+
+.ia-entrada input {
+  flex: 1;
+  min-width: 0;
+}
+
+.ia-aviso {
+  margin: 4px 10px 8px;
+  font-size: 11px;
+  color: var(--texto-3);
+}
+
+.ia-erro {
+  margin: 8px 12px;
+  color: #b91c1c;
+  overflow-wrap: anywhere;
+}
+
+.lista-verificacao {
+  list-style: none;
+  padding: 0;
+  max-height: 260px;
+  overflow: auto;
+}
+
+.lista-verificacao li,
+.lista-verificacao label {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.lista-verificacao li {
+  padding: 4px 0;
+  border-bottom: 1px solid var(--superficie-2);
+}
+
+.lista-verificacao span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.lista-verificacao .erro strong {
+  color: #b91c1c;
+}
+
+.lista-verificacao .aviso strong {
+  color: #b45309;
+}
+
+.abas-dialogo {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.abas-dialogo .ligado {
+  background: var(--destaque-suave);
+  color: var(--destaque);
+}
+
+.modal fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+}
+
+.modal fieldset label {
+  display: grid;
+  gap: 3px;
+}
+
+.marcacao {
+  display: flex;
+  gap: 10px;
+  max-height: 340px;
+  overflow: auto;
+}
+
+.marcacao ol {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.marcacao li.ligado {
+  background: var(--destaque-suave);
+}
+
+button.marca-nome {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  gap: 6px;
+  padding: 3px;
+  text-align: left;
+}
+
+.marca-nome span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--texto-2);
+}
+
+.marcacao-previa {
+  position: relative;
+  flex: none;
+  align-self: flex-start;
+  border: 1px solid var(--borda);
+}
+
+.marcacao-previa img {
+  display: block;
+}
+
+.marca-caixa {
+  position: absolute;
+  outline: 1px solid var(--destaque);
+}
+
+.marca-caixa.ligado {
+  background: rgb(47 94 240 / 25%);
+}
+
+.marca-caixa span {
+  position: absolute;
+  top: 0;
+  right: 100%;
+  font-size: 9px;
+  padding: 0 2px;
+  background: var(--destaque);
+  color: #fff;
 }

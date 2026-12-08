@@ -2,7 +2,9 @@
 import { useEffect, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import {
+  Accessibility,
   Clock,
+  Sparkles,
   FileOutput,
   FileText,
   FilePlus,
@@ -58,6 +60,7 @@ export default function Inicio({ versao, aoEscolher, aoAbrirCaminho, aoFerrament
   };
 
   const ferramentas: [Chave, Chave, typeof Plus, () => void][] = [
+    ["ia.titulo", "rapida.iaTexto", Sparkles, () => aoFerramenta("ia")],
     ["rapida.editar", "rapida.editarTexto", PenLine, () => aoFerramenta("objetos")],
     ["rapida.converter", "rapida.converterTexto", FileOutput, () => aoFerramenta("exportar")],
     ["rapida.ocr", "rapida.ocrTexto", ScanText, () => aoFerramenta("ocr")],
@@ -68,6 +71,7 @@ export default function Inicio({ versao, aoEscolher, aoAbrirCaminho, aoFerrament
     ["rapida.digitalizar", "rapida.digitalizarTexto", ScanLine, aoCriar],
     ["rapida.proteger", "rapida.protegerTexto", Lock, () => aoFerramenta("proteger")],
     ["rapida.comparar", "rapida.compararTexto", GitCompare, () => aoFerramenta("comparar")],
+    ["acess.titulo", "rapida.acessTexto", Accessibility, () => aoFerramenta("acessibilidade")],
   ];
 
   const termo = busca.trim().toLocaleLowerCase("pt-BR");

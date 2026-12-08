@@ -28,6 +28,7 @@ See Arquitetura.md (architecture, in pt-BR). Summary: Tauri 2 desktop shell, Rea
 - `apps/desktop/` — Tauri 2 app. `src/` is the React/TS UI (all user-facing strings in `src/i18n/pt-BR.json`), `src-tauri/` is the main process (commands, `pdfpage://` page-image protocol, recent files in SQLite).
 - Conversion lives in `crates/pdf-core` (`convert`, `export`, `layout`, `import`, `ocr`, `scan`, `archive`). Tesseract, LibreOffice/MS Office, Edge/Chrome and Ghostscript are external programs, used only if installed. Tests that need Office or network are `#[ignore]`d (`cargo test -p pdf-core -- --ignored`).
 - Advanced security in `crates/pdf-core`: `security` (true redaction by re-rendering affected pages, sanitize, checks), `sign` (PAdES B-B; A1 .pfx in Rust, Windows certificate store via .NET; trust chain checked by the OS), `compare`. `tests/dados/teste.pfx` is a throwaway self-signed test certificate (password `teste`).
+- AI and accessibility: `pdf-core` has `access` (PDF/UA common checks, auto-tagging, tag edits), `sensitive` (local CPF/CNPJ/card detection) and `standards` (PDF/A and PDF/X checks). The Claude API client is `apps/desktop/src-tauri/src/ia.rs` (raw HTTP; key in the OS credential vault via `keyring`). Read-aloud uses the WebView voices, with `spd-say` as the Linux fallback.
 - `scripts/obter-pdfium.{ps1,sh}` — downloads the PDFium binary (chromium/8179, must match pdfium-render's `pdfium_latest`) into `apps/desktop/src-tauri/pdfium/` (git-ignored).
 
 ## Development commands

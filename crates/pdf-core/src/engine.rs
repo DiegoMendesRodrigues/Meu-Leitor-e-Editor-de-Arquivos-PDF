@@ -418,6 +418,60 @@ impl PdfEngine {
         Ok(crate::security::check(&edit::load(&bytes)?))
     }
 
+    pub fn accessibility_check(&self, id: DocId) -> Result<Vec<crate::access::Issue>, PdfError> {
+        let (bytes, _) = self.snapshot(id)?;
+        Ok(crate::access::check(&edit::load(&bytes)?))
+    }
+
+    pub fn tags(&self, id: DocId) -> Result<Vec<crate::access::Tag>, PdfError> {
+        let (bytes, _) = self.snapshot(id)?;
+        Ok(crate::access::tags(&edit::load(&bytes)?))
+    }
+
+    pub fn standards_check(
+        &self,
+        id: DocId,
+        standard: crate::standards::Standard,
+    ) -> Result<Vec<crate::standards::Problem>, PdfError> {
+        let (bytes, _) = self.snapshot(id)?;
+        Ok(crate::standards::check(&edit::load(&bytes)?, standard))
+    }
+
+    /// Texto corrido de cada página, na ordem do arquivo.
+    pub fn document_text(&self, id: DocId) -> Result<Vec<String>, PdfError> {
+        let pages = self.info(id)?.pages.len() as u32;
+        (0..pages)
+            .map(|p| Ok(self.page_text(id, p)?.into_iter().map(|s| s.text).collect::<Vec<_>>().join(" ")))
+            .collect()
+    }
+
+    /// Dados confidenciais achados por padrões (CPF, CNPJ, cartão, e-mail...).
+    pub fn sensitive_data(&self, id: DocId) -> Result<Vec<crate::sensitive::Sensitive>, PdfError> {
+        let pages = self.info(id)?.pages.len() as u32;
+        let mut found = Vec::new();
+        for p in 0..pages {
+            found.extend(crate::sensitive::scan(p, &self.page_text(id, p)?));
+        }
+        Ok(found)
+    }
+
+    /// Localiza no documento textos apontados de fora, como `(tipo, texto)`.
+    pub fn locate_texts(
+        &self,
+        id: DocId,
+        texts: Vec<(String, String)>,
+    ) -> Result<Vec<crate::sensitive::Sensitive>, PdfError> {
+        let pages = self.info(id)?.pages.len() as u32;
+        let mut found = Vec::new();
+        for p in 0..pages {
+            let spans = self.page_text(id, p)?;
+            for (kind, text) in &texts {
+                found.extend(crate::sensitive::locate(p, &spans, kind, text));
+            }
+        }
+        Ok(found)
+    }
+
     /// Valida as assinaturas digitais do arquivo como está gravado.
     pub fn signatures(&self, id: DocId) -> Result<Vec<SignatureReport>, PdfError> {
         sign::validate(&self.current_bytes(id)?)
@@ -660,14 +714,23 @@ impl PdfEngine {
             let origin = od.origins[page as usize];
             let p = get_page(&od.doc, page)?;
             let text = p.text()?;
-            let mut spans = Vec::new();
-            for seg in text.segments().iter() {
-                let t = seg.text().replace('\u{a0}', " ");
-                if t.trim().is_empty() {
-                    continue;
+            // Caractere a caractere: os retângulos do PDFium podem partir palavras
+            // ao meio (e a leitura em voz alta as soletraria).
+            let mut builder = Lines::default();
+            for c in text.chars().iter() {
+                match c.unicode_char() {
+                    Some('\r' | '\n') => builder.flush(),
+                    Some(ch) if ch.is_whitespace() => builder.space = true,
+                    Some(ch) if !ch.is_control() => {
+                        if let Ok(bounds) = c.loose_bounds() {
+                            builder.push(ch, to_rect(&bounds, &size, origin));
+                        }
+                    }
+                    _ => {}
                 }
-                spans.push(TextSpan { text: t, rect: to_rect(&seg.bounds(), &size, origin) });
             }
+            builder.flush();
+            let spans = builder.spans;
             Ok(spans)
         })
     }
@@ -891,6 +954,50 @@ fn write_atomic(target: &Path, bytes: &[u8]) -> Result<(), PdfError> {
         let _ = std::fs::remove_file(&temporary);
         PdfError::Save(e.to_string())
     })
+}
+
+/// Junta caracteres em trechos de uma linha.
+#[derive(Default)]
+struct Lines {
+    spans: Vec<TextSpan>,
+    text: String,
+    /// Área do trecho em formação e do último caractere.
+    area: Option<(Rect, Rect)>,
+    space: bool,
+}
+
+impl Lines {
+    fn push(&mut self, c: char, r: Rect) {
+        if let Some((a, last)) = self.area {
+            let height = last[3].max(r[3]);
+            let gap = (r[0] - last[0] - last[2]).max(last[0] - r[0] - r[2]);
+            let drop = (r[1] + r[3] / 2.0 - last[1] - last[3] / 2.0).abs();
+            // Salto grande é outra linha ou outra coluna.
+            if gap > height * 1.5 || drop > height * 0.9 {
+                self.flush();
+            } else {
+                if self.space {
+                    self.text.push(' ');
+                }
+                let x = a[0].min(r[0]);
+                let y = a[1].min(r[1]);
+                let w = (a[0] + a[2]).max(r[0] + r[2]) - x;
+                let h = (a[1] + a[3]).max(r[1] + r[3]) - y;
+                self.area = Some(([x, y, w, h], r));
+            }
+        }
+        self.area.get_or_insert((r, r));
+        self.text.push(c);
+        self.space = false;
+    }
+
+    fn flush(&mut self) {
+        if let Some((rect, _)) = self.area.take() {
+            self.spans.push(TextSpan { text: std::mem::take(&mut self.text), rect });
+        }
+        self.text.clear();
+        self.space = false;
+    }
 }
 
 /// Junta vários PDFs num arquivo novo.

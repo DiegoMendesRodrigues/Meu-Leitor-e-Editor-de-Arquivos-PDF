@@ -7,7 +7,10 @@
 //! isolado por documento; a interface pública já foi pensada para isso
 //! (somente dados serializáveis entram e saem).
 
+pub mod access;
 pub mod archive;
+pub mod sensitive;
+pub mod standards;
 pub mod compare;
 pub mod security;
 pub mod sign;

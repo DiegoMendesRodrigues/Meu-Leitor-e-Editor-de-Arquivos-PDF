@@ -48,6 +48,10 @@ import PainelLateral, { type Aba } from "./PainelLateral";
 import Propriedades from "./Propriedades";
 import BarraEdicao, { type Acao, type Dialogo } from "../edicao/BarraEdicao";
 import PainelFerramentas from "./PainelFerramentas";
+import PainelIA from "../ia/PainelIA";
+import DialogoSensiveis from "../ia/Sensiveis";
+import LeituraVoz, { type Selecao } from "./LeituraVoz";
+import { DialogoAcessibilidade, DialogoPadroes } from "../edicao/Acessibilidade";
 import CamadaDesenho, { type Ferramenta } from "../edicao/CamadaDesenho";
 import { DialogoCompactar, DialogoCorte, DialogoNota, DialogoProteger } from "../edicao/Dialogos";
 import Organizar from "../edicao/Organizar";
@@ -143,6 +147,10 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
   const [campoPagina, setCampoPagina] = useState(String(atual + 1));
   /** Mão: arrastar rola o documento em vez de selecionar texto. */
   const [mao, setMao] = useState(false);
+  const [assistente, setAssistente] = useState(false);
+  /** Página onde a leitura em voz alta começou; `null` desligada. */
+  const [voz, setVoz] = useState<{ n: number; pagina: number; selecao: Selecao | null } | null>(null);
+  const [fala, setFala] = useState<{ page: number; rects: Rect[] } | null>(null);
   const puxando = useRef<{ x: number; y: number; esquerda: number; topo: number } | null>(null);
 
   const area = useRef<HTMLDivElement>(null);
@@ -560,6 +568,7 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
 
   useEffect(() => {
     if (!pedido) return;
+    if (pedido.acao === "ia") return setAssistente(true);
     if (doc.protected && pedido.acao !== "proteger") return;
     if (pedido.acao === "objetos") escolherFerramenta("objetos");
     else setDialogo(pedido.acao);
@@ -590,6 +599,14 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
       area.current!.scrollTop = p.topo - (e.clientY - p.y);
     },
     onPointerUp: () => (puxando.current = null),
+  };
+
+  // Com texto selecionado, lê só ele; senão, a partir da página atual.
+  const lerEmVozAlta = () => {
+    const texto = window.getSelection()?.toString().trim() ?? "";
+    const [primeira] = texto ? selecaoPorPagina(paginas.current, doc.pages, escala) : [];
+    const selecao = primeira ? { texto, page: primeira[0], rects: primeira[1] } : null;
+    setVoz((v) => ({ n: (v?.n ?? 0) + 1, pagina: selecao?.page ?? atual, selecao }));
   };
 
   // ---- Links ------------------------------------------------------------
@@ -913,6 +930,9 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
               focoPedido={focoPesquisa}
             />
           )}
+          {voz && ativa && (
+            <LeituraVoz key={voz.n} doc={doc} inicio={voz.pagina} selecao={voz.selecao} aoDestacar={setFala} irPara={irPara} aoFechar={() => setVoz(null)} />
+          )}
           <div
             ref={area}
             className={`area layout-${layout}${usarMao ? " mao" : ""}`}
@@ -983,7 +1003,7 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
                     escala={escala}
                     raiz={area}
                     destaques={destaques.get(i)}
-                    ativo={hitAtivo?.page === i ? hitAtivo.rects : undefined}
+                    ativo={fala?.page === i ? fala.rects : hitAtivo?.page === i ? hitAtivo.rects : undefined}
                     registrar={registrar}
                     aoLink={aoLink}
                   />
@@ -1003,8 +1023,18 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
             </div>
           )}
         </div>
-        {!leitura && (
+        {!leitura && assistente && (
+          <PainelIA
+            doc={doc}
+            irPara={irPara}
+            aoFechar={() => setAssistente(false)}
+            aoSensiveis={() => setDialogo("sensiveis")}
+          />
+        )}
+        {!leitura && !assistente && (
           <PainelFerramentas
+            aoIA={() => setAssistente(true)}
+            aoVoz={lerEmVozAlta}
             bloqueado={doc.protected}
             aoCriar={aoCriar}
             aoFerramenta={escolherFerramenta}
@@ -1031,6 +1061,19 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
         <DialogoCertificado doc={doc} atual={atual} aoAssinado={aoAbrirCaminho} aoFechar={() => setDialogo(null)} />
       )}
       {dialogo === "validar" && <DialogoValidar doc={doc} aoFechar={() => setDialogo(null)} />}
+      {dialogo === "sensiveis" && (
+        <DialogoSensiveis
+          doc={doc}
+          aoFechar={() => setDialogo(null)}
+          aoMarcar={(areas) => {
+            setDialogo(null);
+            escolherFerramenta("tarja");
+            setTarjas((a) => [...a, ...areas]);
+          }}
+        />
+      )}
+      {dialogo === "acessibilidade" && <DialogoAcessibilidade doc={doc} aoEditar={editar} aoFechar={() => setDialogo(null)} />}
+      {dialogo === "padroes" && <DialogoPadroes doc={doc} aoFechar={() => setDialogo(null)} />}
       {dialogo === "comparar" && <DialogoComparar doc={doc} aoFechar={() => setDialogo(null)} />}
       {dialogo === "organizar" && <Organizar doc={doc} aoAplicar={aplicarDialogo} aoFechar={() => setDialogo(null)} />}
       {dialogo === "corte" && (

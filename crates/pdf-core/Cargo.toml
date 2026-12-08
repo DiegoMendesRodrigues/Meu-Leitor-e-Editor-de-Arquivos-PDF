@@ -32,6 +32,7 @@ p256 = "0.13"
 p384 = "0.13"
 p12-keystore = "0.4.2"
 similar = "3.2.1"
+regex = "1"
 
 [dev-dependencies]
 image.workspace = true

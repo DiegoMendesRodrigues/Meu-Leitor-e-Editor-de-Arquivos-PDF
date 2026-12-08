@@ -4,6 +4,10 @@ import { useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
+  Accessibility,
+  BadgeCheck,
+  Sparkles,
+  Volume2,
   FileArchive,
   FileKey,
   FileOutput,
@@ -28,6 +32,8 @@ interface Props {
   aoFerramenta: (f: Ferramenta) => void;
   aoDialogo: (d: Dialogo) => void;
   aoComentarios: () => void;
+  aoIA: () => void;
+  aoVoz: () => void;
 }
 
 interface Item {
@@ -52,6 +58,8 @@ export default function PainelFerramentas(p: Props) {
   const dialogo = (d: Dialogo) => () => p.aoDialogo(d);
 
   const itens: [typeof Search, Item][] = [
+    [Sparkles, { rotulo: "ia.titulo", acao: p.aoIA, livre: true }],
+    [Volume2, { rotulo: "voz.titulo", acao: p.aoVoz, livre: true }],
     [FilePlus, { rotulo: "rapida.criar", acao: p.aoCriar, livre: true }],
     [PenLine, { rotulo: "rapida.editar", acao: () => p.aoFerramenta("objetos") }],
     [FileOutput, { rotulo: "ferramentas.exportar", acao: dialogo("exportar") }],
@@ -66,6 +74,7 @@ export default function PainelFerramentas(p: Props) {
           { rotulo: "proteger.titulo", acao: dialogo("proteger"), livre: true },
           { rotulo: "tarja.titulo", acao: () => p.aoFerramenta("tarja") },
           { rotulo: "higiene.titulo", acao: dialogo("higienizar") },
+          { rotulo: "sensiveis.titulo", acao: dialogo("sensiveis") },
         ],
       },
     ],
@@ -83,6 +92,8 @@ export default function PainelFerramentas(p: Props) {
     [FormInput, { rotulo: "ferramentas.formularios", acao: () => p.aoFerramenta("campo") }],
     [FileArchive, { rotulo: "compactar.titulo", acao: dialogo("compactar") }],
     [GitCompare, { rotulo: "ferramentas.comparar", acao: dialogo("comparar") }],
+    [Accessibility, { rotulo: "acess.titulo", acao: dialogo("acessibilidade") }],
+    [BadgeCheck, { rotulo: "padroes.titulo", acao: dialogo("padroes") }],
   ];
 
   const termo = semAcento(busca.trim());
@@ -123,6 +134,7 @@ export default function PainelFerramentas(p: Props) {
               <li key={i.rotulo}>
                 <button
                   type="button"
+                  onMouseDown={(e) => e.preventDefault()}
                   disabled={!i.filhos && p.bloqueado && !i.livre}
                   aria-expanded={i.filhos ? expandido : undefined}
                   onClick={i.acao ?? (() => setGrupo(grupo === i.rotulo ? null : i.rotulo))}

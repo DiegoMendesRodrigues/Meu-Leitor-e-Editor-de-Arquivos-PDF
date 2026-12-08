@@ -2,6 +2,7 @@
 //! Processo principal: liga a interface ao motor de PDF.
 
 mod assinaturas;
+mod ia;
 mod impressao;
 mod recentes;
 
@@ -22,7 +23,11 @@ use pdf_core::compare::Comparison;
 use pdf_core::security::Finding;
 use pdf_core::sign::{SignRequest, SignatureReport, StoreCertificate};
 use serde::Serialize;
+use pdf_core::access::{Issue, Tag};
+use pdf_core::sensitive::Sensitive;
+use pdf_core::standards::{Problem, Standard};
 use tauri::http::{Response, StatusCode, header};
+use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, State};
 
 use assinaturas::{Modelo, Modelos};
@@ -336,6 +341,100 @@ async fn validar_assinaturas(estado: State<'_, Estado>, id: u32) -> Result<Vec<S
 }
 
 #[tauri::command]
+fn ia_tem_chave() -> bool {
+    ia::tem_chave()
+}
+
+#[tauri::command]
+fn ia_salvar_chave(chave: String) -> Result<(), ia::Erro> {
+    ia::salvar_chave(&chave)
+}
+
+#[tauri::command]
+fn ia_cancelar() {
+    ia::CANCELAR.store(true, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Texto de cada página: serve à IA (para estimar o envio) e à leitura em voz alta.
+#[tauri::command]
+async fn texto_documento(estado: State<'_, Estado>, id: u32) -> Result<Vec<String>, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.document_text(id)).await
+}
+
+#[tauri::command]
+async fn ia_perguntar(
+    estado: State<'_, Estado>,
+    id: u32,
+    mensagens: Vec<ia::Mensagem>,
+    canal: Channel<String>,
+) -> Result<(), ia::Erro> {
+    let motor = estado.motor()?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let paginas = motor.document_text(id)?;
+        ia::perguntar(paginas, mensagens, &mut |t| {
+            let _ = canal.send(t.to_string());
+        })
+    })
+    .await
+    .map_err(|e| ia::Erro { code: "iaErro", detail: e.to_string() })?
+}
+
+#[tauri::command]
+async fn ia_sensiveis(estado: State<'_, Estado>, id: u32) -> Result<Vec<Sensitive>, ia::Erro> {
+    let motor = estado.motor()?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let achados = ia::nomes_e_enderecos(&motor.document_text(id)?)?;
+        Ok(motor.locate_texts(id, achados)?)
+    })
+    .await
+    .map_err(|e| ia::Erro { code: "iaErro", detail: e.to_string() })?
+}
+
+#[tauri::command]
+async fn dados_sensiveis(estado: State<'_, Estado>, id: u32) -> Result<Vec<Sensitive>, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.sensitive_data(id)).await
+}
+
+#[tauri::command]
+async fn acessibilidade(estado: State<'_, Estado>, id: u32) -> Result<Vec<Issue>, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.accessibility_check(id)).await
+}
+
+#[tauri::command]
+async fn marcacao(estado: State<'_, Estado>, id: u32) -> Result<Vec<Tag>, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.tags(id)).await
+}
+
+#[tauri::command]
+async fn padroes(estado: State<'_, Estado>, id: u32, padrao: Standard) -> Result<Vec<Problem>, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || motor.standards_check(id, padrao)).await
+}
+
+/// Leitura em voz alta pelo speech-dispatcher, quando o WebView não tem vozes (Linux).
+#[tauri::command]
+async fn falar(texto: String, velocidade: f32) -> Result<(), PdfError> {
+    em_segundo_plano(move || {
+        let taxa = ((velocidade - 1.0) * 100.0).clamp(-100.0, 100.0) as i32;
+        std::process::Command::new("spd-say")
+            .args(["--wait", "-l", "pt-BR", "-r", &taxa.to_string(), "--", &texto])
+            .status()
+            .map_err(|e| PdfError::Other(format!("voz: {e}")))?;
+        Ok(())
+    })
+    .await
+}
+
+#[tauri::command]
+fn parar_fala() {
+    let _ = std::process::Command::new("spd-say").arg("--cancel").status();
+}
+
+#[tauri::command]
 async fn comparar(estado: State<'_, Estado>, original: u32, novo: u32) -> Result<Comparison, PdfError> {
     let motor = estado.motor()?;
     em_segundo_plano(move || motor.compare(original, novo)).await
@@ -497,6 +596,18 @@ pub fn run() {
             criar_pdf,
             pdf_da_web,
             verificar_seguranca,
+            ia_tem_chave,
+            ia_salvar_chave,
+            ia_cancelar,
+            ia_perguntar,
+            ia_sensiveis,
+            texto_documento,
+            dados_sensiveis,
+            acessibilidade,
+            marcacao,
+            padroes,
+            falar,
+            parar_fala,
             certificados,
             assinar,
             validar_assinaturas,

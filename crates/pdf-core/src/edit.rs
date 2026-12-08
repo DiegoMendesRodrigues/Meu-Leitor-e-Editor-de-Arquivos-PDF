@@ -93,6 +93,11 @@ pub enum Operation {
         files: Vec<PathBuf>,
     },
     Rotate { pages: Vec<u32>, degrees: i32 },
+    /// Título e idioma, para leitores de tela.
+    Describe { title: String, language: String },
+    /// Cria a árvore de marcação.
+    AutoTag,
+    EditTag { id: u32, role: Option<String>, alt: Option<String>, shift: i32 },
     /// Margens a cortar, em pontos, na orientação em que a página aparece.
     Crop { pages: Vec<u32>, top: f32, right: f32, bottom: f32, left: f32 },
     Annotate { annotation: NewAnnotation },
@@ -172,6 +177,11 @@ pub fn apply(doc: &mut Document, operation: &Operation) -> Result<(), PdfError> 
                 })
                 .collect::<Result<Vec<_>, _>>()?;
             arrange(doc, pages, others)
+        }
+        Operation::Describe { title, language } => crate::access::describe(doc, title, language),
+        Operation::AutoTag => crate::access::auto_tag(doc),
+        Operation::EditTag { id, role, alt, shift } => {
+            crate::access::edit_tag(doc, *id, role.as_deref(), alt.as_deref(), *shift)
         }
         Operation::Sanitize { comments } => crate::security::sanitize(doc, *comments),
         Operation::Redact { .. } => Err(failed("a tarja é aplicada pelo motor")),

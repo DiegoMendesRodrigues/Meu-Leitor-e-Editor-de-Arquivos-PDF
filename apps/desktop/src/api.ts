@@ -1,6 +1,36 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Ponte com o processo principal (Rust). Os tipos espelham crates/pdf-core/src/types.rs.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke, type Channel } from "@tauri-apps/api/core";
+
+export interface MensagemIA {
+  papel: "user" | "assistant";
+  texto: string;
+}
+
+export interface DadoSensivel {
+  page: number;
+  kind: string;
+  text: string;
+  rects: Rect[];
+}
+
+export interface Problema {
+  code: string;
+  severity?: "erro" | "aviso";
+  count: number;
+}
+
+export interface Marca {
+  id: number;
+  role: string;
+  depth: number;
+  alt: string | null;
+  page: number | null;
+  text: string;
+  rect: Rect | null;
+}
+
+export type Padrao = "pdfa" | "pdfx1a" | "pdfx4";
 
 /** `[x, y, largura, altura]` em pontos, página sem rotação, origem no topo. */
 import type { Assinatura, Campo, Conteudo, Modelo, NovoCampo, ObjetoPagina } from "./edicao/tipos";
@@ -143,6 +173,9 @@ export type Operacao =
   | { type: "deleteField"; name: string }
   | { type: "content"; content: Conteudo }
   | { type: "redact"; areas: [number, Rect][]; black: boolean }
+  | { type: "describe"; title: string; language: string }
+  | { type: "autoTag" }
+  | { type: "editTag"; id: number; role: string | null; alt: string | null; shift: number }
   | { type: "sanitize"; comments: boolean };
 
 export interface Protecao {
@@ -264,6 +297,19 @@ export const api = {
   criarPdf: (arquivos: string[], tratamento: Tratamento | null, destino: string) =>
     invoke<void>("criar_pdf", { arquivos, tratamento, destino }),
   pdfDaWeb: (url: string, destino: string) => invoke<void>("pdf_da_web", { url, destino }),
+  iaTemChave: () => invoke<boolean>("ia_tem_chave"),
+  iaSalvarChave: (chave: string) => invoke<void>("ia_salvar_chave", { chave }),
+  iaCancelar: () => invoke<void>("ia_cancelar"),
+  iaPerguntar: (id: number, mensagens: MensagemIA[], canal: Channel<string>) =>
+    invoke<void>("ia_perguntar", { id, mensagens, canal }),
+  iaSensiveis: (id: number) => invoke<DadoSensivel[]>("ia_sensiveis", { id }),
+  textoDocumento: (id: number) => invoke<string[]>("texto_documento", { id }),
+  dadosSensiveis: (id: number) => invoke<DadoSensivel[]>("dados_sensiveis", { id }),
+  acessibilidade: (id: number) => invoke<Problema[]>("acessibilidade", { id }),
+  marcacao: (id: number) => invoke<Marca[]>("marcacao", { id }),
+  padroes: (id: number, padrao: Padrao) => invoke<Problema[]>("padroes", { id, padrao }),
+  falar: (texto: string, velocidade: number) => invoke<void>("falar", { texto, velocidade }),
+  pararFala: () => invoke<void>("parar_fala"),
   verificarSeguranca: (id: number) => invoke<Achado[]>("verificar_seguranca", { id }),
   certificados: () => invoke<CertificadoSistema[]>("certificados"),
   assinar: (id: number, pedido: PedidoAssinatura, destino: string) => invoke<void>("assinar", { id, pedido, destino }),

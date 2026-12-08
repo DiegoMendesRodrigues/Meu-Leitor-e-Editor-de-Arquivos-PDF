@@ -31,10 +31,10 @@ import { t, type Chave } from "../i18n";
 import Menu from "../componentes/Menu";
 import type { Ferramenta } from "./CamadaDesenho";
 
-export type Dialogo = "organizar" | "corte" | "compactar" | "proteger" | "cabecalho" | "marca" | "assinatura" | "exportar" | "ocr" | "pdfa" | "higienizar" | "certificado" | "validar" | "comparar";
+export type Dialogo = "organizar" | "corte" | "compactar" | "proteger" | "cabecalho" | "marca" | "assinatura" | "exportar" | "ocr" | "pdfa" | "higienizar" | "certificado" | "validar" | "comparar" | "sensiveis" | "acessibilidade" | "padroes";
 
 /** O que a tela inicial pede ao abrir um documento. */
-export type Acao = Dialogo | "objetos";
+export type Acao = Dialogo | "objetos" | "ia";
 
 interface Props {
   doc: DocumentInfo;
