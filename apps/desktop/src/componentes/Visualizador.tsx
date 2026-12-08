@@ -4,21 +4,28 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ask, message, open, save } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import {
+  Archive,
   BookOpen,
+  Bookmark,
   ChevronLeft,
   ChevronRight,
   Columns2,
-  FileText,
+  Download,
+  FileOutput,
   FolderOpen,
-  Home,
+  Hand,
   Info,
   Maximize,
   Minimize,
-  PanelLeft,
+  MousePointer2,
   Printer,
+  Redo2,
   Rows3,
+  Save,
+  SaveAll,
   Search,
   Square,
+  Undo2,
   X,
   ZoomIn,
   ZoomOut,
@@ -39,7 +46,8 @@ import DialogoImpressao from "./DialogoImpressao";
 import Pagina, { limparCacheDocumento } from "./Pagina";
 import PainelLateral, { type Aba } from "./PainelLateral";
 import Propriedades from "./Propriedades";
-import BarraEdicao, { type Dialogo } from "../edicao/BarraEdicao";
+import BarraEdicao, { type Acao, type Dialogo } from "../edicao/BarraEdicao";
+import PainelFerramentas from "./PainelFerramentas";
 import CamadaDesenho, { type Ferramenta } from "../edicao/CamadaDesenho";
 import { DialogoCompactar, DialogoCorte, DialogoNota, DialogoProteger } from "../edicao/Dialogos";
 import Organizar from "../edicao/Organizar";
@@ -91,6 +99,11 @@ interface Props {
   aoFechar: () => void;
   aoDocumento: (doc: DocumentInfo) => void;
   aoAbrirCaminho: (caminho: string) => void;
+  /** Só o documento visível reage ao teclado. */
+  ativa: boolean;
+  /** Ferramenta pedida fora do documento; `n` muda a cada pedido. */
+  pedido: { acao: Acao; n: number } | null;
+  aoCriar: () => void;
 }
 
 function digitando(e: KeyboardEvent): boolean {
@@ -98,7 +111,7 @@ function digitando(e: KeyboardEvent): boolean {
   return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
 }
 
-export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, aoDocumento, aoAbrirCaminho }: Props) {
+export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, aoDocumento, aoAbrirCaminho, ativa, pedido, aoCriar }: Props) {
   const total = doc.pages.length;
   const [zoom, setZoom] = useState(1);
   const [modoZoom, setModoZoom] = useState<ModoZoom>("largura");
@@ -128,6 +141,9 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
   useEffect(() => setTarjas([]), [doc.revision]);
   const [valores, setValores] = useState<Record<string, string>>({});
   const [campoPagina, setCampoPagina] = useState(String(atual + 1));
+  /** Mão: arrastar rola o documento em vez de selecionar texto. */
+  const [mao, setMao] = useState(false);
+  const puxando = useRef<{ x: number; y: number; esquerda: number; topo: number } | null>(null);
 
   const area = useRef<HTMLDivElement>(null);
   const paginas = useRef<(HTMLDivElement | null)[]>([]);
@@ -542,6 +558,40 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
     void alterar(() => api.historico(doc.id, refazer));
   };
 
+  useEffect(() => {
+    if (!pedido) return;
+    if (doc.protected && pedido.acao !== "proteger") return;
+    if (pedido.acao === "objetos") escolherFerramenta("objetos");
+    else setDialogo(pedido.acao);
+    // Só quando chega um pedido novo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pedido?.n]);
+
+  const excluirPagina = async () => {
+    const ok = await ask(t("painel.confirmarExclusao", { n: atual + 1 }), { title: t("painel.excluirPagina"), kind: "warning" });
+    if (!ok) return;
+    const pages = doc.pages.map((_, page) => ({ from: "doc" as const, page, rotate: 0 })).filter((p) => p.page !== atual);
+    await editar({ type: "arrange", pages, files: [] });
+  };
+
+  const usarMao = !ferramenta && mao;
+  const puxar = {
+    onPointerDown: (e: React.PointerEvent) => {
+      if (!usarMao || e.button !== 0) return;
+      const el = area.current!;
+      e.preventDefault();
+      el.setPointerCapture(e.pointerId);
+      puxando.current = { x: e.clientX, y: e.clientY, esquerda: el.scrollLeft, topo: el.scrollTop };
+    },
+    onPointerMove: (e: React.PointerEvent) => {
+      const p = puxando.current;
+      if (!p) return;
+      area.current!.scrollLeft = p.esquerda - (e.clientX - p.x);
+      area.current!.scrollTop = p.topo - (e.clientY - p.y);
+    },
+    onPointerUp: () => (puxando.current = null),
+  };
+
   // ---- Links ------------------------------------------------------------
   const aoLink = useCallback(
     async (link: PageLink) => {
@@ -563,6 +613,7 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
 
   // ---- Teclado ----------------------------------------------------------
   useEffect(() => {
+    if (!ativa) return;
     const onKey = (e: KeyboardEvent) => {
       const ctrl = e.ctrlKey || e.metaKey;
       if (ctrl && e.key.toLowerCase() === "f") {
@@ -625,7 +676,7 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [resultado, leitura, telaCheia, alternarTelaCheia, passoZoom, aplicarModo, aoFechar, irPara, layout, total, impressao, dialogo, nota, ferramenta, doc, areaEscolhida, textoAlvo, valores]);
+  }, [resultado, leitura, telaCheia, alternarTelaCheia, passoZoom, aplicarModo, aoFechar, irPara, layout, total, impressao, dialogo, nota, ferramenta, doc, areaEscolhida, textoAlvo, valores, ativa]);
 
   // ---- Páginas exibidas --------------------------------------------------
   const linhas: number[][] = useMemo(() => {
@@ -657,24 +708,38 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
       {!leitura && (
         <header className="barra" role="toolbar" aria-label={t("app.nome")}>
           <div className="barra-grupo">
-            <button className="icone" onClick={aoFechar} title={t("barra.inicio")} aria-label={t("barra.inicio")}>
-              <Home size={18} />
+            <button className="acao" onClick={aoAbrir}>
+              <FolderOpen size={18} aria-hidden />
+              {t("ferr.abrir")}
             </button>
-            <button
-              className={aba ? "icone ligado" : "icone"}
-              onClick={() => setAba(aba ? null : "miniaturas")}
-              title={t("barra.painel")}
-              aria-label={t("barra.painel")}
-              aria-pressed={!!aba}
-            >
-              <PanelLeft size={18} />
+            <button className="acao" onClick={() => aoSalvar(false)} disabled={!doc.modified && pendentes.length === 0}>
+              <Save size={18} aria-hidden />
+              {t("ferr.salvar")}
             </button>
-            <span className="barra-nome" title={doc.path}>
-              <FileText size={16} aria-hidden />
-              {doc.title || doc.fileName}
-              {doc.modified && <span title={t("barra.naoSalvo")}> •</span>}
-              {doc.pdfa && <span className="selo">{doc.pdfa}</span>}
-            </span>
+            <button className="icone" onClick={() => aoSalvar(true)} disabled={doc.protected} title={t("barra.salvarComo")} aria-label={t("barra.salvarComo")}>
+              <SaveAll size={18} />
+            </button>
+            <button className="acao" onClick={() => setImpressao(true)}>
+              <Printer size={18} aria-hidden />
+              {t("ferr.imprimir")}
+            </button>
+            <button className="acao" onClick={() => void exportarDados()} disabled={doc.protected} title={t("barra.exportarDados")} aria-label={t("barra.exportarDados")}>
+              <Download size={18} aria-hidden />
+            </button>
+            <button className="acao" onClick={() => setDialogo("pdfa")} disabled={doc.protected} title={t("pdfa.titulo")} aria-label={t("pdfa.titulo")}>
+              <Archive size={18} aria-hidden />
+            </button>
+            <button className="acao" onClick={() => setDialogo("exportar")} disabled={doc.protected} title={t("exportar.titulo")} aria-label={t("exportar.titulo")}>
+              <FileOutput size={18} aria-hidden />
+            </button>
+            <span className="separador" />
+            <button className="icone" onClick={() => aoHistorico(false)} disabled={!doc.canUndo} title={t("barra.desfazer")} aria-label={t("barra.desfazer")}>
+              <Undo2 size={18} />
+            </button>
+            <button className="icone" onClick={() => aoHistorico(true)} disabled={!doc.canRedo} title={t("barra.refazer")} aria-label={t("barra.refazer")}>
+              <Redo2 size={18} />
+            </button>
+            {doc.pdfa && <span className="selo">{doc.pdfa}</span>}
           </div>
 
           <div className="barra-grupo centro">
@@ -707,6 +772,14 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
               <ChevronRight size={18} />
             </button>
 
+            <span className="separador" />
+
+            <button className={!mao ? "icone ligado" : "icone"} onClick={() => (setMao(false), escolherFerramenta(null))} aria-pressed={!mao} title={t("ferr.selecionar")} aria-label={t("ferr.selecionar")}>
+              <MousePointer2 size={18} />
+            </button>
+            <button className={mao ? "icone ligado" : "icone"} onClick={() => (setMao(true), escolherFerramenta(null))} aria-pressed={mao} title={t("ferr.mao")} aria-label={t("ferr.mao")}>
+              <Hand size={18} />
+            </button>
             <span className="separador" />
 
             <button className="icone" onClick={() => passoZoom(-1)} title={t("barra.reduzir")} aria-label={t("barra.reduzir")}>
@@ -764,8 +837,8 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
             >
               <Search size={18} />
             </button>
-            <button className="icone" onClick={() => setImpressao(true)} title={t("barra.imprimir")} aria-label={t("barra.imprimir")}>
-              <Printer size={18} />
+            <button className={aba === "marcadores" ? "icone ligado" : "icone"} onClick={() => setAba(aba === "marcadores" ? null : "marcadores")} title={t("painel.marcadores")} aria-label={t("painel.marcadores")}>
+              <Bookmark size={18} />
             </button>
             <button className="icone" onClick={() => setLeitura(true)} title={t("barra.leitura")} aria-label={t("barra.leitura")}>
               <BookOpen size={18} />
@@ -786,9 +859,6 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
             >
               <Info size={18} />
             </button>
-            <button className="icone" onClick={aoAbrir} title={t("barra.abrir")} aria-label={t("barra.abrir")}>
-              <FolderOpen size={18} />
-            </button>
           </div>
         </header>
       )}
@@ -800,20 +870,27 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
           cor={cor}
           aoCor={setCor}
           aoFerramenta={escolherFerramenta}
-          aoExportarDados={() => void exportarDados()}
           aoMarcar={(tipo) => void marcarSelecao(tipo)}
-          aoSalvar={aoSalvar}
-          aoHistorico={aoHistorico}
           aoGirar={() => void editar({ type: "rotate", pages: [atual], degrees: 90 })}
           aoDialogo={setDialogo}
+          aoPropriedades={() => setPropriedades(true)}
         />
       )}
 
       <div className="corpo">
-        {aba && !leitura && <PainelLateral doc={doc} aba={aba} atual={atual} aoMudarAba={setAba}
+        {!leitura && (
+          <PainelLateral
+            doc={doc}
+            aba={aba}
+            atual={atual}
+            aoMudarAba={setAba}
             irPara={irPara}
             aoExcluirAnotacao={(page, index) => void editar({ type: "deleteAnnotation", page, index })}
-          />}
+            aoGirar={(degrees) => void editar({ type: "rotate", pages: [atual], degrees })}
+            aoExcluirPagina={() => void excluirPagina()}
+            aoOrganizar={() => setDialogo("organizar")}
+          />
+        )}
 
         <div className="area-wrap">
           {ferramenta === "tarja" && !leitura && (
@@ -838,7 +915,8 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
           )}
           <div
             ref={area}
-            className={`area layout-${layout}`}
+            className={`area layout-${layout}${usarMao ? " mao" : ""}`}
+            {...puxar}
             onScroll={aoRolar}
             tabIndex={0}
             aria-label={doc.title || doc.fileName}
@@ -925,6 +1003,15 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
             </div>
           )}
         </div>
+        {!leitura && (
+          <PainelFerramentas
+            bloqueado={doc.protected}
+            aoCriar={aoCriar}
+            aoFerramenta={escolherFerramenta}
+            aoDialogo={setDialogo}
+            aoComentarios={() => setAba("comentarios")}
+          />
+        )}
       </div>
 
       {impressao && <DialogoImpressao doc={doc} atual={atual} aoFechar={() => setImpressao(false)} />}

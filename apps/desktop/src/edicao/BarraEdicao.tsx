@@ -1,45 +1,40 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Barra de ferramentas de marcação e edição, com rótulos.
 import {
+  BadgeCheck,
   Circle,
   Crop,
-  Download,
   FileArchive,
-  FileOutput,
-  Archive,
-  ScanText,
-  FormInput,
+  FileKey,
+  Highlighter,
   Image,
+  ImagePlus,
+  Info,
   Link,
-  MousePointerClick,
+  MessageSquare,
+  MousePointer2,
   PanelTop,
+  Pencil,
+  RotateCw,
+  Shapes,
   Signature,
+  Square,
   SquarePlus,
   Stamp,
-  Type,
-  Highlighter,
-  LayoutGrid,
-  Lock,
-  Pencil,
-  Redo2,
-  RotateCw,
-  Save,
-  SaveAll,
-  Square,
-  StickyNote,
   Strikethrough,
+  TextCursorInput,
+  Type,
   Underline,
-  Undo2,
-  BadgeCheck,
-  Eraser,
-  FileKey,
-  GitCompare,
-  RectangleHorizontal,
 } from "lucide-react";
 import type { DocumentInfo, TipoAnotacao } from "../api";
 import { t, type Chave } from "../i18n";
+import Menu from "../componentes/Menu";
 import type { Ferramenta } from "./CamadaDesenho";
 
 export type Dialogo = "organizar" | "corte" | "compactar" | "proteger" | "cabecalho" | "marca" | "assinatura" | "exportar" | "ocr" | "pdfa" | "higienizar" | "certificado" | "validar" | "comparar";
+
+/** O que a tela inicial pede ao abrir um documento. */
+export type Acao = Dialogo | "objetos";
 
 interface Props {
   doc: DocumentInfo;
@@ -48,75 +43,101 @@ interface Props {
   aoCor: (cor: string) => void;
   aoFerramenta: (f: Ferramenta | null) => void;
   aoMarcar: (tipo: TipoAnotacao) => void;
-  aoSalvar: (comoNovo: boolean) => void;
-  aoHistorico: (refazer: boolean) => void;
   aoGirar: () => void;
   aoDialogo: (d: Dialogo) => void;
-  aoExportarDados: () => void;
+  aoPropriedades: () => void;
 }
 
 export default function BarraEdicao(p: Props) {
   const bloqueado = p.doc.protected;
-  const botao = (rotulo: Chave, Icone: typeof Save, acao: () => void, desabilitado = false, ligado?: boolean) => (
+  const botao = (rotulo: Chave, Icone: typeof Type, acao: () => void, ligado?: boolean, desabilitado = bloqueado, dica?: Chave) => (
     <button
       type="button"
-      className={ligado ? "icone ligado" : "icone"}
+      className={ligado ? "acao ligado" : "acao"}
       // Não desfaz a seleção de texto antes de marcar.
       onMouseDown={(e) => e.preventDefault()}
       onClick={acao}
       disabled={desabilitado}
-      title={t(rotulo)}
-      aria-label={t(rotulo)}
       aria-pressed={ligado}
+      title={dica && t(dica)}
     >
-      <Icone size={18} />
+      <Icone size={18} aria-hidden />
+      {t(rotulo)}
     </button>
   );
-  const ferramenta = (id: Ferramenta, rotulo: Chave, Icone: typeof Save) =>
-    botao(rotulo, Icone, () => p.aoFerramenta(p.ferramenta === id ? null : id), bloqueado, p.ferramenta === id);
+  const soIcone = (rotulo: Chave, Icone: typeof Type, acao: () => void, ligado?: boolean, desabilitado = bloqueado) => (
+    <button
+      type="button"
+      className={ligado ? "acao ligado" : "acao"}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={acao}
+      disabled={desabilitado}
+      aria-pressed={ligado}
+      aria-label={t(rotulo)}
+      title={t(rotulo)}
+    >
+      <Icone size={18} aria-hidden />
+    </button>
+  );
+  const ferramenta = (id: Ferramenta, rotulo: Chave, Icone: typeof Type) =>
+    botao(rotulo, Icone, () => p.aoFerramenta(p.ferramenta === id ? null : id), p.ferramenta === id);
+  const item = (rotulo: Chave, Icone: typeof Type, acao: () => void) => ({
+    rotulo: t(rotulo),
+    icone: <Icone size={17} aria-hidden />,
+    acao,
+    desabilitado: bloqueado,
+  });
+  const usar = (f: Ferramenta) => () => p.aoFerramenta(f);
+  const abrir = (d: Dialogo) => () => p.aoDialogo(d);
 
   return (
     <div className="barra-edicao" role="toolbar" aria-label={t("barra.edicao")}>
-      {botao("barra.salvar", Save, () => p.aoSalvar(false), !p.doc.modified)}
-      {botao("barra.salvarComo", SaveAll, () => p.aoSalvar(true), bloqueado)}
-      {botao("barra.desfazer", Undo2, () => p.aoHistorico(false), !p.doc.canUndo)}
-      {botao("barra.refazer", Redo2, () => p.aoHistorico(true), !p.doc.canRedo)}
-      <span className="separador" />
-      {botao("anot.Highlight", Highlighter, () => p.aoMarcar("highlight"), bloqueado)}
-      {botao("anot.Underline", Underline, () => p.aoMarcar("underline"), bloqueado)}
-      {botao("anot.Strikeout", Strikethrough, () => p.aoMarcar("strikeOut"), bloqueado)}
-      {ferramenta("nota", "anot.Text", StickyNote)}
-      {ferramenta("desenho", "anot.Ink", Pencil)}
-      {ferramenta("retangulo", "anot.Square", Square)}
-      {ferramenta("elipse", "anot.Circle", Circle)}
+      {soIcone("ferr.selecionar", MousePointer2, () => p.aoFerramenta(null), p.ferramenta === null, false)}
+      {soIcone("ferr.texto", TextCursorInput, () => p.aoFerramenta(p.ferramenta === "objetos" ? null : "objetos"), p.ferramenta === "objetos")}
+      {soIcone("ferr.adicionarTexto", Type, () => p.aoFerramenta(p.ferramenta === "texto" ? null : "texto"), p.ferramenta === "texto")}
+      {soIcone("ferr.desenhar", Pencil, () => p.aoFerramenta(p.ferramenta === "desenho" ? null : "desenho"), p.ferramenta === "desenho")}
+      {botao("ferr.realcar", Highlighter, () => p.aoMarcar("highlight"))}
       <input type="color" value={p.cor} onChange={(e) => p.aoCor(e.target.value)} aria-label={t("barra.cor")} title={t("barra.cor")} />
+      {soIcone("ferr.sublinhar", Underline, () => p.aoMarcar("underline"))}
+      {soIcone("ferr.tachar", Strikethrough, () => p.aoMarcar("strikeOut"))}
       <span className="separador" />
-      {ferramenta("objetos", "barra.editarObjetos", MousePointerClick)}
-      {ferramenta("texto", "texto.novo", Type)}
-      {ferramenta("imagem", "barra.imagem", Image)}
-      {ferramenta("link", "link.titulo", Link)}
-      {botao("assinatura.titulo", Signature, () => p.aoDialogo("assinatura"), bloqueado, p.ferramenta === "assinar")}
-      {botao("cabecalho.titulo", PanelTop, () => p.aoDialogo("cabecalho"), bloqueado)}
-      {botao("marca.titulo", Stamp, () => p.aoDialogo("marca"), bloqueado)}
+      {ferramenta("nota", "ferr.comentario", MessageSquare)}
+      <Menu
+        rotulo={t("ferr.forma")}
+        titulo={t("ferr.forma")}
+        icone={<Shapes size={18} aria-hidden />}
+        ligado={p.ferramenta === "retangulo" || p.ferramenta === "elipse"}
+        itens={[item("anot.Square", Square, usar("retangulo")), item("anot.Circle", Circle, usar("elipse"))]}
+      />
+      <Menu
+        rotulo={t("ferr.inserir")}
+        titulo={t("ferr.inserir")}
+        icone={<ImagePlus size={18} aria-hidden />}
+        ligado={p.ferramenta === "imagem" || p.ferramenta === "link" || p.ferramenta === "campo"}
+        itens={[
+          item("barra.imagem", Image, usar("imagem")),
+          item("link.titulo", Link, usar("link")),
+          item("campo.titulo", SquarePlus, usar("campo")),
+          item("cabecalho.titulo", PanelTop, abrir("cabecalho")),
+          item("marca.titulo", Stamp, abrir("marca")),
+        ]}
+      />
+      <Menu
+        rotulo={t("ferr.assinar")}
+        titulo={t("ferr.assinar")}
+        icone={<Signature size={18} aria-hidden />}
+        ligado={p.ferramenta === "assinar"}
+        itens={[
+          item("assinatura.titulo", Signature, abrir("assinatura")),
+          item("certificado.titulo", FileKey, abrir("certificado")),
+          item("validar.titulo", BadgeCheck, abrir("validar")),
+        ]}
+      />
       <span className="separador" />
-      {ferramenta("formulario", "barra.preencher", FormInput)}
-      {ferramenta("campo", "campo.titulo", SquarePlus)}
-      {botao("barra.exportarDados", Download, p.aoExportarDados, bloqueado)}
-      <span className="separador" />
-      {botao("barra.organizar", LayoutGrid, () => p.aoDialogo("organizar"), bloqueado)}
-      {botao("barra.girar", RotateCw, p.aoGirar, bloqueado)}
-      {botao("corte.titulo", Crop, () => p.aoDialogo("corte"), bloqueado)}
-      {botao("exportar.titulo", FileOutput, () => p.aoDialogo("exportar"), bloqueado)}
-      {botao("ocr.titulo", ScanText, () => p.aoDialogo("ocr"), bloqueado)}
-      {botao("pdfa.titulo", Archive, () => p.aoDialogo("pdfa"), bloqueado)}
-      {botao("compactar.titulo", FileArchive, () => p.aoDialogo("compactar"), bloqueado)}
-      <span className="separador" />
-      {ferramenta("tarja", "tarja.titulo", RectangleHorizontal)}
-      {botao("higiene.titulo", Eraser, () => p.aoDialogo("higienizar"), bloqueado)}
-      {botao("certificado.titulo", FileKey, () => p.aoDialogo("certificado"), bloqueado)}
-      {botao("validar.titulo", BadgeCheck, () => p.aoDialogo("validar"), bloqueado)}
-      {botao("comparar.titulo", GitCompare, () => p.aoDialogo("comparar"), bloqueado)}
-      {botao(bloqueado ? "proteger.removerTitulo" : "proteger.titulo", Lock, () => p.aoDialogo("proteger"))}
+      {soIcone("barra.girar", RotateCw, p.aoGirar)}
+      {botao("ferr.cortar", Crop, abrir("corte"), undefined, bloqueado, "corte.titulo")}
+      {botao("compactar.titulo", FileArchive, abrir("compactar"))}
+      {soIcone("barra.propriedades", Info, p.aoPropriedades, undefined, false)}
       {bloqueado && <span className="dica">{t("barra.protegido")}</span>}
     </div>
   );

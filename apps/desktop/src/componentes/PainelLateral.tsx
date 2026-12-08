@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { memo, useEffect, useRef, useState } from "react";
 import { save, message } from "@tauri-apps/plugin-dialog";
-import { Bookmark, ChevronDown, ChevronRight, Download, LayoutGrid, MessageSquare, Paperclip, Trash2 } from "lucide-react";
+import { Bookmark, ChevronDown, ChevronRight, Download, LayoutGrid, MessageSquare, Paperclip, RotateCcw, RotateCw, Trash2, X } from "lucide-react";
 import { api, urlPagina, type AnnotationInfo, type DocumentInfo, type OutlineItem } from "../api";
 import { dataPdf, formatarData, formatarTamanho, t, temChave } from "../i18n";
 import { tamanhoExibido } from "./geometria";
@@ -10,9 +10,13 @@ export type Aba = "miniaturas" | "marcadores" | "anexos" | "comentarios";
 
 interface Props {
   doc: DocumentInfo;
-  aba: Aba;
+  /** `null` deixa só o trilho de ícones. */
+  aba: Aba | null;
   atual: number;
-  aoMudarAba: (aba: Aba) => void;
+  aoMudarAba: (aba: Aba | null) => void;
+  aoGirar: (graus: number) => void;
+  aoExcluirPagina: () => void;
+  aoOrganizar: () => void;
   irPara: (pagina: number) => void;
   aoExcluirAnotacao: (pagina: number, indice: number) => void;
 }
@@ -24,34 +28,55 @@ const ABAS: { id: Aba; icone: typeof LayoutGrid; rotulo: Parameters<typeof t>[0]
   { id: "comentarios", icone: MessageSquare, rotulo: "painel.comentarios" },
 ];
 
-export default function PainelLateral({ doc, aba, atual, aoMudarAba, irPara, aoExcluirAnotacao }: Props) {
+export default function PainelLateral(p: Props) {
+  const { doc, aba, atual, aoMudarAba, irPara, aoExcluirAnotacao } = p;
+  const acao = (rotulo: string, filho: React.ReactNode, aoClicar: () => void, desabilitado = false) => (
+    <button type="button" className="icone" title={rotulo} aria-label={rotulo} onClick={aoClicar} disabled={doc.protected || desabilitado}>
+      {filho}
+    </button>
+  );
   return (
-    <aside className="painel" aria-label={t("barra.painel")}>
-      <div className="painel-abas" role="tablist">
+    <>
+      <nav className="trilho" aria-label={t("barra.painel")}>
         {ABAS.map(({ id, icone: Icone, rotulo }) => (
           <button
             key={id}
-            role="tab"
-            aria-selected={aba === id}
-            className={aba === id ? "aba ativa" : "aba"}
-            onClick={() => aoMudarAba(id)}
-            title={t(rotulo)}
-            aria-label={t(rotulo)}
+            aria-pressed={aba === id}
+            className={aba === id ? "ligado" : ""}
+            onClick={() => aoMudarAba(aba === id ? null : id)}
           >
-            <Icone size={18} />
-            {id === "anexos" && doc.attachments.length > 0 && (
-              <span className="contador">{doc.attachments.length}</span>
-            )}
+            <Icone size={22} aria-hidden />
+            {t(rotulo)}
+            {id === "anexos" && doc.attachments.length > 0 && <span className="contador">{doc.attachments.length}</span>}
           </button>
         ))}
-      </div>
-      <div className="painel-conteudo" role="tabpanel">
-        {aba === "miniaturas" && <Miniaturas doc={doc} atual={atual} irPara={irPara} />}
-        {aba === "marcadores" && <Marcadores itens={doc.outline} atual={atual} irPara={irPara} />}
-        {aba === "anexos" && <Anexos doc={doc} />}
-        {aba === "comentarios" && <Comentarios doc={doc} irPara={irPara} aoExcluir={aoExcluirAnotacao} />}
-      </div>
-    </aside>
+      </nav>
+      {aba && (
+        <aside className="painel">
+          <header className="painel-topo">
+            <strong>{t(ABAS.find((a) => a.id === aba)!.rotulo)}</strong>
+            <button type="button" className="icone" onClick={() => aoMudarAba(null)} aria-label={t("prop.fechar")} title={t("prop.fechar")}>
+              <X size={16} />
+            </button>
+          </header>
+          {aba === "miniaturas" && (
+            <div className="painel-acoes">
+              {acao(t("barra.organizar"), <LayoutGrid size={18} />, p.aoOrganizar)}
+              <span className="separador" />
+              {acao(t("painel.excluirPagina"), <Trash2 size={18} />, p.aoExcluirPagina, doc.pages.length < 2)}
+              {acao(t("painel.girarEsquerda"), <RotateCcw size={18} />, () => p.aoGirar(270))}
+              {acao(t("barra.girar"), <RotateCw size={18} />, () => p.aoGirar(90))}
+            </div>
+          )}
+          <div className="painel-conteudo">
+            {aba === "miniaturas" && <Miniaturas doc={doc} atual={atual} irPara={irPara} />}
+            {aba === "marcadores" && <Marcadores itens={doc.outline} atual={atual} irPara={irPara} />}
+            {aba === "anexos" && <Anexos doc={doc} />}
+            {aba === "comentarios" && <Comentarios doc={doc} irPara={irPara} aoExcluir={aoExcluirAnotacao} />}
+          </div>
+        </aside>
+      )}
+    </>
   );
 }
 
