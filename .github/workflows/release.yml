@@ -66,6 +66,8 @@ jobs:
           test "v$versao" = "$GITHUB_REF_NAME" || { echo "A tag $GITHUB_REF_NAME não corresponde à versão $versao"; exit 1; }
       - uses: tauri-apps/tauri-action@v0
         env:
+          # O strip do linuxdeploy (AppImage) falha com bibliotecas recentes.
+          NO_STRIP: "true"
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}

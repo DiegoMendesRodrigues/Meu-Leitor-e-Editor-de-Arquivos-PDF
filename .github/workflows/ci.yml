@@ -80,8 +80,16 @@ jobs:
           sudo apt-get install -y ghostscript
           sh scripts/obter-verapdf.sh
           VERAPDF=$PWD/.verapdf/verapdf cargo test -p pdf-core --test verapdf -- --ignored
-      - run: pnpm tauri build
+      # Os testes já rodaram: a compilação de depuração só ocuparia disco.
+      - name: Apagar a compilação de testes
+        shell: bash
+        run: rm -rf target/debug
+      # NO_STRIP: o strip do linuxdeploy (AppImage) falha com bibliotecas
+      # recentes, como as do Piper e do ONNX Runtime.
+      - run: pnpm tauri build --verbose
         working-directory: apps/desktop
+        env:
+          NO_STRIP: "true"
       - name: Testes de ponta a ponta (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -103,8 +111,18 @@ jobs:
   # confere as dependências declaradas (tesseract, ghostscript).
   fedora:
     runs-on: ubuntu-latest
-    container: fedora:latest
+    container:
+      image: fedora:latest
+      # Pastas grandes do executor, montadas para serem esvaziadas: sem isso
+      # o disco acaba durante a compilação.
+      volumes:
+        - /usr/share/dotnet:/livre/dotnet
+        - /usr/local/lib/android:/livre/android
+        - /opt/ghc:/livre/ghc
+        - /opt/hostedtoolcache/CodeQL:/livre/codeql
     steps:
+      - name: Liberar espaço em disco
+        run: rm -rf /livre/dotnet/* /livre/android/* /livre/ghc/* /livre/codeql/* && df -h /
       - name: Dependências do Fedora
         run: |
           dnf install -y git gcc gcc-c++ make curl wget file tar gzip xz unzip rpm-build             webkit2gtk4.1-devel openssl-devel librsvg2-devel libappindicator-gtk3-devel libxdo-devel
@@ -127,6 +145,7 @@ jobs:
       - run: pnpm test
         working-directory: apps/desktop
       - run: cargo test --workspace
+      - run: rm -rf target/debug
       - run: pnpm tauri build --bundles rpm
         working-directory: apps/desktop
       - name: Instalar o .rpm
