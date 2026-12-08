@@ -22,11 +22,22 @@ fn failed(e: impl std::fmt::Display) -> PdfError {
     PdfError::Convert(e.to_string())
 }
 
-/// Procura um programa no PATH e nos locais de instalação comuns.
+/// Pastas dos programas que vêm com o aplicativo (Tesseract, Ghostscript).
+static BUNDLED: std::sync::RwLock<Vec<PathBuf>> = std::sync::RwLock::new(Vec::new());
+
+/// Define as pastas onde procurar primeiro os programas incluídos no aplicativo.
+pub fn set_bundled_dirs(dirs: Vec<PathBuf>) {
+    if let Ok(mut b) = BUNDLED.write() {
+        *b = dirs;
+    }
+}
+
+/// Procura um programa nas pastas do aplicativo, no PATH e nos locais de instalação comuns.
 pub fn find_program(names: &[&str], folders: &[&str]) -> Option<PathBuf> {
     let path = std::env::var_os("PATH").unwrap_or_default();
     let extensions: &[&str] = if cfg!(windows) { &[".exe"] } else { &[""] };
-    let mut dirs: Vec<PathBuf> = std::env::split_paths(&path).collect();
+    let mut dirs: Vec<PathBuf> = BUNDLED.read().map(|b| b.clone()).unwrap_or_default();
+    dirs.extend(std::env::split_paths(&path));
     if cfg!(windows) {
         for root in ["ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"] {
             if let Some(root) = std::env::var_os(root) {
@@ -415,4 +426,20 @@ pub fn write_temp(dir: &TempDir, name: &str, bytes: &[u8]) -> Result<PathBuf, Pd
     let path = dir.0.join(name);
     File::create(&path).and_then(|mut f| f.write_all(bytes)).map_err(failed)?;
     Ok(path)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn programa_incluido_tem_preferencia() {
+        let pasta = TempDir::new().unwrap();
+        let nome = if cfg!(windows) { "programa-de-teste-mlp.exe" } else { "programa-de-teste-mlp" };
+        std::fs::write(pasta.0.join(nome), b"").unwrap();
+        assert_eq!(find_program(&["programa-de-teste-mlp"], &[]), None);
+        set_bundled_dirs(vec![pasta.0.clone()]);
+        assert_eq!(find_program(&["programa-de-teste-mlp"], &[]), Some(pasta.0.join(nome)));
+        set_bundled_dirs(Vec::new());
+    }
 }

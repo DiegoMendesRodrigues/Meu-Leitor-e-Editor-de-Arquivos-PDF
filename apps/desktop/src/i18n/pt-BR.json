@@ -564,6 +564,7 @@
   "voz.pausar": "Pausar",
   "voz.continuar": "Continuar",
   "voz.velocidade": "Velocidade",
+  "voz.semVoz": "Nenhuma voz em português foi encontrada. Reinstale o aplicativo para recuperar a voz incluída.",
   "acess.titulo": "Acessibilidade",
   "acess.verificar": "Verificação",
   "acess.marcacao": "Marcação e ordem de leitura",

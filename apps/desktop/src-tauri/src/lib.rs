@@ -488,25 +488,6 @@ async fn sintetizar(app: AppHandle, texto: String, velocidade: f32) -> Result<ta
     Ok(tauri::ipc::Response::new(audio))
 }
 
-/// Leitura em voz alta pelo speech-dispatcher, quando o WebView não tem vozes (Linux).
-#[tauri::command]
-async fn falar(texto: String, velocidade: f32) -> Result<(), PdfError> {
-    em_segundo_plano(move || {
-        let taxa = ((velocidade - 1.0) * 100.0).clamp(-100.0, 100.0) as i32;
-        std::process::Command::new("spd-say")
-            .args(["--wait", "-l", "pt-BR", "-r", &taxa.to_string(), "--", &texto])
-            .status()
-            .map_err(|e| PdfError::Other(format!("voz: {e}")))?;
-        Ok(())
-    })
-    .await
-}
-
-#[tauri::command]
-fn parar_fala() {
-    let _ = std::process::Command::new("spd-say").arg("--cancel").status();
-}
-
 #[tauri::command]
 async fn comparar(estado: State<'_, Estado>, original: u32, novo: u32) -> Result<Comparison, PdfError> {
     let motor = estado.motor()?;
@@ -582,6 +563,23 @@ fn pastas_modelos(app: &AppHandle) -> Vec<PathBuf> {
     instalados.into_iter().chain([PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("modelos")]).collect()
 }
 
+/// Pastas do Tesseract e do Ghostscript que vêm com o aplicativo
+/// (scripts/obter-tesseract e obter-ghostscript). No Linux vêm do sistema.
+fn pastas_programas(app: &AppHandle) -> Vec<PathBuf> {
+    let base: Vec<PathBuf> = app
+        .path()
+        .resource_dir()
+        .ok()
+        .into_iter()
+        .chain([PathBuf::from(env!("CARGO_MANIFEST_DIR"))])
+        .collect();
+    ["tesseract", "ghostscript"]
+        .iter()
+        .flat_map(|nome| base.iter().map(move |b| b.join(nome)))
+        .filter(|p| p.is_dir())
+        .collect()
+}
+
 /// Imagem de página: `pdfpage://localhost/<documento>/<pagina>/<largura>`.
 fn renderizar_pagina(app: &AppHandle, caminho: &str) -> Response<Vec<u8>> {
     let erro = |status: StatusCode| Response::builder().status(status).body(Vec::new()).unwrap();
@@ -615,6 +613,7 @@ pub fn run() {
         })
         .setup(|app| {
             let handle = app.handle();
+            pdf_core::import::set_bundled_dirs(pastas_programas(handle));
             let motor = PdfEngine::start(pastas_pdfium(handle), pastas_fontes(handle)).map(Arc::new).map_err(|e| e.to_string());
             let recentes = app
                 .path()
@@ -679,8 +678,6 @@ pub fn run() {
             acessibilidade,
             marcacao,
             padroes,
-            falar,
-            parar_fala,
             certificados,
             certificados_token,
             tem_voz_neural,
