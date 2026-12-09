@@ -94,10 +94,16 @@ jobs:
           LD_LIBRARY_PATH: ${{ github.workspace }}/apps/desktop/src-tauri/voz
       - name: Testes de ponta a ponta (Linux)
         if: runner.os == 'Linux'
+        # Os testes conferem os textos em pt-BR; o app segue o idioma do sistema.
         run: |
+          sudo locale-gen pt_BR.UTF-8
           cargo install tauri-driver --locked
           xvfb-run --auto-servernum pnpm test:e2e
         working-directory: apps/desktop
+        env:
+          LANG: pt_BR.UTF-8
+          LANGUAGE: pt_BR
+          LC_ALL: pt_BR.UTF-8
       - uses: actions/upload-artifact@v4
         with:
           name: instaladores-${{ runner.os }}
