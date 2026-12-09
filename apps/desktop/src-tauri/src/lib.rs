@@ -7,6 +7,7 @@ mod ia;
 mod versoes;
 mod impressao;
 mod recentes;
+mod relatorios;
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -42,6 +43,7 @@ struct Estado {
     assinaturas: Option<Mutex<Modelos>>,
     arquivos_iniciais: Mutex<Vec<String>>,
     versoes: Arc<Mutex<versoes::Versoes>>,
+    relatorios: Arc<Mutex<relatorios::Indice>>,
 }
 
 impl Estado {
@@ -250,6 +252,195 @@ async fn com_versoes<T: Send + 'static>(
     .map_err(|e| erro::erro("outro", e))?
 }
 
+async fn com_indice<T: Send + 'static>(
+    estado: &State<'_, Estado>,
+    f: impl FnOnce(&mut relatorios::Indice) -> Result<T, erro::Erro> + Send + 'static,
+) -> Result<T, erro::Erro> {
+    let indice = estado.relatorios.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut i = indice.lock().map_err(|e| erro::erro("relatorioBanco", e))?;
+        f(&mut i)
+    })
+    .await
+    .map_err(|e| erro::erro("outro", e))?
+}
+
+#[tauri::command]
+async fn rel_colecoes(estado: State<'_, Estado>) -> Result<Vec<relatorios::Colecao>, erro::Erro> {
+    com_indice(&estado, |i| i.colecoes()).await
+}
+
+#[tauri::command]
+async fn rel_criar(estado: State<'_, Estado>, nome: String) -> Result<String, erro::Erro> {
+    com_indice(&estado, move |i| i.criar_colecao(&nome)).await
+}
+
+#[tauri::command]
+async fn rel_excluir(estado: State<'_, Estado>, id: String) -> Result<(), erro::Erro> {
+    com_indice(&estado, move |i| i.excluir_colecao(&id)).await
+}
+
+#[tauri::command]
+async fn rel_adicionar(estado: State<'_, Estado>, colecao: String, caminhos: Vec<String>) -> Result<(), erro::Erro> {
+    com_indice(&estado, move |i| i.adicionar(&colecao, &caminhos)).await
+}
+
+#[tauri::command]
+async fn rel_remover(estado: State<'_, Estado>, colecao: String, caminho: String) -> Result<(), erro::Erro> {
+    com_indice(&estado, move |i| i.remover(&colecao, &caminho)).await
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ProgressoIndice {
+    atual: u32,
+    total: u32,
+    nome: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct FalhaIndice {
+    nome: String,
+    erro: erro::Erro,
+}
+
+/// Extrai o texto de cada página; páginas sem texto passam pelo OCR, se houver.
+fn extrair_paginas(motor: &RemoteEngine, caminho: &str) -> Result<Vec<relatorios::PaginaExtraida>, PdfError> {
+    let doc = motor.open(PathBuf::from(caminho), None)?;
+    let resultado = (|| {
+        let textos = motor.document_text(doc.id)?;
+        let vazias: Vec<u32> = textos.iter().enumerate().filter(|(_, t)| t.trim().is_empty()).map(|(i, _)| i as u32).collect();
+        let mut ocr: std::collections::HashMap<u32, (String, f32)> = std::collections::HashMap::new();
+        if !vazias.is_empty() && pdf_core::import::find_program(&["tesseract"], &["Tesseract-OCR"]).is_some() {
+            for (pagina, palavras) in motor.recognize(doc.id, vazias).unwrap_or_default() {
+                if palavras.is_empty() {
+                    continue;
+                }
+                let confianca = palavras.iter().map(|p| p.confidence).sum::<f32>() / palavras.len() as f32;
+                let texto = palavras.into_iter().map(|p| p.text).collect::<Vec<_>>().join(" ");
+                ocr.insert(pagina, (texto, confianca));
+            }
+        }
+        Ok(textos
+            .into_iter()
+            .enumerate()
+            .map(|(i, texto)| match ocr.remove(&(i as u32)) {
+                Some((texto, confianca)) => relatorios::PaginaExtraida { texto, ocr: true, confianca: Some(confianca) },
+                None => relatorios::PaginaExtraida { texto, ocr: false, confianca: None },
+            })
+            .collect())
+    })();
+    let _ = motor.close(doc.id);
+    resultado
+}
+
+/// Indexa os arquivos novos ou alterados da coleção.
+#[tauri::command]
+async fn rel_indexar(
+    estado: State<'_, Estado>,
+    colecao: String,
+    canal: Channel<ProgressoIndice>,
+) -> Result<Vec<FalhaIndice>, erro::Erro> {
+    let motor = estado.motor()?;
+    let indice = estado.relatorios.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let fontes = indice
+            .lock()
+            .map_err(|e| erro::erro("relatorioBanco", e))?
+            .colecoes()?
+            .into_iter()
+            .find(|c| c.id == colecao)
+            .map(|c| c.fontes)
+            .unwrap_or_default();
+        let total = fontes.len() as u32;
+        let mut falhas = Vec::new();
+        for (n, fonte) in fontes.into_iter().enumerate() {
+            if ia::CANCELAR.load(std::sync::atomic::Ordering::Relaxed) {
+                break;
+            }
+            let _ = canal.send(ProgressoIndice { atual: n as u32 + 1, total, nome: fonte.nome.clone() });
+            let feito = (|| {
+                let sha = indice.lock().map_err(|e| erro::erro("relatorioBanco", e))?.precisa_indexar(&colecao, &fonte.caminho)?;
+                let Some(sha) = sha else { return Ok(()) };
+                let paginas = extrair_paginas(&motor, &fonte.caminho)?;
+                indice.lock().map_err(|e| erro::erro("relatorioBanco", e))?.indexar(&colecao, &fonte.caminho, &sha, &paginas)?;
+                Ok::<(), erro::Erro>(())
+            })();
+            if let Err(erro) = feito {
+                falhas.push(FalhaIndice { nome: fonte.nome, erro });
+            }
+        }
+        Ok(falhas)
+    })
+    .await
+    .map_err(|e| erro::erro("outro", e))?
+}
+
+#[tauri::command]
+async fn rel_preparar(
+    estado: State<'_, Estado>,
+    colecao: String,
+    modelo: relatorios::Modelo,
+    instrucao: String,
+) -> Result<relatorios::Preparo, erro::Erro> {
+    com_indice(&estado, move |i| i.preparar(&colecao, modelo, &instrucao)).await
+}
+
+/// Gera o relatório com os trechos aprovados pelo usuário. O texto dos
+/// trechos é relido do índice; a interface só escolhe quais.
+#[tauri::command]
+async fn rel_gerar(
+    estado: State<'_, Estado>,
+    colecao: String,
+    modelo: relatorios::Modelo,
+    instrucao: String,
+    evidencias: Vec<relatorios::Evidencia>,
+    provedor: ia::Provedor,
+    idioma: String,
+    canal: Channel<String>,
+) -> Result<relatorios::Relatorio, erro::Erro> {
+    let indice = estado.relatorios.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        ia::CANCELAR.store(false, std::sync::atomic::Ordering::Relaxed);
+        let evidencias = indice.lock().map_err(|e| erro::erro("relatorioBanco", e))?.conferir(&colecao, &evidencias)?;
+        if evidencias.is_empty() {
+            return Err(erro::erro("relatorioSemTrechos", ""));
+        }
+        let pedido = relatorios::pedido(modelo, &instrucao, &evidencias);
+        if provedor != ia::Provedor::Local {
+            let nome = format!("{provedor:?}").to_lowercase();
+            indice.lock().map_err(|e| erro::erro("relatorioBanco", e))?.registrar_recibo(&nome, &colecao, &evidencias, &pedido)?;
+        }
+        let mut texto = String::new();
+        ia::gerar(provedor, &relatorios::instrucoes(&idioma), pedido, &mut |t| {
+            texto.push_str(t);
+            let _ = canal.send(t.to_string());
+        })?;
+        Ok(relatorios::validar_citacoes(&texto, &evidencias))
+    })
+    .await
+    .map_err(|e| erro::erro("outro", e))?
+}
+
+/// Grava o relatório em Markdown, HTML (montado pela interface) ou PDF.
+#[tauri::command]
+async fn rel_exportar(estado: State<'_, Estado>, conteudo: String, formato: String, destino: String) -> Result<(), erro::Erro> {
+    let motor = estado.motor()?;
+    tauri::async_runtime::spawn_blocking(move || match formato.as_str() {
+        "md" | "html" => versoes::gravar_atomico(std::path::Path::new(&destino), conteudo.as_bytes()).map_err(|e| erro::erro("relatorioArquivo", e)),
+        "pdf" => {
+            let pasta = pdf_core::import::TempDir::new()?;
+            let texto = pdf_core::import::write_temp(&pasta, "relatorio.txt", conteudo.as_bytes())?;
+            motor.create_pdf(vec![texto], None, PathBuf::from(destino))?;
+            Ok(())
+        }
+        _ => Err(erro::erro("outro", formato)),
+    })
+    .await
+    .map_err(|e| erro::erro("outro", e))?
+}
+
 #[tauri::command]
 async fn versoes_listar(estado: State<'_, Estado>, caminho: String) -> Result<versoes::Historico, erro::Erro> {
     com_versoes(&estado, move |v| v.listar(std::path::Path::new(&caminho))).await
@@ -449,6 +640,11 @@ fn ia_salvar_chave(provedor: ia::Provedor, chave: String) -> Result<(), ia::Erro
 }
 
 #[tauri::command]
+fn ia_configurar_local(config: ia::ConfigLocal) -> Result<(), ia::Erro> {
+    ia::configurar_local(config)
+}
+
+#[tauri::command]
 fn ia_cancelar() {
     ia::CANCELAR.store(true, std::sync::atomic::Ordering::Relaxed);
 }
@@ -464,6 +660,7 @@ async fn texto_documento(estado: State<'_, Estado>, id: u32) -> Result<Vec<Strin
 async fn ia_perguntar(
     estado: State<'_, Estado>,
     provedor: ia::Provedor,
+    idioma: String,
     id: u32,
     mensagens: Vec<ia::Mensagem>,
     canal: Channel<String>,
@@ -471,7 +668,7 @@ async fn ia_perguntar(
     let motor = estado.motor()?;
     tauri::async_runtime::spawn_blocking(move || {
         let paginas = motor.document_text(id)?;
-        ia::perguntar(provedor, paginas, mensagens, &mut |t| {
+        ia::perguntar(provedor, &idioma, paginas, mensagens, &mut |t| {
             let _ = canal.send(t.to_string());
         })
     })
@@ -775,8 +972,15 @@ pub fn run() {
                 versoes::Versoes::abrir(pasta_dados.join("versoes"))
                     .unwrap_or_else(|_| versoes::Versoes::em_memoria(std::env::temp_dir().join("meu-leitor-pdf-versoes")))
             };
+            let indice = if teste {
+                relatorios::Indice::em_memoria()
+            } else {
+                std::fs::create_dir_all(&pasta_dados).ok();
+                relatorios::Indice::abrir(&relatorios::arquivo_indice(&pasta_dados)).unwrap_or_else(|_| relatorios::Indice::em_memoria())
+            };
             app.manage(Estado {
                 versoes: Arc::new(Mutex::new(historico)),
+                relatorios: Arc::new(Mutex::new(indice)),
                 motor,
                 assinaturas,
                 recentes: Mutex::new(recentes),
@@ -816,6 +1020,7 @@ pub fn run() {
             ia_tem_chave,
             ia_salvar_chave,
             ia_cancelar,
+            ia_configurar_local,
             ia_perguntar,
             ia_sensiveis,
             texto_documento,
@@ -838,6 +1043,15 @@ pub fn run() {
             remover_recente,
             guardar_pagina,
             versoes_listar,
+            rel_colecoes,
+            rel_criar,
+            rel_excluir,
+            rel_adicionar,
+            rel_remover,
+            rel_indexar,
+            rel_preparar,
+            rel_gerar,
+            rel_exportar,
             versoes_criar,
             versoes_restaurar,
             versoes_excluir,

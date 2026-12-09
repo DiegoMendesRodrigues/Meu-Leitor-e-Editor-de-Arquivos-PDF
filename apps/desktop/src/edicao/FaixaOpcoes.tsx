@@ -14,6 +14,7 @@ import {
   Download,
   Eraser,
   FileArchive,
+  FileChartColumn,
   FileKey,
   FileOutput,
   FilePlus,
@@ -83,6 +84,7 @@ interface Props {
   aoDialogo: (d: Dialogo) => void;
   aoPadrao: (nivel: NivelPdfa) => void;
   aoMarcador: () => void;
+  aoRelatorios: () => void;
   aoAbrir: () => void;
   aoSalvar: (comoNovo: boolean) => void;
   aoImprimir: () => void;
@@ -320,6 +322,7 @@ export default function FaixaOpcoes(p: Props) {
       grupo(
         "faixa.g.ia",
         botao("faixa.assistente", Sparkles, p.aoIA, { ...livre, dica: "ia.titulo" }),
+        botao("faixa.relatorios", FileChartColumn, p.aoRelatorios, { ...livre, dica: "rel.titulo" }),
         botao("faixa.lerVoz", Volume2, p.aoVoz, { ...livre, dica: "voz.titulo" }),
       ),
       grupo(

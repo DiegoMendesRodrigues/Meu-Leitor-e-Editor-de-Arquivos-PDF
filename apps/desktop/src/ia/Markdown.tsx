@@ -6,13 +6,19 @@ import type { ReactNode } from "react";
 
 export type AoCitar = (paginas: number[], trecho: string, contexto: string) => void;
 
+/** Citações de relatório, "[T3]": rótulo e dica de cada trecho, e o clique. */
+export interface Trechos {
+  rotulos: Map<string, { rotulo: string; dica: string }>;
+  aoAbrir: (id: string) => void;
+}
+
 /** Citações "[p. 3]", "[p. 3, 5]", "[p. 3-5]" e "[p. 3: "trecho"]". */
 const CITACAO = /\[p\.\s*\d+(?:\s*[,–-]\s*\d+)*(?:\s*:[^\]\n]*)?\]/g;
 const PARTES_CITACAO = /^\[p\.\s*([\d\s,–-]+?)\s*(?::\s*(.*))?\]$/;
 
 /** Citação, negrito, código e itálico, nesta ordem de preferência. */
 const INLINE =
-  /(\[p\.\s*\d+(?:\s*[,–-]\s*\d+)*(?:\s*:[^\]\n]*)?\])|\*\*(.+?)\*\*|__(.+?)__|`([^`\n]+)`|\*(?![\s*])([^*\n]+?)\*|(?<![\p{L}\d_])_(?![\s_])([^_\n]+?)_(?![\p{L}\d_])/gu;
+  /(\[p\.\s*\d+(?:\s*[,–-]\s*\d+)*(?:\s*:[^\]\n]*)?\])|\[(T\d+)\]|\*\*(.+?)\*\*|__(.+?)__|`([^`\n]+)`|\*(?![\s*])([^*\n]+?)\*|(?<![\p{L}\d_])_(?![\s_])([^_\n]+?)_(?![\p{L}\d_])/gu;
 
 /** Páginas citadas, em base 0. */
 function paginasCitadas(lista: string): number[] {
@@ -48,6 +54,7 @@ class Linha {
   constructor(
     texto: string,
     private readonly aoCitar: AoCitar,
+    private readonly trechos?: Trechos,
   ) {
     this.ctx = contextos(texto);
   }
@@ -78,8 +85,20 @@ class Linha {
     for (const m of texto.matchAll(INLINE)) {
       if (m.index > pos) saida.push(texto.slice(pos, m.index));
       const key = `${chave}.${i++}`;
-      const [, citacao, negrito, negrito2, codigo, italico, italico2] = m;
+      const [, citacao, trecho, negrito, negrito2, codigo, italico, italico2] = m;
       if (citacao) saida.push(this.citacao(citacao, key));
+      else if (trecho) {
+        const info = this.trechos?.rotulos.get(trecho);
+        saida.push(
+          info ? (
+            <button key={key} type="button" className="ia-pagina" title={info.dica} onClick={() => this.trechos?.aoAbrir(trecho)}>
+              {info.rotulo}
+            </button>
+          ) : (
+            `[${trecho}]`
+          ),
+        );
+      }
       else if (negrito ?? negrito2) saida.push(<strong key={key}>{this.inline(negrito ?? negrito2, key)}</strong>);
       else if (codigo) saida.push(<code key={key}>{codigo}</code>);
       else saida.push(<em key={key}>{this.inline(italico ?? italico2, key)}</em>);
@@ -131,14 +150,14 @@ function blocos(texto: string): Bloco[] {
   return saida.filter((b) => b.tipo !== "linha");
 }
 
-function comQuebras(linhas: string[], aoCitar: AoCitar, chave: string): ReactNode[] {
+function comQuebras(linhas: string[], aoCitar: AoCitar, chave: string, trechos?: Trechos): ReactNode[] {
   return linhas.flatMap((l, i) => {
-    const conteudo = new Linha(l, aoCitar).inline(l, `${chave}.${i}`);
+    const conteudo = new Linha(l, aoCitar, trechos).inline(l, `${chave}.${i}`);
     return i ? [<br key={`${chave}.br${i}`} />, ...conteudo] : conteudo;
   });
 }
 
-export default function Markdown({ texto, aoCitar }: { texto: string; aoCitar: AoCitar }) {
+export default function Markdown({ texto, aoCitar, trechos }: { texto: string; aoCitar: AoCitar; trechos?: Trechos }) {
   return (
     <div className="ia-markdown">
       {blocos(texto).map((b, i) => {
@@ -146,14 +165,14 @@ export default function Markdown({ texto, aoCitar }: { texto: string; aoCitar: A
         switch (b.tipo) {
           case "titulo":
             return b.nivel <= 2 ? (
-              <h3 key={k}>{new Linha(b.texto, aoCitar).inline(b.texto, k)}</h3>
+              <h3 key={k}>{new Linha(b.texto, aoCitar, trechos).inline(b.texto, k)}</h3>
             ) : (
-              <h4 key={k}>{new Linha(b.texto, aoCitar).inline(b.texto, k)}</h4>
+              <h4 key={k}>{new Linha(b.texto, aoCitar, trechos).inline(b.texto, k)}</h4>
             );
           case "lista": {
             const itens = b.itens.map((it, j) => (
               <li key={j} className={it.recuo ? `recuo-${it.recuo}` : undefined}>
-                {new Linha(it.texto, aoCitar).inline(it.texto, `${k}.${j}`)}
+                {new Linha(it.texto, aoCitar, trechos).inline(it.texto, `${k}.${j}`)}
               </li>
             ));
             return b.numerada ? (
@@ -167,9 +186,9 @@ export default function Markdown({ texto, aoCitar }: { texto: string; aoCitar: A
           case "regra":
             return <hr key={k} />;
           case "citacao":
-            return <blockquote key={k}>{comQuebras(b.linhas, aoCitar, k)}</blockquote>;
+            return <blockquote key={k}>{comQuebras(b.linhas, aoCitar, k, trechos)}</blockquote>;
           default:
-            return b.tipo === "paragrafo" ? <p key={k}>{comQuebras(b.linhas, aoCitar, k)}</p> : null;
+            return b.tipo === "paragrafo" ? <p key={k}>{comQuebras(b.linhas, aoCitar, k, trechos)}</p> : null;
         }
       })}
     </div>

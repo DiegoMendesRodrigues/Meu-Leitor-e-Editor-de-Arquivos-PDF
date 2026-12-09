@@ -7,11 +7,11 @@ import { ask } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { KeyRound, MessageSquarePlus, Send, Sparkles, Square } from "lucide-react";
 import { api, type DocumentInfo, type MensagemIA, type Rect } from "../api";
-import { formatarNumero, t } from "../i18n";
+import { formatarNumero, idioma, t } from "../i18n";
 import { mensagemErro } from "../edicao/acoes";
 import { localizarCitacao } from "./localizar";
 import Markdown from "./Markdown";
-import { aoMudarProvedor, escolherProvedor, PROVEDORES, provedorAtual, type Provedor } from "./provedor";
+import { aoMudarProvedor, configLocal, escolherProvedor, PROVEDORES, provedorAtual, salvarConfigLocal, type Provedor } from "./provedor";
 
 /** Acima disso o envio é confirmado antes. */
 const ENVIO_GRANDE = 100_000;
@@ -21,6 +21,8 @@ const chaveConsentimento = (p: Provedor) => (p === "claude" ? "ia-consentimento"
 
 /** Pede o consentimento no primeiro uso de cada serviço e a confirmação de envios grandes. */
 export async function autorizarEnvio(doc: DocumentInfo, provedor: Provedor): Promise<boolean> {
+  // O modelo local roda nesta máquina: nada é enviado.
+  if (provedor === "local") return true;
   const chave = chaveConsentimento(provedor);
   if (localStorage.getItem(chave) !== "sim") {
     const { nome, empresa } = PROVEDORES[provedor];
@@ -43,7 +45,42 @@ export function useProvedor(): Provedor {
   return provedor;
 }
 
-/** Botões Claude | ChatGPT | DeepSeek, acima das abas da área de IA. */
+/** Endereço e modelo do servidor local (Ollama ou compatível). */
+export function ConfigModeloLocal() {
+  const [config, setConfig] = useState(configLocal);
+  const [estado, setEstado] = useState<"" | "salvo" | "erro">("");
+  const guardar = async () => {
+    try {
+      await salvarConfigLocal({ endereco: config.endereco.trim(), modelo: config.modelo.trim() });
+      setEstado("salvo");
+    } catch {
+      setEstado("erro");
+    }
+  };
+  return (
+    <details className="ia-local">
+      <summary>{t("ia.local.titulo", { modelo: config.modelo })}</summary>
+      <p className="dica">{t("ia.local.explicacao")}</p>
+      <label>
+        {t("ia.local.endereco")}
+        <input value={config.endereco} onChange={(e) => setConfig({ ...config, endereco: e.target.value })} spellCheck={false} />
+      </label>
+      <label>
+        {t("ia.local.modelo")}
+        <input value={config.modelo} onChange={(e) => setConfig({ ...config, modelo: e.target.value })} spellCheck={false} />
+      </label>
+      <div className="acoes">
+        <button type="button" onClick={() => void guardar()}>
+          {t("ia.local.salvar")}
+        </button>
+        {estado === "salvo" && <span className="dica">{t("ia.local.salvo")}</span>}
+        {estado === "erro" && <span className="ia-erro">{t("erro.iaLocalEndereco")}</span>}
+      </div>
+    </details>
+  );
+}
+
+/** Botões Claude | ChatGPT | DeepSeek | Local, acima das abas da área de IA. */
 export function EscolhaProvedor() {
   const provedor = useProvedor();
   return (
@@ -134,7 +171,7 @@ export default function PainelIA({ doc, irPara, aoDestacar, aoSensiveis }: Props
         resposta += trecho;
         setMensagens([...historico, { papel: "assistant", texto: resposta }]);
       };
-      await api.iaPerguntar(provedor, doc.id, historico, canal);
+      await api.iaPerguntar(provedor, idioma(), doc.id, historico, canal);
     } catch (e) {
       setErro(mensagemErro(e));
       // Sem resposta, a pergunta volta para a caixa.
@@ -164,6 +201,7 @@ export default function PainelIA({ doc, irPara, aoDestacar, aoSensiveis }: Props
 
   return (
     <div className="ia">
+      {provedor === "local" && <ConfigModeloLocal />}
       {temChave === false && (
         <form
           className="ia-chave"

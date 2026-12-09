@@ -37,7 +37,8 @@ import DialogoImpressao from "./DialogoImpressao";
 import Pagina, { limparCacheDocumento } from "./Pagina";
 import PainelLateral, { LARGURA_PAINEL_PADRAO, limitarLargura, type Aba } from "./PainelLateral";
 import Propriedades from "./Propriedades";
-import FaixaOpcoes, { type Acao, type Dialogo } from "../edicao/FaixaOpcoes";
+import type { Pedido } from "../App";
+import FaixaOpcoes, { type Dialogo } from "../edicao/FaixaOpcoes";
 import { abrirManual } from "../manual/abrirManual";
 import PainelFerramentas from "./PainelFerramentas";
 import ResultadosIA, { type VistaIA } from "../ia/ResultadosIA";
@@ -98,9 +99,10 @@ interface Props {
   /** Só o documento visível reage ao teclado. */
   ativa: boolean;
   /** Ferramenta pedida fora do documento; `n` muda a cada pedido. */
-  pedido: { acao: Acao; n: number } | null;
+  pedido: Pedido | null;
   aoCriar: () => void;
   aoRecarregar: () => void;
+  aoRelatorios: () => void;
 }
 
 function digitando(e: KeyboardEvent): boolean {
@@ -108,7 +110,7 @@ function digitando(e: KeyboardEvent): boolean {
   return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
 }
 
-export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, aoDocumento, aoAbrirCaminho, ativa, pedido, aoCriar, aoRecarregar }: Props) {
+export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, aoDocumento, aoAbrirCaminho, ativa, pedido, aoCriar, aoRecarregar, aoRelatorios }: Props) {
   const total = doc.pages.length;
   const [zoom, setZoom] = useState(1);
   const [modoZoom, setModoZoom] = useState<ModoZoom>("largura");
@@ -602,6 +604,8 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
 
   useEffect(() => {
     if (!pedido) return;
+    if (pedido.pagina !== undefined) irPara(pedido.pagina);
+    if (!pedido.acao) return;
     if (pedido.acao === "ia") return abrirIA("assistente");
     if (doc.protected && pedido.acao !== "proteger") return;
     if (pedido.acao === "objetos") escolherFerramenta("objetos");
@@ -769,6 +773,7 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
           aoFerramenta={escolherFerramenta}
           aoMarcar={(tipo) => void marcarSelecao(tipo)}
           aoDialogo={setDialogo}
+          aoRelatorios={aoRelatorios}
           aoMarcador={() => {
             setAba("marcadores");
             setPedidoMarcador((n) => n + 1);

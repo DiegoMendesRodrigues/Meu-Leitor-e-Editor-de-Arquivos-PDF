@@ -2902,3 +2902,171 @@ textarea {
   color: var(--atencao);
   font-size: 12px;
 }
+
+.relatorios {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 16px;
+  min-height: 420px;
+}
+
+.rel-colecoes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 12px;
+  border-right: 1px solid var(--borda);
+}
+
+.rel-colecoes h3,
+.rel-topo h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.rel-colecoes ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+  overflow: auto;
+}
+
+.rel-colecoes li button {
+  width: 100%;
+  display: grid;
+  text-align: left;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--texto);
+  cursor: pointer;
+}
+
+.rel-colecoes li button.ligado {
+  background: var(--destaque-suave);
+  color: var(--destaque);
+}
+
+.rel-colecoes small {
+  color: var(--texto-3);
+}
+
+.rel-nova {
+  display: flex;
+  gap: 4px;
+  margin-top: auto;
+}
+
+.rel-nova input {
+  flex: 1;
+  min-width: 0;
+}
+
+.rel-principal {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+  max-height: 70vh;
+  overflow: auto;
+}
+
+.rel-topo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rel-topo h3 {
+  margin-right: auto;
+}
+
+.rel-fontes {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.rel-fontes td {
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--borda);
+}
+
+.rel-fontes td:first-child {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rel-pedido {
+  display: grid;
+  gap: 8px;
+}
+
+.rel-pedido label {
+  display: grid;
+  gap: 4px;
+}
+
+.rel-pedido textarea {
+  font: inherit;
+  padding: 6px 10px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: var(--superficie);
+  resize: vertical;
+}
+
+.rel-consentimento {
+  padding: 10px 12px;
+  border: 1px solid var(--destaque);
+  border-radius: 8px;
+  background: var(--destaque-suave);
+}
+
+.rel-consentimento h4 {
+  margin: 0 0 4px;
+}
+
+.rel-trechos {
+  max-height: 240px;
+  overflow: auto;
+  font-size: 12px;
+}
+
+.rel-trechos p {
+  margin: 2px 0 8px;
+  white-space: pre-wrap;
+}
+
+.rel-resultado {
+  padding: 12px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: var(--superficie);
+  user-select: text;
+}
+
+.ia-local {
+  display: grid;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+}
+
+.ia-local summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--texto-2);
+}
+
+.ia-local label {
+  display: grid;
+  gap: 2px;
+  font-size: 12px;
+}

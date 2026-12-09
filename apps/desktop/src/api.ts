@@ -345,8 +345,8 @@ export const api = {
   iaTemChave: (provedor: Provedor) => invoke<boolean>("ia_tem_chave", { provedor }),
   iaSalvarChave: (provedor: Provedor, chave: string) => invoke<void>("ia_salvar_chave", { provedor, chave }),
   iaCancelar: () => invoke<void>("ia_cancelar"),
-  iaPerguntar: (provedor: Provedor, id: number, mensagens: MensagemIA[], canal: Channel<string>) =>
-    invoke<void>("ia_perguntar", { provedor, id, mensagens, canal }),
+  iaPerguntar: (provedor: Provedor, idioma: string, id: number, mensagens: MensagemIA[], canal: Channel<string>) =>
+    invoke<void>("ia_perguntar", { provedor, idioma, id, mensagens, canal }),
   iaSensiveis: (provedor: Provedor, id: number) => invoke<DadoSensivel[]>("ia_sensiveis", { provedor, id }),
   textoDocumento: (id: number) => invoke<string[]>("texto_documento", { id }),
   dadosSensiveis: (id: number) => invoke<DadoSensivel[]>("dados_sensiveis", { id }),

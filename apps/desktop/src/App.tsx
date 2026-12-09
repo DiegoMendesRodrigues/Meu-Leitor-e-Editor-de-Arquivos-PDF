@@ -16,11 +16,19 @@ import Atualizacao from "./componentes/Atualizacao";
 import { FileText, Home, Plus, X } from "lucide-react";
 import type { Acao } from "./edicao/FaixaOpcoes";
 import { podeDescartar } from "./edicao/acoes";
+import Relatorios from "./ia/Relatorios";
 
 interface Aberto {
   doc: DocumentInfo;
   paginaInicial: number;
-  pedido: { acao: Acao; n: number } | null;
+  pedido: Pedido | null;
+}
+
+/** Ferramenta e/ou página pedidas de fora do documento; `n` muda a cada pedido. */
+export interface Pedido {
+  acao: Acao | null;
+  pagina?: number;
+  n: number;
 }
 
 const EXTENSOES = ["pdf", "fdf", "xfdf"];
@@ -40,18 +48,19 @@ export default function App() {
   const [abrindo, setAbrindo] = useState(false);
   const [juntando, setJuntando] = useState(false);
   const [criando, setCriando] = useState(false);
+  const [relatorios, setRelatorios] = useState(false);
   const abertosRef = useRef<Aberto[]>([]);
   abertosRef.current = abertos;
   const ativoRef = useRef<number | null>(null);
   ativoRef.current = ativo;
 
-  const abrirCaminho = useCallback(async (caminho: string, senha?: string, pdf?: string, acao?: Acao) => {
+  const abrirCaminho = useCallback(async (caminho: string, senha?: string, pdf?: string, acao?: Acao, pagina?: number) => {
     const ext = caminho.split(".").pop()?.toLowerCase() ?? "";
     if (!EXTENSOES.includes(ext)) {
       setErro({ mensagem: t("erro.formato") });
       return;
     }
-    const pedido = acao ? { acao, n: ++pedidos.current } : null;
+    const pedido = acao || pagina !== undefined ? { acao: acao ?? null, pagina, n: ++pedidos.current } : null;
     // Já aberto: só mostra a aba.
     const existente = abertosRef.current.find((a) => a.doc.path === caminho);
     if (existente) {
@@ -63,7 +72,7 @@ export default function App() {
     try {
       const r = await api.abrir(caminho, senha, pdf);
       setPedirSenha(null);
-      setAbertos((l) => [...l, { doc: r.documento, paginaInicial: r.ultimaPagina, pedido }]);
+      setAbertos((l) => [...l, { doc: r.documento, paginaInicial: pagina ?? r.ultimaPagina, pedido }]);
       setAtivo(r.documento.id);
       if (r.documento.ignoredData) {
         setErro({ titulo: t("dados.titulo"), mensagem: t("dados.ignorados", { n: r.documento.ignoredData }) });
@@ -268,6 +277,7 @@ export default function App() {
               aoFerramenta={(a) => void escolherArquivo(a)}
               aoJuntar={() => setJuntando(true)}
               aoCriar={() => setCriando(true)}
+              aoRelatorios={() => setRelatorios(true)}
             />
           </div>
         )}
@@ -285,12 +295,17 @@ export default function App() {
               aoAbrirCaminho={(c) => void abrirCaminho(c)}
               aoCriar={() => setCriando(true)}
               aoRecarregar={() => void recarregarDocumento(doc.id)}
+              aoRelatorios={() => setRelatorios(true)}
             />
           </div>
         ))}
       </div>
 
       {juntando && <DialogoJuntar aoJuntado={(c) => void abrirCaminho(c)} aoFechar={() => setJuntando(false)} />}
+
+      {relatorios && (
+        <Relatorios aoFechar={() => setRelatorios(false)} aoAbrirNaPagina={(c, p) => void abrirCaminho(c, undefined, undefined, undefined, p)} />
+      )}
 
       {criando && <DialogoCriar aoCriado={(c) => void abrirCaminho(c)} aoFechar={() => setCriando(false)} />}
 
