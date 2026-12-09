@@ -51,5 +51,12 @@ jobs:
         if: env.WINGET_TOKEN != ''
         shell: pwsh
         run: |
+          $id = "DiegoMendesRodrigues.MeuLeitorEditorPDF"
+          $versao = $env:TAG.TrimStart("v")
+          # Primeira inclusão no winget-pkgs usa "New package"; as seguintes, "New version".
+          gh api "repos/microsoft/winget-pkgs/contents/manifests/d/DiegoMendesRodrigues/MeuLeitorEditorPDF" --silent 2>$null
+          $tipo = if ($LASTEXITCODE -eq 0) { "New version" } else { "New package" }
+          $global:LASTEXITCODE = 0
+          Write-Host "Título do pull request: $tipo"
           Invoke-WebRequest https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
-          ./wingetcreate.exe submit --token $env:WINGET_TOKEN --prtitle "New version: DiegoMendesRodrigues.MeuLeitorEditorPDF $($env:TAG.TrimStart('v'))" winget-saida
+          ./wingetcreate.exe submit --token $env:WINGET_TOKEN --prtitle "${tipo}: $id $versao" winget-saida
