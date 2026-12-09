@@ -13,7 +13,7 @@ import { mensagemErro } from "../edicao/acoes";
 import { ConfigModeloLocal, EscolhaProvedor, useProvedor } from "./PainelIA";
 import { PROVEDORES } from "./provedor";
 
-export const IDIOMAS_TRADUCAO = ["pt-BR", "pt-PT", "en", "es", "fr", "de", "it", "nl"] as const;
+const IDIOMAS_TRADUCAO = ["pt-BR", "pt-PT", "en", "es", "fr", "de", "it", "nl"] as const;
 
 interface Segmento {
   id: number;

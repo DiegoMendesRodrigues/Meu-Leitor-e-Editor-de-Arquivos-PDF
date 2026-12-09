@@ -11,7 +11,7 @@ import { inserir, mover, mudarPagina, remover, renomear, type Caminho } from "./
 export type Aba = "miniaturas" | "marcadores" | "anexos" | "comentarios" | "versoes" | "ia";
 
 export const LARGURA_PAINEL_PADRAO = 300;
-export const LARGURA_PAINEL_MIN = 200;
+const LARGURA_PAINEL_MIN = 200;
 /** Fração máxima da janela que o painel pode ocupar. */
 const FRACAO_MAX = 0.6;
 

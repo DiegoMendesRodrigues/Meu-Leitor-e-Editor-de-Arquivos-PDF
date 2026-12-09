@@ -115,9 +115,11 @@ pub fn nome_copia(nome: &str, quando: &str) -> String {
     format!("{base} (conflito {quando}){ext}")
 }
 
-/// Nome seguro para um arquivo local.
+/// Nome seguro para um arquivo local: sem separadores nem caracteres proibidos,
+/// sem nomes reservados do Windows (CON, NUL, COM1…) e sempre com extensão de
+/// documento, para que um arquivo remoto chamado "x.exe" nunca vire executável.
 pub fn nome_local(nome: &str) -> String {
-    let limpo: String = nome
+    let mut limpo: String = nome
         .chars()
         .map(|c| if c.is_control() || "<>:\"/\\|?*".contains(c) { '_' } else { c })
         .collect::<String>()
@@ -125,7 +127,22 @@ pub fn nome_local(nome: &str) -> String {
         .chars()
         .take(150)
         .collect();
-    if limpo.is_empty() { "documento.pdf".into() } else { limpo }
+    if limpo.is_empty() {
+        return "documento.pdf".into();
+    }
+    let raiz = limpo.split('.').next().unwrap_or_default().trim_end().to_ascii_uppercase();
+    let reservado = matches!(raiz.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        || (raiz.len() == 4
+            && (raiz.starts_with("COM") || raiz.starts_with("LPT"))
+            && raiz.as_bytes()[3].is_ascii_digit());
+    if reservado {
+        limpo.insert(0, '_');
+    }
+    let minusculo = limpo.to_lowercase();
+    if ![".pdf", ".fdf", ".xfdf"].iter().any(|e| minusculo.ends_with(e)) {
+        limpo.push_str(".pdf");
+    }
+    limpo
 }
 
 // ---------------------------------------------------------------- utilidades
@@ -365,12 +382,11 @@ fn acesso(s: Servico) -> Result<String, Erro> {
         r => r?,
     };
     // A Microsoft troca o token de renovação a cada uso.
-    if let Some(novo) = resposta["refresh_token"].as_str() {
-        if novo != g.renovacao {
+    if let Some(novo) = resposta["refresh_token"].as_str()
+        && novo != g.renovacao {
             g.renovacao = novo.to_string();
             guardar(s, &g)?;
         }
-    }
     registrar_acesso(s, &resposta)
 }
 
@@ -1248,6 +1264,11 @@ mod testes {
         assert_eq!(nome_copia("sem", "X"), "sem (conflito X)");
         assert_eq!(nome_local("../a:b?.pdf"), "_a_b_.pdf");
         assert_eq!(nome_local(".."), "documento.pdf");
+        assert_eq!(nome_local("relatorio.exe"), "relatorio.exe.pdf");
+        assert_eq!(nome_local("dados.XFDF"), "dados.XFDF");
+        assert_eq!(nome_local("con.pdf"), "_con.pdf");
+        assert_eq!(nome_local("COM1"), "_COM1.pdf");
+        assert_eq!(nome_local("Comunicado.pdf"), "Comunicado.pdf");
         assert!(iguais("abc", "abc") && !iguais("abc", "abd") && !iguais("a", "ab"));
         assert_eq!(aspas_drive("o'k\\"), "o\\'k\\\\");
     }

@@ -13,7 +13,7 @@ import { mensagemErro } from "../edicao/acoes";
 
 export type Servico = "onedrive" | "gdrive" | "dropbox";
 const SERVICOS: Servico[] = ["onedrive", "gdrive", "dropbox"];
-export const NOME_SERVICO: Record<Servico, string> = { onedrive: "OneDrive", gdrive: "Google Drive", dropbox: "Dropbox" };
+const NOME_SERVICO: Record<Servico, string> = { onedrive: "OneDrive", gdrive: "Google Drive", dropbox: "Dropbox" };
 
 interface Conta {
   servico: Servico;

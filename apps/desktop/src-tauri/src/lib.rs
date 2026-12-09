@@ -229,17 +229,15 @@ async fn salvar(estado: State<'_, Estado>, id: u32, destino: Option<String>) -> 
     em_segundo_plano(move || {
         let automatica = versoes.lock().map(|v| v.politica().automatica).unwrap_or(false);
         let caminho = destino.clone().map(PathBuf::from).unwrap_or_else(|| PathBuf::from(motor.info(id).map(|i| i.path).unwrap_or_default()));
-        if automatica && caminho.is_file() {
-            if let Ok(mut v) = versoes.lock() {
+        if automatica && caminho.is_file()
+            && let Ok(mut v) = versoes.lock() {
                 let _ = v.registrar(&caminho, versoes::Origem::Automatica, "");
             }
-        }
         let info = motor.save(id, destino.map(PathBuf::from))?;
-        if automatica {
-            if let Ok(mut v) = versoes.lock() {
+        if automatica
+            && let Ok(mut v) = versoes.lock() {
                 let _ = v.registrar(std::path::Path::new(&info.path), versoes::Origem::Automatica, "");
             }
-        }
         Ok(info)
     })
     .await
@@ -682,18 +680,14 @@ async fn nuvem_abrir(
         let (item, dados) = nuvem::servico(servico).baixar(&id, &mut canal_progresso(canal))?;
         let pasta_local = nuvem::pasta_local(&base, servico, &item.id);
         std::fs::create_dir_all(&pasta_local).map_err(|e| erro::erro("nuvemArquivo", e))?;
-        let mut nome = nuvem::nome_local(&item.nome);
-        if !["pdf", "fdf", "xfdf"].iter().any(|e| nome.to_lowercase().ends_with(&format!(".{e}"))) {
-            nome.push_str(".pdf");
-        }
+        let nome = nuvem::nome_local(&item.nome);
         let mut destino = pasta_local.join(&nome);
         let travado = vinculos.lock().map_err(|e| erro::erro("nuvemBanco", e))?;
-        if let Some(antigo) = travado.de(&destino.to_string_lossy())? {
-            if sha_arquivo(&destino).is_some_and(|h| h != antigo.hash) {
+        if let Some(antigo) = travado.de(&destino.to_string_lossy())?
+            && sha_arquivo(&destino).is_some_and(|h| h != antigo.hash) {
                 let quando = data_para_nome();
                 destino = pasta_local.join(nuvem::nome_copia(&nome, &format!("nuvem {quando}")));
             }
-        }
         versoes::gravar_atomico(&destino, &dados).map_err(|e| erro::erro("nuvemArquivo", e))?;
         travado.gravar(&nuvem::vinculo(&destino, servico, &item, pasta, &dados))?;
         Ok(destino.to_string_lossy().into_owned())

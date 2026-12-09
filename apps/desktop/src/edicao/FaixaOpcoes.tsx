@@ -69,7 +69,7 @@ export type Acao = Dialogo | "objetos" | "ia";
 
 export type AbaFaixa = "inicio" | "comentar" | "editar" | "paginas" | "converter" | "proteger" | "ferramentas";
 
-export const ABAS_FAIXA: AbaFaixa[] = ["inicio", "comentar", "editar", "paginas", "converter", "proteger", "ferramentas"];
+const ABAS_FAIXA: AbaFaixa[] = ["inicio", "comentar", "editar", "paginas", "converter", "proteger", "ferramentas"];
 
 const PREFERENCIA_ABA = "faixa-aba";
 const PREFERENCIA_RECOLHIDA = "faixa-recolhida";

@@ -9,7 +9,7 @@ import Aviso from "./Aviso";
 
 const PREFERENCIA = "atualizar-automaticamente";
 const EVENTO = "procurar-atualizacao";
-export const PAGINA_VERSOES = "https://github.com/DiegoMendesRodrigues/Meu-Leitor-e-Editor-de-Arquivos-PDF/releases/latest";
+const PAGINA_VERSOES = "https://github.com/DiegoMendesRodrigues/Meu-Leitor-e-Editor-de-Arquivos-PDF/releases/latest";
 
 export const procuraAutomatica = () => localStorage.getItem(PREFERENCIA) !== "nao";
 export const definirProcuraAutomatica = (sim: boolean) => localStorage.setItem(PREFERENCIA, sim ? "sim" : "nao");

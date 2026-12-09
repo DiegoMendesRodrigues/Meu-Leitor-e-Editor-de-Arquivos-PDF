@@ -89,7 +89,7 @@ const rel = {
 };
 
 /** Texto do relatório com as citações trocadas por "documento, p. N". */
-export function textoComFontes(texto: string, citacoes: Evidencia[]): string {
+function textoComFontes(texto: string, citacoes: Evidencia[]): string {
   const por = new Map(citacoes.map((c) => [c.id, c]));
   return texto.replace(/\[(T\d+)\]/g, (bruto, id: string) => {
     const c = por.get(id);
@@ -201,7 +201,7 @@ export default function Relatorios({ aoFechar, aoAbrirNaPagina }: Props) {
       const md = `# ${colecao.nome}\n\n${relatorio.texto}\n\n## ${t("rel.fontes")}\n\n${fontes}\n\n${t("rel.aviso")}\n`;
       if (formato === "html") {
         const corpo = renderToStaticMarkup(<Markdown texto={md} aoCitar={() => {}} />);
-        const html = `<!DOCTYPE html><html lang="${idioma()}"><head><meta charset="utf-8"><title>${escapar(colecao.nome)}</title></head><body>${corpo}</body></html>`;
+        const html = `<!DOCTYPE html><html lang="${idioma()}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><title>${escapar(colecao.nome)}</title></head><body>${corpo}</body></html>`;
         await rel.exportar(html, "html", destino);
       } else {
         await rel.exportar(formato === "pdf" ? textoComFontes(md, relatorio.citacoes) : md, formato, destino);

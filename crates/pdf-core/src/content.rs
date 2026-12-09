@@ -216,7 +216,7 @@ impl Frame {
 
     /// Largura e altura como a página aparece.
     fn shown(&self) -> (f32, f32) {
-        if self.rotation % 180 == 0 { (self.width, self.height) } else { (self.height, self.width) }
+        if self.rotation.is_multiple_of(180) { (self.width, self.height) } else { (self.height, self.width) }
     }
 
     /// Ponto da página exibida (origem no topo) em coordenadas do PDF.
@@ -844,7 +844,7 @@ fn draw_signature(
     match signature {
         Signature::Draw { strokes } => {
             let points: Vec<(f32, f32)> =
-                strokes.iter().flat_map(|s| s.chunks_exact(2).map(|p| (p[0], p[1]))).collect();
+                strokes.iter().flat_map(|s| s.as_chunks::<2>().0.iter().map(|p| (p[0], p[1]))).collect();
             if points.len() < 2 || points.iter().any(|p| !p.0.is_finite() || !p.1.is_finite()) {
                 return Err(failed("assinatura vazia"));
             }
@@ -865,7 +865,7 @@ fn draw_signature(
                     .map_err(failed)?;
                 path.set_line_cap(PdfPageObjectLineCap::Round).map_err(failed)?;
                 path.set_line_join(PdfPageObjectLineJoin::Round).map_err(failed)?;
-                for point in stroke[2..].chunks_exact(2) {
+                for point in stroke[2..].as_chunks::<2>().0 {
                     let (x, y) = place(point[0], point[1]);
                     path.line_to(x, y).map_err(failed)?;
                 }

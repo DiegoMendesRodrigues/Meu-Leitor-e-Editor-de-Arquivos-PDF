@@ -209,12 +209,11 @@ pub fn sanitize(doc: &mut Document, comments: bool) -> Result<(), PdfError> {
     doc.trailer.remove(b"Info");
     crate::layers::remove_hidden(doc)?;
     let names = doc.catalog().ok().and_then(|c| c.get(b"Names").ok().cloned());
-    if let Some(Object::Reference(id)) = names {
-        if let Ok(names) = doc.get_dictionary_mut(id) {
+    if let Some(Object::Reference(id)) = names
+        && let Ok(names) = doc.get_dictionary_mut(id) {
             names.remove(b"EmbeddedFiles");
             names.remove(b"JavaScript");
         }
-    }
     let catalog = doc.catalog_mut().map_err(failed)?;
     if let Ok(names) = catalog.get_mut(b"Names").and_then(|n| n.as_dict_mut()) {
         names.remove(b"EmbeddedFiles");

@@ -132,11 +132,10 @@ pub fn dividir(texto: &str) -> Vec<String> {
     let mut inicio = 0;
     while inicio < chars.len() {
         let mut fim = (inicio + TRECHO).min(chars.len());
-        if fim < chars.len() {
-            if let Some(espaco) = chars[inicio..fim].iter().rposition(|c| *c == ' ').filter(|p| *p > TRECHO / 2) {
+        if fim < chars.len()
+            && let Some(espaco) = chars[inicio..fim].iter().rposition(|c| *c == ' ').filter(|p| *p > TRECHO / 2) {
                 fim = inicio + espaco;
             }
-        }
         trechos.push(chars[inicio..fim].iter().collect::<String>().trim().to_string());
         if fim >= chars.len() {
             break;
@@ -570,7 +569,7 @@ mod testes {
         let caminho = caminho_canonico(arquivo.to_str().unwrap());
         let mut idx = Indice::em_memoria();
         let col = idx.criar_colecao("Contratos").unwrap();
-        idx.adicionar(&col, &[caminho.clone()]).unwrap();
+        idx.adicionar(&col, std::slice::from_ref(&caminho)).unwrap();
         let sha = idx.precisa_indexar(&col, &caminho).unwrap().expect("nova");
         idx.indexar(&col, &caminho, &sha, &[pagina("Cláusula de multa por atraso de 10%."), pagina(""), pagina("Prazo de entrega: 30 dias.")])
             .unwrap();

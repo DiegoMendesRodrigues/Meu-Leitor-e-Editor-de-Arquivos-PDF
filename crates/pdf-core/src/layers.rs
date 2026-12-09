@@ -51,11 +51,10 @@ fn switched_off(doc: &Document, properties: &Dictionary) -> HashSet<ObjectId> {
 
 /// Visibilidade de uma expressão `VE` (E, OU, NÃO sobre camadas).
 fn expression(doc: &Document, value: &Object, off: &HashSet<ObjectId>, depth: u8) -> bool {
-    if let Object::Reference(id) = value {
-        if doc.get_dictionary(*id).is_ok() {
+    if let Object::Reference(id) = value
+        && doc.get_dictionary(*id).is_ok() {
             return !off.contains(id);
         }
-    }
     let Some(parts) = doc.dereference(value).ok().and_then(|(_, v)| v.as_array().ok()) else { return true };
     if depth > 16 || parts.len() < 2 {
         return true;
@@ -71,11 +70,10 @@ fn expression(doc: &Document, value: &Object, off: &HashSet<ObjectId>, depth: u8
 
 /// `oc` aponta uma camada (OCG) ou um grupo delas (OCMD).
 fn is_hidden(doc: &Document, oc: &Object, off: &HashSet<ObjectId>) -> bool {
-    if let Object::Reference(id) = oc {
-        if off.contains(id) {
+    if let Object::Reference(id) = oc
+        && off.contains(id) {
             return true;
         }
-    }
     let Some(dict) = dict_of(doc, oc).filter(|d| d.has_type(b"OCMD")) else { return false };
     if let Ok(ve) = dict.get(b"VE") {
         return !expression(doc, ve, off, 0);

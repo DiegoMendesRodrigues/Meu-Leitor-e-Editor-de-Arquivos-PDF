@@ -37,7 +37,7 @@ export interface ConfigLocal {
   modelo: string;
 }
 
-export const CONFIG_LOCAL_PADRAO: ConfigLocal = {
+const CONFIG_LOCAL_PADRAO: ConfigLocal = {
   endereco: "http://127.0.0.1:11434/v1/chat/completions",
   modelo: "llama3.1",
 };

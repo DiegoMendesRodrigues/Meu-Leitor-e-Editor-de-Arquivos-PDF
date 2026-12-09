@@ -580,7 +580,7 @@ fn annotate(doc: &mut Document, new: &NewAnnotation) -> Result<(), PdfError> {
                 .iter()
                 .filter(|s| s.len() >= 4)
                 .map(|s| {
-                    let line: Vec<[f32; 2]> = s.chunks_exact(2).map(|p| point(p[0], p[1])).collect();
+                    let line: Vec<[f32; 2]> = s.as_chunks::<2>().0.iter().map(|p| point(p[0], p[1])).collect();
                     points.extend(&line);
                     reals(line.into_iter().flatten())
                 })

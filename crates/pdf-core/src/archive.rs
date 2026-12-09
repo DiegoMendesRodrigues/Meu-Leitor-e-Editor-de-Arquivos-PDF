@@ -287,11 +287,10 @@ fn to_pdfx(bytes: &[u8], level: Level) -> Result<Vec<u8>, PdfError> {
     for page in pages {
         let dict = doc.get_dictionary_mut(page).map_err(failed)?;
         dict.remove(b"Annots");
-        if !dict.has(b"TrimBox") {
-            if let Ok(media) = dict.get(b"MediaBox").cloned() {
+        if !dict.has(b"TrimBox")
+            && let Ok(media) = dict.get(b"MediaBox").cloned() {
                 dict.set("TrimBox", media);
             }
-        }
     }
     let version = if x1a { "PDF/X-1a:2001" } else { "PDF/X-4" };
     let text = |s: &str| Object::String(s.as_bytes().to_vec(), StringFormat::Literal);

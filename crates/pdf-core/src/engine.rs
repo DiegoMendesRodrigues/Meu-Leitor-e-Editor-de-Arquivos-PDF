@@ -1114,7 +1114,7 @@ fn permission_bits(pdfium: &Pdfium, bytes: &[u8], password: Option<&str>) -> Opt
         if handle.is_null() {
             return None;
         }
-        let bits = bindings.FPDF_GetDocPermissions(handle) as u32;
+        let bits = bindings.FPDF_GetDocPermissions(handle);
         bindings.FPDF_CloseDocument(handle);
         Some(bits)
     }

@@ -80,7 +80,7 @@ export function temChave(chave: string): chave is Chave {
 }
 
 /** Fuso de São Paulo para o português do Brasil; nos outros, o do sistema. */
-export const FUSO = "America/Sao_Paulo";
+const FUSO = "America/Sao_Paulo";
 const fuso = () => (atual === "pt-BR" ? FUSO : undefined);
 
 let fmtData: Intl.DateTimeFormat;
