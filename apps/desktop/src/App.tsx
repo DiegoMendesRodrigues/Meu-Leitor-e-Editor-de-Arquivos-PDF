@@ -128,6 +128,27 @@ export default function App() {
     if (ativoRef.current === id) setAtivo(resto[Math.min(posicao, resto.length - 1)]?.doc.id ?? null);
   }, []);
 
+  // Depois de restaurar uma versão: abre o arquivo de novo no lugar da aba.
+  const recarregarDocumento = useCallback(
+    async (id: number) => {
+      const item = abertosRef.current.find((a) => a.doc.id === id);
+      if (!item) return;
+      try {
+        const r = await api.abrir(item.doc.path);
+        void api.fechar(id);
+        setAbertos((l) => l.map((a) => (a.doc.id === id ? { doc: r.documento, paginaInicial: r.ultimaPagina, pedido: null } : a)));
+        if (ativoRef.current === id) setAtivo(r.documento.id);
+      } catch {
+        // Arquivo com senha, por exemplo: fecha e abre pelo caminho normal.
+        void api.fechar(id);
+        setAbertos((l) => l.filter((a) => a.doc.id !== id));
+        abertosRef.current = abertosRef.current.filter((a) => a.doc.id !== id);
+        void abrirCaminho(item.doc.path);
+      }
+    },
+    [abrirCaminho],
+  );
+
   // Documento cujo processo do motor de PDF falhou ou travou: já foi fechado.
   useEffect(() => {
     const desligar = listen<number>("documento-perdido", ({ payload: id }) => {
@@ -263,6 +284,7 @@ export default function App() {
               aoDocumento={atualizarDocumento}
               aoAbrirCaminho={(c) => void abrirCaminho(c)}
               aoCriar={() => setCriando(true)}
+              aoRecarregar={() => void recarregarDocumento(doc.id)}
             />
           </div>
         ))}

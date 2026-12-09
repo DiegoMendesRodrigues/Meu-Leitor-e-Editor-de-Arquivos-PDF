@@ -7,8 +7,7 @@ use std::io::{BufRead, BufReader};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use pdf_core::PdfError;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use serde_json::{Value, json};
 
 /// Acima disso o documento é resumido por partes antes.
@@ -70,22 +69,7 @@ pub enum Provedor {
     Deepseek,
 }
 
-/// Erro no mesmo formato dos erros do motor: `code` estável e `detail` técnico.
-#[derive(Debug, Serialize)]
-pub struct Erro {
-    pub code: &'static str,
-    pub detail: String,
-}
-
-fn erro(code: &'static str, detail: impl std::fmt::Display) -> Erro {
-    Erro { code, detail: detail.to_string() }
-}
-
-impl From<PdfError> for Erro {
-    fn from(e: PdfError) -> Self {
-        erro("iaErro", e)
-    }
-}
+pub use crate::erro::{Erro, erro};
 
 #[derive(Deserialize)]
 pub struct Mensagem {

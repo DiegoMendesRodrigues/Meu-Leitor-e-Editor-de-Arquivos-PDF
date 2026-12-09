@@ -278,6 +278,33 @@ export interface ErroPdf {
   detail: string;
 }
 
+export type OrigemVersao = "automatica" | "manual" | "restauracao" | "nuvem";
+
+export interface Versao {
+  id: string;
+  documento: string;
+  pai: string | null;
+  sequencia: number;
+  criadaEm: number;
+  descricao: string;
+  sha256: string;
+  tamanho: number;
+  origem: OrigemVersao;
+  atual: boolean;
+}
+
+export interface PoliticaVersoes {
+  automatica: boolean;
+  maxVersoes: number;
+}
+
+export interface Historico {
+  versoes: Versao[];
+  politica: PoliticaVersoes;
+  limiteExcedido: boolean;
+  bytes: number;
+}
+
 export function ehErroPdf(e: unknown): e is ErroPdf {
   return typeof e === "object" && e !== null && "code" in e;
 }
@@ -342,6 +369,13 @@ export const api = {
   listarRecentes: () => invoke<Recente[]>("listar_recentes"),
   removerRecente: (caminho: string) => invoke<void>("remover_recente", { caminho }),
   guardarPagina: (caminho: string, pagina: number) => invoke<void>("guardar_pagina", { caminho, pagina }),
+  versoesListar: (caminho: string) => invoke<Historico>("versoes_listar", { caminho }),
+  versoesCriar: (caminho: string, descricao: string) => invoke<Versao | null>("versoes_criar", { caminho, descricao }),
+  versoesRestaurar: (id: string, caminho: string) => invoke<Versao | null>("versoes_restaurar", { id, caminho }),
+  versoesExcluir: (id: string) => invoke<void>("versoes_excluir", { id }),
+  versoesExportar: (id: string, destino: string) => invoke<void>("versoes_exportar", { id, destino }),
+  versoesCopia: (id: string, nome: string) => invoke<string>("versoes_copia", { id, nome }),
+  versoesPolitica: (politica: PoliticaVersoes) => invoke<void>("versoes_politica", { politica }),
 };
 
 const BASE_IMAGEM = navigator.userAgent.includes("Windows")

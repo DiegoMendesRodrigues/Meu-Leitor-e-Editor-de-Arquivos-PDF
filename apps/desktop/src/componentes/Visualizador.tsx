@@ -100,6 +100,7 @@ interface Props {
   /** Ferramenta pedida fora do documento; `n` muda a cada pedido. */
   pedido: { acao: Acao; n: number } | null;
   aoCriar: () => void;
+  aoRecarregar: () => void;
 }
 
 function digitando(e: KeyboardEvent): boolean {
@@ -107,7 +108,7 @@ function digitando(e: KeyboardEvent): boolean {
   return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
 }
 
-export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, aoDocumento, aoAbrirCaminho, ativa, pedido, aoCriar }: Props) {
+export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, aoDocumento, aoAbrirCaminho, ativa, pedido, aoCriar, aoRecarregar }: Props) {
   const total = doc.pages.length;
   const [zoom, setZoom] = useState(1);
   const [modoZoom, setModoZoom] = useState<ModoZoom>("largura");
@@ -127,6 +128,7 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
   const [dialogo, setDialogo] = useState<Dialogo | null>(null);
   const [nivelPadrao, setNivelPadrao] = useState<NivelPdfa>("a2b");
   const [pedidoMarcador, setPedidoMarcador] = useState(0);
+  const [compararCom, setCompararCom] = useState<string | null>(null);
   const [nota, setNota] = useState<{ pagina: number; rects: Rect[] } | null>(null);
   /** Área escolhida que aguarda os dados em um diálogo. */
   const [areaEscolhida, setArea] = useState<{ tipo: "texto" | "link" | "campo"; pagina: number; rect: Rect; selecao?: Rect[] } | null>(null);
@@ -828,6 +830,12 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
             aoOrganizar={() => setDialogo("organizar")}
             aoMarcadores={(items) => void editar({ type: "outline", items })}
             pedidoMarcador={pedidoMarcador}
+            aoAbrirCaminho={aoAbrirCaminho}
+            aoCompararCom={(caminho) => {
+              setCompararCom(caminho);
+              setDialogo("comparar");
+            }}
+            aoRecarregar={aoRecarregar}
           />
         )}
 
@@ -1123,7 +1131,16 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
       {dialogo === "validar" && <DialogoValidar doc={doc} aoFechar={() => setDialogo(null)} />}
       {dialogo === "acessibilidade" && <DialogoAcessibilidade doc={doc} aoEditar={editar} aoFechar={() => setDialogo(null)} />}
       {dialogo === "padroes" && <DialogoPadroes doc={doc} aoFechar={() => setDialogo(null)} />}
-      {dialogo === "comparar" && <DialogoComparar doc={doc} aoFechar={() => setDialogo(null)} />}
+      {dialogo === "comparar" && (
+        <DialogoComparar
+          doc={doc}
+          caminhoInicial={compararCom}
+          aoFechar={() => {
+            setDialogo(null);
+            setCompararCom(null);
+          }}
+        />
+      )}
       {dialogo === "organizar" && <Organizar doc={doc} aoAplicar={aplicarDialogo} aoFechar={() => setDialogo(null)} />}
       {dialogo === "corte" && (
         <DialogoCorte doc={doc} atual={atual} aoAplicar={aplicarDialogo} aoFechar={() => setDialogo(null)} />

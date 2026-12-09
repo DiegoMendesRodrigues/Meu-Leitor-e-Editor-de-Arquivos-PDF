@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Tarja, higienização, assinatura digital e comparação de documentos.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { message, open, save } from "@tauri-apps/plugin-dialog";
 import {
   api,
@@ -415,7 +415,7 @@ export function DialogoValidar({ doc, aoFechar }: { doc: DocumentInfo; aoFechar:
   );
 }
 
-export function DialogoComparar({ doc, aoFechar }: { doc: DocumentInfo; aoFechar: () => void }) {
+export function DialogoComparar({ doc, caminhoInicial, aoFechar }: { doc: DocumentInfo; caminhoInicial?: string | null; aoFechar: () => void }) {
   const [outro, setOutro] = useState<DocumentInfo | null>(null);
   const [resultado, setResultado] = useState<Comparacao | null>(null);
   const [atual, setAtual] = useState(0);
@@ -437,8 +437,8 @@ export function DialogoComparar({ doc, aoFechar }: { doc: DocumentInfo; aoFechar
     }
   };
 
-  const escolher = async () => {
-    const caminho = await open({ multiple: false, directory: false, filters: FILTRO_PDF });
+  const escolher = async (dado?: string) => {
+    const caminho = dado ?? (await open({ multiple: false, directory: false, filters: FILTRO_PDF }));
     if (typeof caminho !== "string") return;
     await rodar(async () => {
       const { documento } = await api.abrir(caminho);
@@ -457,6 +457,15 @@ export function DialogoComparar({ doc, aoFechar }: { doc: DocumentInfo; aoFechar
       await message(t("comparar.salvo"), { title: t("comparar.titulo") });
     });
   };
+
+  // Versão do histórico: já chega escolhida.
+  const inicial = useRef(caminhoInicial);
+  useEffect(() => {
+    if (inicial.current) void escolher(inicial.current);
+    inicial.current = null;
+    // Só ao abrir a janela.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const diferenca = resultado?.differences[atual];
   const lado = (qual: "old" | "new", documento: DocumentInfo) => {

@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { memo, useEffect, useRef, useState } from "react";
 import { save, message } from "@tauri-apps/plugin-dialog";
-import { ArrowDown, ArrowLeftRight, ArrowUp, Bookmark, BookmarkPlus, Bot, ChevronDown, ChevronRight, Download, FileSymlink, LayoutGrid, MessageSquare, Paperclip, Pencil, RotateCcw, RotateCw, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowLeftRight, ArrowUp, Bookmark, BookmarkPlus, Bot, ChevronDown, ChevronRight, Download, FileSymlink, History, LayoutGrid, MessageSquare, Paperclip, Pencil, RotateCcw, RotateCw, Trash2, X } from "lucide-react";
 import { api, urlPagina, type AnnotationInfo, type DocumentInfo, type OutlineItem } from "../api";
 import { dataPdf, formatarData, formatarTamanho, t, temChave } from "../i18n";
 import { tamanhoExibido } from "./geometria";
+import PainelVersoes from "../versoes/PainelVersoes";
 import { inserir, mover, mudarPagina, remover, renomear, type Caminho } from "./marcadores";
 
-export type Aba = "miniaturas" | "marcadores" | "anexos" | "comentarios" | "ia";
+export type Aba = "miniaturas" | "marcadores" | "anexos" | "comentarios" | "versoes" | "ia";
 
 export const LARGURA_PAINEL_PADRAO = 300;
 export const LARGURA_PAINEL_MIN = 200;
@@ -41,6 +42,9 @@ interface Props {
   aoMarcadores: (itens: OutlineItem[]) => void;
   /** Muda a cada pedido de "adicionar marcador" vindo de fora do painel. */
   pedidoMarcador: number;
+  aoAbrirCaminho: (caminho: string) => void;
+  aoCompararCom: (caminho: string) => void;
+  aoRecarregar: () => void;
 }
 
 const ABAS: { id: Aba; icone: typeof LayoutGrid; rotulo: Parameters<typeof t>[0] }[] = [
@@ -48,6 +52,7 @@ const ABAS: { id: Aba; icone: typeof LayoutGrid; rotulo: Parameters<typeof t>[0]
   { id: "marcadores", icone: Bookmark, rotulo: "painel.marcadores" },
   { id: "anexos", icone: Paperclip, rotulo: "painel.anexos" },
   { id: "comentarios", icone: MessageSquare, rotulo: "painel.comentarios" },
+  { id: "versoes", icone: History, rotulo: "painel.versoes" },
   { id: "ia", icone: Bot, rotulo: "painel.ia" },
 ];
 
@@ -142,6 +147,9 @@ export default function PainelLateral(p: Props) {
           )}
           <div className="painel-conteudo">
             {aba === "miniaturas" && <Miniaturas doc={doc} atual={atual} irPara={irPara} />}
+            {aba === "versoes" && (
+              <PainelVersoes doc={doc} aoAbrirCopia={p.aoAbrirCaminho} aoComparar={p.aoCompararCom} aoRecarregar={p.aoRecarregar} />
+            )}
             {aba === "marcadores" && (
               <Marcadores
                 itens={doc.outline}

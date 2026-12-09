@@ -2,7 +2,9 @@
 //! Processo principal: liga a interface ao motor de PDF.
 
 mod assinaturas;
+mod erro;
 mod ia;
+mod versoes;
 mod impressao;
 mod recentes;
 
@@ -39,6 +41,7 @@ struct Estado {
     recentes: Mutex<Recentes>,
     assinaturas: Option<Mutex<Modelos>>,
     arquivos_iniciais: Mutex<Vec<String>>,
+    versoes: Arc<Mutex<versoes::Versoes>>,
 }
 
 impl Estado {
@@ -208,10 +211,78 @@ async fn historico(estado: State<'_, Estado>, id: u32, refazer: bool) -> Result<
     em_segundo_plano(move || motor.history(id, refazer)).await
 }
 
+/// Grava o documento. Com a criação automática de versões ligada, o conteúdo
+/// que estava no disco entra no histórico antes (se ainda não estiver) e o
+/// novo depois; falhas do histórico não impedem a gravação.
 #[tauri::command]
 async fn salvar(estado: State<'_, Estado>, id: u32, destino: Option<String>) -> Result<DocumentInfo, PdfError> {
     let motor = estado.motor()?;
-    em_segundo_plano(move || motor.save(id, destino.map(PathBuf::from))).await
+    let versoes = estado.versoes.clone();
+    em_segundo_plano(move || {
+        let automatica = versoes.lock().map(|v| v.politica().automatica).unwrap_or(false);
+        let caminho = destino.clone().map(PathBuf::from).unwrap_or_else(|| PathBuf::from(motor.info(id).map(|i| i.path).unwrap_or_default()));
+        if automatica && caminho.is_file() {
+            if let Ok(mut v) = versoes.lock() {
+                let _ = v.registrar(&caminho, versoes::Origem::Automatica, "");
+            }
+        }
+        let info = motor.save(id, destino.map(PathBuf::from))?;
+        if automatica {
+            if let Ok(mut v) = versoes.lock() {
+                let _ = v.registrar(std::path::Path::new(&info.path), versoes::Origem::Automatica, "");
+            }
+        }
+        Ok(info)
+    })
+    .await
+}
+
+async fn com_versoes<T: Send + 'static>(
+    estado: &State<'_, Estado>,
+    f: impl FnOnce(&mut versoes::Versoes) -> Result<T, erro::Erro> + Send + 'static,
+) -> Result<T, erro::Erro> {
+    let versoes = estado.versoes.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut v = versoes.lock().map_err(|e| erro::erro("versaoBanco", e))?;
+        f(&mut v)
+    })
+    .await
+    .map_err(|e| erro::erro("outro", e))?
+}
+
+#[tauri::command]
+async fn versoes_listar(estado: State<'_, Estado>, caminho: String) -> Result<versoes::Historico, erro::Erro> {
+    com_versoes(&estado, move |v| v.listar(std::path::Path::new(&caminho))).await
+}
+
+#[tauri::command]
+async fn versoes_criar(estado: State<'_, Estado>, caminho: String, descricao: String) -> Result<Option<versoes::Versao>, erro::Erro> {
+    com_versoes(&estado, move |v| v.registrar(std::path::Path::new(&caminho), versoes::Origem::Manual, &descricao)).await
+}
+
+#[tauri::command]
+async fn versoes_restaurar(estado: State<'_, Estado>, id: String, caminho: String) -> Result<Option<versoes::Versao>, erro::Erro> {
+    com_versoes(&estado, move |v| v.restaurar(&id, std::path::Path::new(&caminho))).await
+}
+
+#[tauri::command]
+async fn versoes_excluir(estado: State<'_, Estado>, id: String) -> Result<(), erro::Erro> {
+    com_versoes(&estado, move |v| v.excluir(&id)).await
+}
+
+#[tauri::command]
+async fn versoes_exportar(estado: State<'_, Estado>, id: String, destino: String) -> Result<(), erro::Erro> {
+    com_versoes(&estado, move |v| v.exportar(&id, std::path::Path::new(&destino))).await
+}
+
+#[tauri::command]
+async fn versoes_copia(estado: State<'_, Estado>, id: String, nome: String) -> Result<String, erro::Erro> {
+    com_versoes(&estado, move |v| v.copia_temporaria(&id, &nome).map(|p| p.to_string_lossy().into_owned())).await
+}
+
+#[tauri::command]
+async fn versoes_politica(estado: State<'_, Estado>, politica: versoes::Politica) -> Result<(), erro::Erro> {
+    com_versoes(&estado, move |v| v.definir_politica(&politica)).await
 }
 
 #[tauri::command]
@@ -697,7 +768,15 @@ pub fn run() {
                 .ok()
                 .and_then(|dir| Modelos::abrir(&dir.join("assinaturas.sqlite")).ok())
                 .map(Mutex::new);
+            let pasta_dados = app.path().app_data_dir().unwrap_or_else(|_| std::env::temp_dir().join("meu-leitor-pdf"));
+            let historico = if teste {
+                versoes::Versoes::em_memoria(std::env::temp_dir().join(format!("meu-leitor-pdf-teste-{}", std::process::id())))
+            } else {
+                versoes::Versoes::abrir(pasta_dados.join("versoes"))
+                    .unwrap_or_else(|_| versoes::Versoes::em_memoria(std::env::temp_dir().join("meu-leitor-pdf-versoes")))
+            };
             app.manage(Estado {
+                versoes: Arc::new(Mutex::new(historico)),
                 motor,
                 assinaturas,
                 recentes: Mutex::new(recentes),
@@ -758,6 +837,13 @@ pub fn run() {
             listar_recentes,
             remover_recente,
             guardar_pagina,
+            versoes_listar,
+            versoes_criar,
+            versoes_restaurar,
+            versoes_excluir,
+            versoes_exportar,
+            versoes_copia,
+            versoes_politica,
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o aplicativo");
