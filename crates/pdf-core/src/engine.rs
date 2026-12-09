@@ -1106,6 +1106,7 @@ pub fn merge(files: &[PathBuf], destination: &Path) -> Result<(), PdfError> {
 /// Bits de permissão do PDF (tabela 22 da especificação); `None` se a senha não
 /// abrir o arquivo. Com a senha do proprietário todos vêm ligados. A consulta é
 /// direta porque a biblioteca de alto nível não reconhece o AES-256.
+#[allow(clippy::unnecessary_cast)]
 fn permission_bits(pdfium: &Pdfium, bytes: &[u8], password: Option<&str>) -> Option<u32> {
     let bindings = pdfium.bindings();
     // SAFETY: `bytes` vive até o documento ser fechado, logo abaixo.
@@ -1116,7 +1117,8 @@ fn permission_bits(pdfium: &Pdfium, bytes: &[u8], password: Option<&str>) -> Opt
         }
         let bits = bindings.FPDF_GetDocPermissions(handle);
         bindings.FPDF_CloseDocument(handle);
-        Some(bits)
+        // `c_ulong` tem 32 bits no Windows e 64 no Linux; as permissões cabem em 32.
+        Some(bits as u32)
     }
 }
 
