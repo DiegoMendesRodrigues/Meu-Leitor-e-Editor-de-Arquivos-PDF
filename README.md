@@ -24,7 +24,10 @@ Oferecer, de graça e com código aberto, as funções que o dia a dia exige de 
 - Famílias de fontes gratuitas embutidas (lista em `scripts/fontes.txt`); o aplicativo usa primeiro as fontes do sistema e, na falta delas, as embutidas.
 
 ### Leitura e visualização
-- Abrir PDF, FDF e XFDF; arquivos recentes na tela inicial; várias abas de documentos.
+- Abrir PDF, FDF e XFDF; várias abas de documentos. Os arquivos abrem também por dois cliques no explorador de arquivos (associação de arquivos no Windows e no Linux); com o aplicativo já aberto, eles chegam como novas abas da mesma janela.
+- Tela inicial em duas colunas: os 20 arquivos recentes à esquerda (os que não existem mais saem da lista sozinhos) e as ferramentas rápidas à direita.
+- **Faixa de opções** com abas (Início, Comentar, Editar, Páginas, Converter, Proteger e Ferramentas), botões agrupados por assunto, acesso rápido a Salvar/Desfazer/Refazer e opção de recolher.
+- **Manual do usuário** com capturas de tela de cada recurso, aberto numa janela separada pelo botão "?" ou pelo link na tela inicial.
 - Navegação entre páginas, modos contínuo, página única e duas páginas, zoom com ajuste à largura ou à página.
 - Rodapé com navegação, ferramentas de seleção e mão, Lupa, Ampliar, zoom, modo de exibição, modo de leitura e tela cheia.
 - **Lupa:** janela flutuante com a região sob o cursor ampliada (até 800%), com bloqueio da região por clique.

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name={{name}}
+Comment={{comment}}
+Exec={{exec}} %F
+Icon={{icon}}
+Terminal=false
+StartupWMClass={{exec}}
+Categories={{categories}}
+MimeType=application/pdf;application/vnd.fdf;application/vnd.adobe.xfdf;

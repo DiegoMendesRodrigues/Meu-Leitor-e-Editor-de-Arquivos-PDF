@@ -55,6 +55,18 @@ export default function Organizar({ doc, aoAplicar, aoFechar }: Props) {
     return () => window.removeEventListener("pointerup", soltar);
   }, []);
 
+  // Esc fecha sem aplicar, como as outras janelas.
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopPropagation();
+      aoFechar();
+    };
+    window.addEventListener("keydown", tecla, true);
+    return () => window.removeEventListener("keydown", tecla, true);
+  }, [aoFechar]);
+
   const mudar = (novos: Item[]) => {
     setItens(novos);
     setAlterado(true);

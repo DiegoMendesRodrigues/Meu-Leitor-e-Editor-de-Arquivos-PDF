@@ -23,7 +23,7 @@ import {
   Signature,
 } from "lucide-react";
 import { t, type Chave } from "../i18n";
-import type { Dialogo } from "../edicao/BarraEdicao";
+import type { Dialogo } from "../edicao/FaixaOpcoes";
 import type { Ferramenta } from "../edicao/CamadaDesenho";
 
 interface Props {

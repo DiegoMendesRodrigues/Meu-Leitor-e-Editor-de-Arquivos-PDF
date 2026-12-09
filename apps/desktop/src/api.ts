@@ -130,7 +130,8 @@ export interface Recente {
 
 export interface EstadoInicial {
   erroMotor: string | null;
-  arquivoInicial: string | null;
+  /** Arquivos passados ao executável, na ordem. */
+  arquivosIniciais: string[];
   versao: string;
 }
 

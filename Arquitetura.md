@@ -55,7 +55,7 @@ Alternativas descartadas estão na seção 12.
 ```
 ┌──────────────────────────────────────────────────────────────┐
 │ Interface (React/TS no WebView)                              │
-│  Visualizador · Barra de ferramentas · Painéis · Diálogos    │
+│  Visualizador · Faixa de opções · Painéis · Diálogos         │
 └───────────────▲──────────────────────────────┬───────────────┘
                 │ eventos/progresso            │ comandos (IPC Tauri)
 ┌───────────────┴──────────────────────────────▼───────────────┐

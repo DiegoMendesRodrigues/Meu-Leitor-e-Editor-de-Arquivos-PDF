@@ -4,29 +4,18 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ask, message, open, save } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import {
-  Archive,
   BookOpen,
   ChevronLeft,
   ChevronRight,
   Columns2,
-  Download,
-  FileOutput,
-  FolderOpen,
   Hand,
-  Info,
   Maximize,
   Minimize,
   MousePointer2,
-  Printer,
-  Redo2,
   Rows3,
   ScanEye,
   ScanSearch,
-  Save,
-  SaveAll,
-  Search,
   Square,
-  Undo2,
   X,
   ZoomIn,
   ZoomOut,
@@ -47,7 +36,8 @@ import DialogoImpressao from "./DialogoImpressao";
 import Pagina, { limparCacheDocumento } from "./Pagina";
 import PainelLateral, { LARGURA_PAINEL_PADRAO, limitarLargura, type Aba } from "./PainelLateral";
 import Propriedades from "./Propriedades";
-import BarraEdicao, { type Acao, type Dialogo } from "../edicao/BarraEdicao";
+import FaixaOpcoes, { type Acao, type Dialogo } from "../edicao/FaixaOpcoes";
+import { abrirManual } from "../manual/abrirManual";
 import PainelFerramentas from "./PainelFerramentas";
 import ResultadosIA, { type VistaIA } from "../ia/ResultadosIA";
 import LeituraVoz, { type Selecao } from "./LeituraVoz";
@@ -764,74 +754,30 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
   return (
     <div className={leitura ? "visualizador leitura" : "visualizador"}>
       {!leitura && (
-        <header className="barra" role="toolbar" aria-label={t("app.nome")}>
-          <div className="barra-grupo">
-            <button className="acao" onClick={aoAbrir}>
-              <FolderOpen size={18} aria-hidden />
-              {t("ferr.abrir")}
-            </button>
-            <button className="acao" onClick={() => aoSalvar(false)} disabled={!doc.modified && pendentes.length === 0}>
-              <Save size={18} aria-hidden />
-              {t("ferr.salvar")}
-            </button>
-            <button className="icone" onClick={() => aoSalvar(true)} disabled={doc.protected} title={t("barra.salvarComo")} aria-label={t("barra.salvarComo")}>
-              <SaveAll size={18} />
-            </button>
-            <button className="acao" onClick={() => setImpressao(true)}>
-              <Printer size={18} aria-hidden />
-              {t("ferr.imprimir")}
-            </button>
-            <button className="acao" onClick={() => void exportarDados()} disabled={doc.protected} title={t("barra.exportarDados")} aria-label={t("barra.exportarDados")}>
-              <Download size={18} aria-hidden />
-            </button>
-            <button className="acao" onClick={() => setDialogo("pdfa")} disabled={doc.protected} title={t("pdfa.titulo")} aria-label={t("pdfa.titulo")}>
-              <Archive size={18} aria-hidden />
-            </button>
-            <button className="acao" onClick={() => setDialogo("exportar")} disabled={doc.protected} title={t("exportar.titulo")} aria-label={t("exportar.titulo")}>
-              <FileOutput size={18} aria-hidden />
-            </button>
-            <span className="separador" />
-            <button className="icone" onClick={() => aoHistorico(false)} disabled={!doc.canUndo} title={t("barra.desfazer")} aria-label={t("barra.desfazer")}>
-              <Undo2 size={18} />
-            </button>
-            <button className="icone" onClick={() => aoHistorico(true)} disabled={!doc.canRedo} title={t("barra.refazer")} aria-label={t("barra.refazer")}>
-              <Redo2 size={18} />
-            </button>
-            {doc.pdfa && <span className="selo">{doc.pdfa}</span>}
-          </div>
-
-          <div className="barra-grupo direita">
-            <button
-              className={pesquisaAberta ? "icone ligado" : "icone"}
-              onClick={() => (pesquisaAberta ? fecharPesquisa() : abrirPesquisa())}
-              title={t("barra.pesquisar")}
-              aria-label={t("barra.pesquisar")}
-            >
-              <Search size={18} />
-            </button>
-            <button
-              className="icone"
-              onClick={() => setPropriedades(true)}
-              title={t("barra.propriedades")}
-              aria-label={t("barra.propriedades")}
-            >
-              <Info size={18} />
-            </button>
-          </div>
-        </header>
-      )}
-
-      {!leitura && (
-        <BarraEdicao
+        <FaixaOpcoes
           doc={doc}
           ferramenta={ferramenta}
           cor={cor}
+          pendentes={pendentes.length > 0}
+          pesquisaAberta={pesquisaAberta}
           aoCor={setCor}
           aoFerramenta={escolherFerramenta}
           aoMarcar={(tipo) => void marcarSelecao(tipo)}
-          aoGirar={() => void editar({ type: "rotate", pages: [atual], degrees: 90 })}
           aoDialogo={setDialogo}
+          aoAbrir={aoAbrir}
+          aoSalvar={aoSalvar}
+          aoImprimir={() => setImpressao(true)}
+          aoExportarDados={() => void exportarDados()}
+          aoHistorico={aoHistorico}
+          aoPesquisar={() => (pesquisaAberta ? fecharPesquisa() : abrirPesquisa())}
           aoPropriedades={() => setPropriedades(true)}
+          aoGirar={(degrees) => void editar({ type: "rotate", pages: [atual], degrees })}
+          aoExcluirPagina={() => void excluirPagina()}
+          aoComentarios={() => setAba("comentarios")}
+          aoIA={() => abrirIA("assistente")}
+          aoVoz={lerEmVozAlta}
+          aoCriar={aoCriar}
+          aoManual={() => void abrirManual()}
         />
       )}
 

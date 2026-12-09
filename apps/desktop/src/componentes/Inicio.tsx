@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import {
   Accessibility,
+  BookOpen,
   Clock,
   Sparkles,
   FileOutput,
@@ -23,8 +24,9 @@ import {
 } from "lucide-react";
 import { api, type Recente } from "../api";
 import { formatarData, t, type Chave } from "../i18n";
-import type { Acao } from "../edicao/BarraEdicao";
+import type { Acao } from "../edicao/FaixaOpcoes";
 import Logo from "./Logo";
+import { abrirManual } from "../manual/abrirManual";
 import { definirProcuraAutomatica, procuraAutomatica, procurarAtualizacao } from "./Atualizacao";
 
 const DESENVOLVEDOR = "Diego Mendes Rodrigues";
@@ -111,6 +113,10 @@ export default function Inicio({ versao, aoEscolher, aoAbrirCaminho, aoFerrament
           </span>
           <span>{link(SITE, t("inicio.site"))}</span>
           <span title={SUPORTE}>{link(`mailto:${SUPORTE}`, t("inicio.suporte"))}</span>
+          <button className="inicio-atualizar inicio-manual" onClick={() => void abrirManual()}>
+            <BookOpen size={13} aria-hidden />
+            {t("inicio.manual")}
+          </button>
           <button className="inicio-atualizar" onClick={procurarAtualizacao}>
             {t("atualizacao.procurar")}
           </button>
@@ -129,64 +135,67 @@ export default function Inicio({ versao, aoEscolher, aoAbrirCaminho, aoFerrament
       </nav>
 
       <div className="inicio-conteudo">
-        <h2>{t("inicio.rapidas")}</h2>
-        <div className="rapidas">
-          {ferramentas.map(([titulo, texto, Icone, acao]) => (
-            <button key={titulo} className="rapida" onClick={acao}>
-              <strong>{t(titulo)}</strong>
-              <span>{t(texto)}</span>
-              <Icone size={30} strokeWidth={1.5} aria-hidden />
-            </button>
-          ))}
-        </div>
-
-        <div className="recentes-topo">
-          <h2 id="titulo-recentes">{t("inicio.recentes")}</h2>
-          <label className="busca-caixa">
-            <Search size={15} aria-hidden />
-            <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder={t("inicio.busca")} aria-label={t("inicio.busca")} />
-          </label>
-        </div>
-        {recentes && lista.length === 0 && <p className="vazio">{t("inicio.semRecentes")}</p>}
-        {lista.length > 0 && (
-          <table className="recentes">
-            <thead>
-              <tr>
-                <th>{t("inicio.nome")}</th>
-                <th>{t("inicio.abertoEm")}</th>
-                <th>{t("inicio.paginas")}</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {lista.map((r) => (
-                <tr key={r.caminho} className={r.existe ? "" : "indisponivel"}>
-                  <td>
-                    <button className="recente-abrir" onClick={() => aoAbrirCaminho(r.caminho)} disabled={!r.existe} title={r.caminho}>
-                      <FileText size={22} aria-hidden />
-                      <span>
-                        <strong>{r.nome}</strong>
-                        <small>{r.existe ? pasta(r.caminho) : t("inicio.naoEncontrado")}</small>
-                      </span>
-                    </button>
-                  </td>
-                  <td>{formatarData(r.abertoEm)}</td>
-                  <td>{r.paginas}</td>
-                  <td>
-                    <button
-                      className="icone"
-                      onClick={() => remover(r.caminho)}
-                      aria-label={`${t("inicio.remover")}: ${r.nome}`}
-                      title={t("inicio.remover")}
-                    >
-                      <X size={16} />
-                    </button>
-                  </td>
+        <section className="inicio-recentes" aria-labelledby="titulo-recentes">
+          <div className="recentes-topo">
+            <h2 id="titulo-recentes">{t("inicio.recentes")}</h2>
+            <label className="busca-caixa">
+              <Search size={15} aria-hidden />
+              <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder={t("inicio.busca")} aria-label={t("inicio.busca")} />
+            </label>
+          </div>
+          {recentes && lista.length === 0 && <p className="vazio">{t("inicio.semRecentes")}</p>}
+          {lista.length > 0 && (
+            <table className="recentes">
+              <thead>
+                <tr>
+                  <th>{t("inicio.nome")}</th>
+                  <th>{t("inicio.abertoEm")}</th>
+                  <th>{t("inicio.paginas")}</th>
+                  <th />
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+              </thead>
+              <tbody>
+                {lista.map((r) => (
+                  <tr key={r.caminho} className={r.existe ? "" : "indisponivel"}>
+                    <td>
+                      <button className="recente-abrir" onClick={() => aoAbrirCaminho(r.caminho)} disabled={!r.existe} title={r.caminho}>
+                        <FileText size={22} aria-hidden />
+                        <span>
+                          <strong>{r.nome}</strong>
+                          <small>{r.existe ? pasta(r.caminho) : t("inicio.naoEncontrado")}</small>
+                        </span>
+                      </button>
+                    </td>
+                    <td>{formatarData(r.abertoEm)}</td>
+                    <td>{r.paginas}</td>
+                    <td>
+                      <button
+                        className="icone"
+                        onClick={() => remover(r.caminho)}
+                        aria-label={`${t("inicio.remover")}: ${r.nome}`}
+                        title={t("inicio.remover")}
+                      >
+                        <X size={16} />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+        <section className="inicio-ferramentas" aria-labelledby="titulo-rapidas">
+          <h2 id="titulo-rapidas">{t("inicio.rapidas")}</h2>
+          <div className="rapidas">
+            {ferramentas.map(([titulo, texto, Icone, acao]) => (
+              <button key={titulo} className="rapida" onClick={acao}>
+                <strong>{t(titulo)}</strong>
+                <span>{t(texto)}</span>
+                <Icone size={26} strokeWidth={1.5} aria-hidden />
+              </button>
+            ))}
+          </div>
+        </section>
       </div>
     </main>
   );

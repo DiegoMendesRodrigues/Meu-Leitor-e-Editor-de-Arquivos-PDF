@@ -104,7 +104,8 @@
           "tesseract-ocr-por",
           "ghostscript",
           "qpdf"
-        ]
+        ],
+        "desktopTemplate": "linux/meu-leitor-pdf.desktop"
       },
       "rpm": {
         "depends": [
@@ -112,7 +113,8 @@
           "tesseract-langpack-por",
           "ghostscript",
           "qpdf"
-        ]
+        ],
+        "desktopTemplate": "linux/meu-leitor-pdf.desktop"
       }
     }
   },
