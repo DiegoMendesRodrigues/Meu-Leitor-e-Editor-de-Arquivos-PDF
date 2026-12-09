@@ -193,6 +193,7 @@ metodos_documento! {
     json PESADO fn recognize(id, pages: Vec<u32>) -> Vec<(u32, Vec<Word>)>;
     json PESADO fn to_pdfa(id, level: Level, destination: PathBuf) -> ();
     json PESADO fn write_copy(id, destination: PathBuf) -> ();
+    json PESADO fn translate(id, blocks: Vec<crate::content::TranslatedBlock>, destination: PathBuf) -> Vec<u32>;
 }
 
 /// Todos os pedidos que o processo de trabalho entende.

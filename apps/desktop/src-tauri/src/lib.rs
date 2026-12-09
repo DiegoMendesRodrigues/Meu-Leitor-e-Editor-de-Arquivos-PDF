@@ -8,6 +8,7 @@ mod versoes;
 mod impressao;
 mod recentes;
 mod relatorios;
+mod traducao;
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -44,6 +45,7 @@ struct Estado {
     arquivos_iniciais: Mutex<Vec<String>>,
     versoes: Arc<Mutex<versoes::Versoes>>,
     relatorios: Arc<Mutex<relatorios::Indice>>,
+    traducao: Arc<Mutex<traducao::Banco>>,
 }
 
 impl Estado {
@@ -345,6 +347,7 @@ async fn rel_indexar(
     let motor = estado.motor()?;
     let indice = estado.relatorios.clone();
     tauri::async_runtime::spawn_blocking(move || {
+        ia::CANCELAR.store(false, std::sync::atomic::Ordering::Relaxed);
         let fontes = indice
             .lock()
             .map_err(|e| erro::erro("relatorioBanco", e))?
@@ -439,6 +442,168 @@ async fn rel_exportar(estado: State<'_, Estado>, conteudo: String, formato: Stri
     })
     .await
     .map_err(|e| erro::erro("outro", e))?
+}
+
+async fn com_traducao<T: Send + 'static>(
+    estado: &State<'_, Estado>,
+    f: impl FnOnce(&mut traducao::Banco) -> Result<T, erro::Erro> + Send + 'static,
+) -> Result<T, erro::Erro> {
+    let banco = estado.traducao.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut b = banco.lock().map_err(|e| erro::erro("traducaoBanco", e))?;
+        f(&mut b)
+    })
+    .await
+    .map_err(|e| erro::erro("outro", e))?
+}
+
+fn idioma_valido(codigo: &str) -> Result<(), erro::Erro> {
+    traducao::nome_idioma(codigo).map(|_| ()).ok_or_else(|| erro::erro("outro", codigo))
+}
+
+/// Blocos de texto do documento aberto, com a área de cada um.
+#[tauri::command]
+async fn trad_segmentar(estado: State<'_, Estado>, id: pdf_core::DocId) -> Result<Vec<traducao::Segmento>, erro::Erro> {
+    let motor = estado.motor()?;
+    let segmentos = em_segundo_plano(move || {
+        let paginas = motor.info(id)?.pages.len() as u32;
+        let textos = (0..paginas).map(|p| motor.page_text(id, p)).collect::<Result<Vec<_>, _>>()?;
+        Ok(traducao::segmentar(&textos))
+    })
+    .await?;
+    Ok(segmentos)
+}
+
+#[tauri::command]
+async fn trad_glossario(estado: State<'_, Estado>, origem: String, destino: String) -> Result<Vec<traducao::Termo>, erro::Erro> {
+    com_traducao(&estado, move |b| b.glossario(&origem, &destino)).await
+}
+
+#[tauri::command]
+async fn trad_salvar_termo(
+    estado: State<'_, Estado>,
+    origem: String,
+    destino: String,
+    termo: String,
+    traducao: String,
+) -> Result<(), erro::Erro> {
+    idioma_valido(&origem)?;
+    idioma_valido(&destino)?;
+    com_traducao(&estado, move |b| b.salvar_termo(&origem, &destino, &termo, &traducao)).await
+}
+
+#[tauri::command]
+async fn trad_excluir_termo(estado: State<'_, Estado>, id: i64) -> Result<(), erro::Erro> {
+    com_traducao(&estado, move |b| b.excluir_termo(id)).await
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ProgressoTraducao {
+    feitos: u32,
+    total: u32,
+    resultados: Vec<traducao::Traduzido>,
+}
+
+/// Traduz os textos: primeiro pela memória (já aprovados), depois pela IA em
+/// lotes. Cada lote pronto chega pelo canal, para a revisão começar logo.
+#[tauri::command]
+async fn trad_traduzir(
+    estado: State<'_, Estado>,
+    provedor: ia::Provedor,
+    origem: String,
+    destino: String,
+    pedidos: Vec<traducao::Pedido>,
+    canal: Channel<ProgressoTraducao>,
+) -> Result<(), erro::Erro> {
+    idioma_valido(&origem)?;
+    idioma_valido(&destino)?;
+    if destino == "auto" || pedidos.len() > 100_000 {
+        return Err(erro::erro("outro", ""));
+    }
+    let banco = estado.traducao.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        ia::CANCELAR.store(false, std::sync::atomic::Ordering::Relaxed);
+        let trava = || banco.lock().map_err(|e| erro::erro("traducaoBanco", e));
+        let glossario = trava()?.glossario(&origem, &destino)?;
+        let total = pedidos.len() as u32;
+        let mut feitos = 0;
+        let mut da_memoria = Vec::new();
+        let mut restantes = Vec::new();
+        for p in pedidos {
+            match trava()?.da_memoria(&origem, &destino, &p.texto)? {
+                Some(t) => da_memoria.push(traducao::Traduzido { id: p.id, traducao: t, origem: "memoria", alertas: vec![] }),
+                None => restantes.push(p),
+            }
+        }
+        feitos += da_memoria.len() as u32;
+        let _ = canal.send(ProgressoTraducao { feitos, total, resultados: da_memoria });
+        for lote in traducao::lotes(&restantes) {
+            if ia::CANCELAR.load(std::sync::atomic::Ordering::Relaxed) {
+                return Err(erro::erro("cancelado", ""));
+            }
+            let termos: Vec<traducao::Termo> = glossario
+                .iter()
+                .filter(|g| lote.iter().any(|p| p.texto.to_lowercase().contains(&g.termo.to_lowercase())))
+                .cloned()
+                .collect();
+            let entrada = serde_json::to_string(
+                &lote.iter().map(|p| serde_json::json!({ "id": p.id, "texto": p.texto })).collect::<Vec<_>>(),
+            )
+            .map_err(|e| erro::erro("outro", e))?;
+            let resposta = ia::completar(provedor, &traducao::instrucoes(&origem, &destino, &termos), entrada)?;
+            let lidos = traducao::ler_resposta(&resposta, lote)?;
+            let resultados: Vec<traducao::Traduzido> = lote
+                .iter()
+                .map(|p| {
+                    let t = lidos.iter().find(|(id, _)| *id == p.id).map(|(_, t)| t.clone()).unwrap_or_default();
+                    let alertas = traducao::conferir(&p.texto, &t, &termos);
+                    traducao::Traduzido { id: p.id, traducao: t, origem: "ia", alertas }
+                })
+                .collect();
+            feitos += lote.len() as u32;
+            let _ = canal.send(ProgressoTraducao { feitos, total, resultados });
+        }
+        Ok(())
+    })
+    .await
+    .map_err(|e| erro::erro("outro", e))?
+}
+
+/// Guarda na memória as traduções revisadas e aprovadas.
+#[tauri::command]
+async fn trad_aprovar(
+    estado: State<'_, Estado>,
+    origem: String,
+    destino: String,
+    pares: Vec<(String, String)>,
+) -> Result<(), erro::Erro> {
+    idioma_valido(&origem)?;
+    idioma_valido(&destino)?;
+    com_traducao(&estado, move |b| b.aprovar(&origem, &destino, &pares)).await
+}
+
+/// Grava o PDF traduzido como arquivo novo; nunca por cima do original.
+#[tauri::command]
+async fn trad_gerar(
+    estado: State<'_, Estado>,
+    id: pdf_core::DocId,
+    blocos: Vec<pdf_core::content::TranslatedBlock>,
+    destino: String,
+) -> Result<Vec<u32>, erro::Erro> {
+    let motor = estado.motor()?;
+    let estouro = em_segundo_plano(move || {
+        let original = motor.info(id)?.path;
+        let mesmo = |a: &std::path::Path, b: &std::path::Path| {
+            std::fs::canonicalize(a).ok().zip(std::fs::canonicalize(b).ok()).is_some_and(|(x, y)| x == y)
+        };
+        if mesmo(std::path::Path::new(&original), std::path::Path::new(&destino)) {
+            return Err(PdfError::Save("o arquivo traduzido precisa de outro nome".into()));
+        }
+        motor.translate(id, blocos, PathBuf::from(destino))
+    })
+    .await?;
+    Ok(estouro)
 }
 
 #[tauri::command]
@@ -978,7 +1143,13 @@ pub fn run() {
                 std::fs::create_dir_all(&pasta_dados).ok();
                 relatorios::Indice::abrir(&relatorios::arquivo_indice(&pasta_dados)).unwrap_or_else(|_| relatorios::Indice::em_memoria())
             };
+            let banco_traducao = if teste {
+                traducao::Banco::em_memoria()
+            } else {
+                traducao::Banco::abrir(&pasta_dados.join("traducao.sqlite")).unwrap_or_else(|_| traducao::Banco::em_memoria())
+            };
             app.manage(Estado {
+                traducao: Arc::new(Mutex::new(banco_traducao)),
                 versoes: Arc::new(Mutex::new(historico)),
                 relatorios: Arc::new(Mutex::new(indice)),
                 motor,
@@ -1044,6 +1215,13 @@ pub fn run() {
             guardar_pagina,
             versoes_listar,
             rel_colecoes,
+            trad_segmentar,
+            trad_glossario,
+            trad_salvar_termo,
+            trad_excluir_termo,
+            trad_traduzir,
+            trad_aprovar,
+            trad_gerar,
             rel_criar,
             rel_excluir,
             rel_adicionar,

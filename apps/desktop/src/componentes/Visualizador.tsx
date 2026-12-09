@@ -38,6 +38,7 @@ import Pagina, { limparCacheDocumento } from "./Pagina";
 import PainelLateral, { LARGURA_PAINEL_PADRAO, limitarLargura, type Aba } from "./PainelLateral";
 import Propriedades from "./Propriedades";
 import type { Pedido } from "../App";
+import Traducao from "../ia/Traducao";
 import FaixaOpcoes, { type Dialogo } from "../edicao/FaixaOpcoes";
 import { abrirManual } from "../manual/abrirManual";
 import PainelFerramentas from "./PainelFerramentas";
@@ -1119,6 +1120,7 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
 
       {impressao && <DialogoImpressao doc={doc} atual={atual} aoFechar={() => setImpressao(false)} />}
       {dialogo === "exportar" && <DialogoExportar doc={doc} aoFechar={() => setDialogo(null)} />}
+      {dialogo === "traducao" && <Traducao doc={doc} aoFechar={() => setDialogo(null)} aoAbrirCaminho={(c) => aoAbrirCaminho(c)} />}
       {dialogo === "pdfa" && <DialogoPdfa doc={doc} nivel={nivelPadrao} aoFechar={() => setDialogo(null)} />}
       {dialogo === "ocr" && (
         <DialogoOcr doc={doc} atual={atual} aoAplicar={aplicarConteudo} aoFechar={() => setDialogo(null)} />

@@ -340,3 +340,31 @@ fn cria_renomeia_e_apaga_marcadores() {
     assert!(d.outline.is_empty());
     motor.close(doc.id).unwrap();
 }
+
+#[test]
+fn traduz_mantendo_o_lugar_do_texto() {
+    let raiz = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let motor = motor();
+    let doc = motor.open(raiz.join("tests/dados/duas-paginas.pdf"), None).unwrap();
+    let spans = motor.page_text(doc.id, 1).unwrap();
+    let alvo = spans.iter().find(|s| s.text.contains("Pagina 2")).expect("trecho").clone();
+    let destino = std::env::temp_dir().join(format!("mlp-traducao-{}.pdf", std::process::id()));
+    let bloco = pdf_core::content::TranslatedBlock {
+        page: 1,
+        rect: alvo.rect,
+        size: alvo.rect[3] / 1.15,
+        text: "Page two, translated".into(),
+    };
+    let estouro = motor.translate(doc.id, vec![bloco], destino.clone()).unwrap();
+    assert!(estouro.is_empty() || estouro == vec![1]);
+    let novo = motor.open(destino.clone(), None).unwrap();
+    let texto: String = motor.page_text(novo.id, 1).unwrap().into_iter().map(|t| t.text + " ").collect();
+    assert!(texto.contains("translated"), "{texto}");
+    assert!(!texto.contains("Pagina 2"), "{texto}");
+    // A outra página e o original não mudam.
+    let original: String = motor.page_text(doc.id, 1).unwrap().into_iter().map(|t| t.text).collect();
+    assert!(original.contains("Pagina 2"));
+    motor.close(novo.id).unwrap();
+    motor.close(doc.id).unwrap();
+    let _ = std::fs::remove_file(destino);
+}

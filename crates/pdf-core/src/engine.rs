@@ -297,6 +297,24 @@ impl PdfEngine {
 
     /// Grava uma cópia do conteúdo atual (com as alterações não salvas), sem
     /// mudar o documento aberto.
+    /// Grava em `destination` uma cópia com os blocos traduzidos; o documento
+    /// aberto não muda. Devolve as páginas em que algum bloco não coube.
+    pub fn translate(
+        &self,
+        id: DocId,
+        blocks: Vec<content::TranslatedBlock>,
+        destination: PathBuf,
+    ) -> Result<Vec<u32>, PdfError> {
+        let (bytes, _) = self.snapshot(id)?;
+        let (saida, overflow) = self.call(move |st| {
+            let mut doc = st.pdfium.load_pdf_from_byte_vec(bytes.to_vec(), None)?;
+            let overflow = content::translate(&mut doc, &mut st.fonts, &blocks)?;
+            Ok((doc.save_to_bytes()?, overflow))
+        })?;
+        std::fs::write(destination, saida).map_err(|e| PdfError::Save(e.to_string()))?;
+        Ok(overflow)
+    }
+
     pub fn write_copy(&self, id: DocId, destination: PathBuf) -> Result<(), PdfError> {
         let (bytes, _) = self.snapshot(id)?;
         std::fs::write(destination, bytes.as_slice()).map_err(|e| PdfError::Save(e.to_string()))

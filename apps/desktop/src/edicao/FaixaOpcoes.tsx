@@ -15,6 +15,7 @@ import {
   Eraser,
   FileArchive,
   FileChartColumn,
+  Languages,
   FileKey,
   FileOutput,
   FilePlus,
@@ -60,7 +61,7 @@ import { NOME_NIVEL, type DocumentInfo, type NivelPdfa, type TipoAnotacao } from
 import { t, type Chave } from "../i18n";
 import type { Ferramenta } from "./CamadaDesenho";
 
-export type Dialogo = "organizar" | "corte" | "compactar" | "proteger" | "cabecalho" | "marca" | "assinatura" | "exportar" | "ocr" | "pdfa" | "higienizar" | "certificado" | "validar" | "comparar" | "sensiveis" | "acessibilidade" | "padroes";
+export type Dialogo = "organizar" | "corte" | "compactar" | "proteger" | "cabecalho" | "marca" | "assinatura" | "exportar" | "ocr" | "pdfa" | "higienizar" | "certificado" | "validar" | "comparar" | "sensiveis" | "acessibilidade" | "padroes" | "traducao";
 
 /** O que a tela inicial pede ao abrir um documento. */
 export type Acao = Dialogo | "objetos" | "ia";
@@ -323,6 +324,7 @@ export default function FaixaOpcoes(p: Props) {
         "faixa.g.ia",
         botao("faixa.assistente", Sparkles, p.aoIA, { ...livre, dica: "ia.titulo" }),
         botao("faixa.relatorios", FileChartColumn, p.aoRelatorios, { ...livre, dica: "rel.titulo" }),
+        dialogo("traducao", "faixa.traduzir", Languages, "trad.titulo"),
         botao("faixa.lerVoz", Volume2, p.aoVoz, { ...livre, dica: "voz.titulo" }),
       ),
       grupo(
