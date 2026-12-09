@@ -14,6 +14,7 @@ import {
   Download,
   Eraser,
   FileArchive,
+  CloudUpload,
   FileChartColumn,
   Languages,
   FileKey,
@@ -61,7 +62,7 @@ import { NOME_NIVEL, type DocumentInfo, type NivelPdfa, type TipoAnotacao } from
 import { t, type Chave } from "../i18n";
 import type { Ferramenta } from "./CamadaDesenho";
 
-export type Dialogo = "organizar" | "corte" | "compactar" | "proteger" | "cabecalho" | "marca" | "assinatura" | "exportar" | "ocr" | "pdfa" | "higienizar" | "certificado" | "validar" | "comparar" | "sensiveis" | "acessibilidade" | "padroes" | "traducao";
+export type Dialogo = "organizar" | "corte" | "compactar" | "proteger" | "cabecalho" | "marca" | "assinatura" | "exportar" | "ocr" | "pdfa" | "higienizar" | "certificado" | "validar" | "comparar" | "sensiveis" | "acessibilidade" | "padroes" | "traducao" | "nuvem";
 
 /** O que a tela inicial pede ao abrir um documento. */
 export type Acao = Dialogo | "objetos" | "ia";
@@ -199,6 +200,7 @@ export default function FaixaOpcoes(p: Props) {
         botao("ferr.abrir", FolderOpen, p.aoAbrir, { ...livre, dica: "barra.abrir" }),
         botao("ferr.salvar", Save, () => p.aoSalvar(false), { desabilitado: !p.doc.modified && !p.pendentes, dica: "barra.salvar" }),
         botao("faixa.salvarComo", SaveAll, () => p.aoSalvar(true), { dica: "barra.salvarComo" }),
+        dialogo("nuvem", "faixa.nuvem", CloudUpload, "nuvem.enviarTitulo"),
         botao("ferr.imprimir", Printer, p.aoImprimir, { ...livre, dica: "barra.imprimir" }),
       ),
       grupo(

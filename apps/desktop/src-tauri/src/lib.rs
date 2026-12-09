@@ -9,6 +9,7 @@ mod impressao;
 mod recentes;
 mod relatorios;
 mod traducao;
+mod nuvem;
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -46,6 +47,9 @@ struct Estado {
     versoes: Arc<Mutex<versoes::Versoes>>,
     relatorios: Arc<Mutex<relatorios::Indice>>,
     traducao: Arc<Mutex<traducao::Banco>>,
+    vinculos: Arc<Mutex<nuvem::Vinculos>>,
+    /// Onde ficam os arquivos baixados da nuvem.
+    pasta_nuvem: PathBuf,
 }
 
 impl Estado {
@@ -607,6 +611,190 @@ async fn trad_gerar(
 }
 
 #[tauri::command]
+async fn nuvem_contas() -> Result<Vec<nuvem::Conta>, erro::Erro> {
+    tauri::async_runtime::spawn_blocking(nuvem::contas).await.map_err(|e| erro::erro("outro", e))
+}
+
+/// Abre o navegador do sistema para o usuário autorizar o acesso à conta.
+#[tauri::command]
+async fn nuvem_conectar(app: tauri::AppHandle, servico: nuvem::Servico) -> Result<String, erro::Erro> {
+    use tauri_plugin_opener::OpenerExt;
+    tauri::async_runtime::spawn_blocking(move || {
+        nuvem::conectar(servico, &|url| app.opener().open_url(url, None::<&str>).map_err(|e| erro::erro("outro", e)))
+    })
+    .await
+    .map_err(|e| erro::erro("outro", e))?
+}
+
+#[tauri::command]
+async fn nuvem_desconectar(servico: nuvem::Servico) -> Result<(), erro::Erro> {
+    tauri::async_runtime::spawn_blocking(move || nuvem::desconectar(servico)).await.map_err(|e| erro::erro("outro", e))?
+}
+
+#[tauri::command]
+async fn nuvem_listar(servico: nuvem::Servico, pasta: Option<String>) -> Result<Vec<nuvem::Item>, erro::Erro> {
+    tauri::async_runtime::spawn_blocking(move || nuvem::servico(servico).listar(pasta.as_deref()))
+        .await
+        .map_err(|e| erro::erro("outro", e))?
+}
+
+#[tauri::command]
+fn nuvem_cancelar() {
+    nuvem::CANCELAR.store(true, std::sync::atomic::Ordering::Relaxed);
+}
+
+#[derive(Clone, Serialize)]
+struct ProgressoNuvem {
+    feitos: u64,
+    total: u64,
+}
+
+fn canal_progresso(canal: Channel<ProgressoNuvem>) -> impl FnMut(u64, u64) -> bool {
+    let mut ultimo = std::time::Instant::now() - std::time::Duration::from_secs(1);
+    move |feitos, total| {
+        if ultimo.elapsed().as_millis() >= 100 || feitos >= total {
+            ultimo = std::time::Instant::now();
+            let _ = canal.send(ProgressoNuvem { feitos, total });
+        }
+        true
+    }
+}
+
+fn sha_arquivo(caminho: &std::path::Path) -> Option<String> {
+    std::fs::read(caminho).ok().map(|d| versoes::sha256(&d))
+}
+
+/// Baixa o arquivo para a pasta local da nuvem e devolve o caminho para abrir.
+/// Se a cópia local tiver edições ainda não enviadas, nada é apagado: a versão
+/// baixada ganha outro nome.
+#[tauri::command]
+async fn nuvem_abrir(
+    estado: State<'_, Estado>,
+    servico: nuvem::Servico,
+    id: String,
+    pasta: Option<String>,
+    canal: Channel<ProgressoNuvem>,
+) -> Result<String, erro::Erro> {
+    let vinculos = estado.vinculos.clone();
+    let base = estado.pasta_nuvem.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        nuvem::CANCELAR.store(false, std::sync::atomic::Ordering::Relaxed);
+        let (item, dados) = nuvem::servico(servico).baixar(&id, &mut canal_progresso(canal))?;
+        let pasta_local = nuvem::pasta_local(&base, servico, &item.id);
+        std::fs::create_dir_all(&pasta_local).map_err(|e| erro::erro("nuvemArquivo", e))?;
+        let mut nome = nuvem::nome_local(&item.nome);
+        if !["pdf", "fdf", "xfdf"].iter().any(|e| nome.to_lowercase().ends_with(&format!(".{e}"))) {
+            nome.push_str(".pdf");
+        }
+        let mut destino = pasta_local.join(&nome);
+        let travado = vinculos.lock().map_err(|e| erro::erro("nuvemBanco", e))?;
+        if let Some(antigo) = travado.de(&destino.to_string_lossy())? {
+            if sha_arquivo(&destino).is_some_and(|h| h != antigo.hash) {
+                let quando = data_para_nome();
+                destino = pasta_local.join(nuvem::nome_copia(&nome, &format!("nuvem {quando}")));
+            }
+        }
+        versoes::gravar_atomico(&destino, &dados).map_err(|e| erro::erro("nuvemArquivo", e))?;
+        travado.gravar(&nuvem::vinculo(&destino, servico, &item, pasta, &dados))?;
+        Ok(destino.to_string_lossy().into_owned())
+    })
+    .await
+    .map_err(|e| erro::erro("outro", e))?
+}
+
+/// Data e hora (UTC) para nomes de arquivo: "2026-12-09 14.05".
+fn data_para_nome() -> String {
+    let agora = agora_utc();
+    format!("{:04}-{:02}-{:02} {:02}.{:02}", agora.0, agora.1, agora.2, agora.3, agora.4)
+}
+
+/// (ano, mês, dia, hora, minuto) em UTC; suficiente para distinguir cópias.
+fn agora_utc() -> (i64, u32, u32, u32, u32) {
+    let s = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
+    let (dias, resto) = (s.div_euclid(86_400), s.rem_euclid(86_400));
+    // Algoritmo de dias civis (Howard Hinnant).
+    let z = dias + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let dia = (doy - (153 * mp + 2) / 5 + 1) as u32;
+    let mes = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
+    let ano = yoe + era * 400 + i64::from(mes <= 2);
+    (ano, mes, dia, (resto / 3600) as u32, ((resto % 3600) / 60) as u32)
+}
+
+#[tauri::command]
+async fn nuvem_vinculo(estado: State<'_, Estado>, caminho: String) -> Result<Option<nuvem::Vinculo>, erro::Erro> {
+    estado.vinculos.lock().map_err(|e| erro::erro("nuvemBanco", e))?.de(&caminho)
+}
+
+/// Desfaz a ligação do arquivo local com a nuvem (nada é apagado).
+#[tauri::command]
+async fn nuvem_desvincular(estado: State<'_, Estado>, caminho: String) -> Result<(), erro::Erro> {
+    estado.vinculos.lock().map_err(|e| erro::erro("nuvemBanco", e))?.remover(&caminho)
+}
+
+/// Envia o arquivo salvo. Ligado à nuvem: atualiza conferindo a versão (um
+/// conflito volta sem gravar nada). Sem vínculo: cria um arquivo na pasta.
+#[tauri::command]
+async fn nuvem_enviar(
+    estado: State<'_, Estado>,
+    caminho: String,
+    servico: nuvem::Servico,
+    pasta: Option<String>,
+    como_copia: bool,
+    canal: Channel<ProgressoNuvem>,
+) -> Result<nuvem::Envio, erro::Erro> {
+    let vinculos = estado.vinculos.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        nuvem::CANCELAR.store(false, std::sync::atomic::Ordering::Relaxed);
+        let local = std::path::Path::new(&caminho);
+        let dados = std::fs::read(local).map_err(|e| erro::erro("nuvemArquivo", e))?;
+        let ligado = vinculos.lock().map_err(|e| erro::erro("nuvemBanco", e))?.de(&caminho)?.filter(|v| v.servico == servico);
+        let nome_arquivo = local.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "documento.pdf".into());
+        let arm = nuvem::servico(servico);
+        let mut progresso = canal_progresso(canal);
+        let (envio, pasta_final) = match (&ligado, como_copia) {
+            // Resolução de conflito: cópia ao lado do arquivo da nuvem.
+            (Some(v), true) => {
+                let nome = nuvem::nome_copia(&v.nome, &data_para_nome());
+                (nuvem::enviar_documento(arm.as_ref(), None, v.pasta.as_deref(), &nome, &dados, &mut progresso)?, v.pasta.clone())
+            }
+            (Some(v), false) => (nuvem::enviar_documento(arm.as_ref(), Some((&v.id, &v.versao)), None, &v.nome, &dados, &mut progresso)?, v.pasta.clone()),
+            (None, _) => (nuvem::enviar_documento(arm.as_ref(), None, pasta.as_deref(), &nome_arquivo, &dados, &mut progresso)?, pasta),
+        };
+        if let nuvem::Envio::Enviado { item } = &envio {
+            // A cópia de conflito passa a ser o arquivo ligado: o próximo envio vai para ela.
+            vinculos.lock().map_err(|e| erro::erro("nuvemBanco", e))?.gravar(&nuvem::vinculo(local, servico, item, pasta_final, &dados))?;
+        }
+        Ok(envio)
+    })
+    .await
+    .map_err(|e| erro::erro("outro", e))?
+}
+
+/// Baixa a versão atual da nuvem ao lado da local, para comparar ou abrir.
+#[tauri::command]
+async fn nuvem_baixar_remota(estado: State<'_, Estado>, caminho: String, canal: Channel<ProgressoNuvem>) -> Result<String, erro::Erro> {
+    let vinculos = estado.vinculos.clone();
+    let base = estado.pasta_nuvem.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        nuvem::CANCELAR.store(false, std::sync::atomic::Ordering::Relaxed);
+        let v = vinculos.lock().map_err(|e| erro::erro("nuvemBanco", e))?.de(&caminho)?.ok_or_else(|| erro::erro("nuvemSemVinculo", ""))?;
+        let (item, dados) = nuvem::servico(v.servico).baixar(&v.id, &mut canal_progresso(canal))?;
+        let pasta = nuvem::pasta_local(&base, v.servico, &v.id).join("remota");
+        std::fs::create_dir_all(&pasta).map_err(|e| erro::erro("nuvemArquivo", e))?;
+        let destino = pasta.join(nuvem::nome_local(&nuvem::nome_copia(&item.nome, &format!("nuvem v{}", item.versao.chars().filter(char::is_ascii_alphanumeric).take(12).collect::<String>()))));
+        versoes::gravar_atomico(&destino, &dados).map_err(|e| erro::erro("nuvemArquivo", e))?;
+        Ok(destino.to_string_lossy().into_owned())
+    })
+    .await
+    .map_err(|e| erro::erro("outro", e))?
+}
+
+#[tauri::command]
 async fn versoes_listar(estado: State<'_, Estado>, caminho: String) -> Result<versoes::Historico, erro::Erro> {
     com_versoes(&estado, move |v| v.listar(std::path::Path::new(&caminho))).await
 }
@@ -1148,7 +1336,14 @@ pub fn run() {
             } else {
                 traducao::Banco::abrir(&pasta_dados.join("traducao.sqlite")).unwrap_or_else(|_| traducao::Banco::em_memoria())
             };
+            let vinculos = if teste {
+                nuvem::Vinculos::em_memoria()
+            } else {
+                nuvem::Vinculos::abrir(&pasta_dados.join("nuvem.sqlite")).unwrap_or_else(|_| nuvem::Vinculos::em_memoria())
+            };
             app.manage(Estado {
+                vinculos: Arc::new(Mutex::new(vinculos)),
+                pasta_nuvem: pasta_dados.join("nuvem"),
                 traducao: Arc::new(Mutex::new(banco_traducao)),
                 versoes: Arc::new(Mutex::new(historico)),
                 relatorios: Arc::new(Mutex::new(indice)),
@@ -1216,6 +1411,16 @@ pub fn run() {
             versoes_listar,
             rel_colecoes,
             trad_segmentar,
+            nuvem_contas,
+            nuvem_conectar,
+            nuvem_desconectar,
+            nuvem_listar,
+            nuvem_cancelar,
+            nuvem_abrir,
+            nuvem_vinculo,
+            nuvem_desvincular,
+            nuvem_enviar,
+            nuvem_baixar_remota,
             trad_glossario,
             trad_salvar_termo,
             trad_excluir_termo,

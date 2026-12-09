@@ -10,6 +10,7 @@ import {
   FileText,
   FilePlus,
   FileArchive,
+  Cloud,
   FileChartColumn,
   FolderOpen,
   GitCompare,
@@ -48,6 +49,7 @@ interface Props {
   aoJuntar: () => void;
   aoCriar: () => void;
   aoRelatorios: () => void;
+  aoNuvem: () => void;
 }
 
 function pasta(caminho: string): string {
@@ -55,7 +57,7 @@ function pasta(caminho: string): string {
   return i > 0 ? caminho.slice(0, i) : caminho;
 }
 
-export default function Inicio({ versao, aoEscolher, aoAbrirCaminho, aoFerramenta, aoJuntar, aoCriar, aoRelatorios }: Props) {
+export default function Inicio({ versao, aoEscolher, aoAbrirCaminho, aoFerramenta, aoJuntar, aoCriar, aoRelatorios, aoNuvem }: Props) {
   const [recentes, setRecentes] = useState<Recente[] | null>(null);
   const [busca, setBusca] = useState("");
   const [automatica, setAutomatica] = useState(procuraAutomatica);
@@ -74,6 +76,7 @@ export default function Inicio({ versao, aoEscolher, aoAbrirCaminho, aoFerrament
   const ferramentas: [Chave, Chave, typeof Plus, () => void][] = [
     ["ia.titulo", "rapida.iaTexto", Sparkles, () => aoFerramenta("ia")],
     ["rel.titulo", "rapida.relatoriosTexto", FileChartColumn, aoRelatorios],
+    ["nuvem.abrirTitulo", "rapida.nuvemTexto", Cloud, aoNuvem],
     ["rapida.editar", "rapida.editarTexto", PenLine, () => aoFerramenta("objetos")],
     ["rapida.converter", "rapida.converterTexto", FileOutput, () => aoFerramenta("exportar")],
     ["rapida.ocr", "rapida.ocrTexto", ScanText, () => aoFerramenta("ocr")],

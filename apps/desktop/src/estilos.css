@@ -3187,3 +3187,106 @@ textarea {
   border-radius: 8px;
   background: var(--ok-suave);
 }
+
+.nuvem {
+  display: grid;
+  gap: 10px;
+  min-height: 320px;
+  align-content: start;
+}
+
+.nuvem-contas {
+  display: grid;
+  gap: 8px;
+}
+
+.nuvem-conta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+}
+
+.nuvem-conta .dica {
+  margin-right: auto;
+}
+
+.nuvem-trilha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  font-size: 13px;
+}
+
+.nuvem-trilha span {
+  display: inline-flex;
+  align-items: center;
+}
+
+.nuvem-itens {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 46vh;
+  overflow: auto;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+}
+
+.nuvem-itens li button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--borda);
+  background: transparent;
+  color: var(--texto);
+  text-align: left;
+  cursor: pointer;
+}
+
+.nuvem-itens li button:hover {
+  background: var(--destaque-suave);
+}
+
+.nuvem-itens .nome {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nuvem-itens small {
+  color: var(--texto-3);
+}
+
+.nuvem-progresso {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nuvem-progresso progress {
+  flex: 1;
+}
+
+.nuvem-conflito {
+  padding: 10px 12px;
+  border: 1px solid var(--atencao);
+  border-radius: 8px;
+}
+
+.nuvem-conflito h4 {
+  margin: 0 0 4px;
+}
+
+.nuvem-feito {
+  color: var(--ok);
+}

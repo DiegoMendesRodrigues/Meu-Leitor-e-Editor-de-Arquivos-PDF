@@ -17,6 +17,7 @@ import { FileText, Home, Plus, X } from "lucide-react";
 import type { Acao } from "./edicao/FaixaOpcoes";
 import { podeDescartar } from "./edicao/acoes";
 import Relatorios from "./ia/Relatorios";
+import { DialogoAbrirNuvem } from "./nuvem/Nuvem";
 
 interface Aberto {
   doc: DocumentInfo;
@@ -49,6 +50,7 @@ export default function App() {
   const [juntando, setJuntando] = useState(false);
   const [criando, setCriando] = useState(false);
   const [relatorios, setRelatorios] = useState(false);
+  const [abrirNuvem, setAbrirNuvem] = useState(false);
   const abertosRef = useRef<Aberto[]>([]);
   abertosRef.current = abertos;
   const ativoRef = useRef<number | null>(null);
@@ -278,6 +280,7 @@ export default function App() {
               aoJuntar={() => setJuntando(true)}
               aoCriar={() => setCriando(true)}
               aoRelatorios={() => setRelatorios(true)}
+              aoNuvem={() => setAbrirNuvem(true)}
             />
           </div>
         )}
@@ -302,6 +305,8 @@ export default function App() {
       </div>
 
       {juntando && <DialogoJuntar aoJuntado={(c) => void abrirCaminho(c)} aoFechar={() => setJuntando(false)} />}
+
+      {abrirNuvem && <DialogoAbrirNuvem aoFechar={() => setAbrirNuvem(false)} aoAbrirCaminho={(c) => void abrirCaminho(c)} />}
 
       {relatorios && (
         <Relatorios aoFechar={() => setRelatorios(false)} aoAbrirNaPagina={(c, p) => void abrirCaminho(c, undefined, undefined, undefined, p)} />
