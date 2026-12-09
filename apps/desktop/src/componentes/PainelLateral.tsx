@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { memo, useEffect, useRef, useState } from "react";
 import { save, message } from "@tauri-apps/plugin-dialog";
-import { ArrowLeftRight, Bookmark, Bot, ChevronDown, ChevronRight, Download, LayoutGrid, MessageSquare, Paperclip, RotateCcw, RotateCw, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowLeftRight, ArrowUp, Bookmark, BookmarkPlus, Bot, ChevronDown, ChevronRight, Download, FileSymlink, LayoutGrid, MessageSquare, Paperclip, Pencil, RotateCcw, RotateCw, Trash2, X } from "lucide-react";
 import { api, urlPagina, type AnnotationInfo, type DocumentInfo, type OutlineItem } from "../api";
 import { dataPdf, formatarData, formatarTamanho, t, temChave } from "../i18n";
 import { tamanhoExibido } from "./geometria";
+import { inserir, mover, mudarPagina, remover, renomear, type Caminho } from "./marcadores";
 
 export type Aba = "miniaturas" | "marcadores" | "anexos" | "comentarios" | "ia";
 
@@ -37,6 +38,9 @@ interface Props {
   aoOrganizar: () => void;
   irPara: (pagina: number) => void;
   aoExcluirAnotacao: (pagina: number, indice: number) => void;
+  aoMarcadores: (itens: OutlineItem[]) => void;
+  /** Muda a cada pedido de "adicionar marcador" vindo de fora do painel. */
+  pedidoMarcador: number;
 }
 
 const ABAS: { id: Aba; icone: typeof LayoutGrid; rotulo: Parameters<typeof t>[0] }[] = [
@@ -138,7 +142,16 @@ export default function PainelLateral(p: Props) {
           )}
           <div className="painel-conteudo">
             {aba === "miniaturas" && <Miniaturas doc={doc} atual={atual} irPara={irPara} />}
-            {aba === "marcadores" && <Marcadores itens={doc.outline} atual={atual} irPara={irPara} />}
+            {aba === "marcadores" && (
+              <Marcadores
+                itens={doc.outline}
+                atual={atual}
+                irPara={irPara}
+                bloqueado={doc.protected}
+                aoMudar={p.aoMarcadores}
+                pedido={p.pedidoMarcador}
+              />
+            )}
             {aba === "anexos" && <Anexos doc={doc} />}
             {aba === "comentarios" && <Comentarios doc={doc} irPara={irPara} aoExcluir={aoExcluirAnotacao} />}
             {p.conteudoIA && (
@@ -202,33 +215,70 @@ const Miniaturas = memo(function Miniaturas({
   );
 });
 
-function Marcadores({ itens, atual, irPara }: { itens: OutlineItem[]; atual: number; irPara: (p: number) => void }) {
-  if (itens.length === 0) return <p className="vazio">{t("painel.semMarcadores")}</p>;
+interface PropsMarcadores {
+  itens: OutlineItem[];
+  atual: number;
+  irPara: (p: number) => void;
+  bloqueado: boolean;
+  aoMudar: (itens: OutlineItem[]) => void;
+  pedido: number;
+}
+
+function Marcadores({ itens, atual, irPara, bloqueado, aoMudar, pedido }: PropsMarcadores) {
+  const [editando, setEditando] = useState<string | null>(null);
+  const adicionar = () => {
+    const { itens: novos, caminho } = inserir(itens, { title: t("marcador.novo", { n: atual + 1 }), page: atual, children: [] });
+    aoMudar(novos);
+    setEditando(caminho.join("."));
+  };
+  const ultimoPedido = useRef(pedido);
+  useEffect(() => {
+    if (pedido !== ultimoPedido.current && !bloqueado) adicionar();
+    ultimoPedido.current = pedido;
+    // Só quando chega um pedido novo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pedido]);
+  const ctx: CtxMarcador = { itens, atual, irPara, bloqueado, aoMudar, editando, setEditando };
   return (
-    <ul className="arvore" role="tree">
-      {itens.map((item, i) => (
-        <ItemMarcador key={i} item={item} atual={atual} irPara={irPara} nivel={1} />
-      ))}
-    </ul>
+    <>
+      <div className="painel-acoes marcadores-acoes">
+        <button type="button" className="botao-texto" onClick={adicionar} disabled={bloqueado} title={t("marcador.adicionarDica")}>
+          <BookmarkPlus size={16} aria-hidden /> {t("marcador.adicionar")}
+        </button>
+      </div>
+      {itens.length === 0 ? (
+        <p className="vazio">{t("painel.semMarcadores")}</p>
+      ) : (
+        <ul className="arvore" role="tree" aria-label={t("painel.marcadores")}>
+          {itens.map((item, i) => (
+            <ItemMarcador key={i} item={item} caminho={[i]} ctx={ctx} />
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
 
-function ItemMarcador({
-  item,
-  atual,
-  irPara,
-  nivel,
-}: {
-  item: OutlineItem;
-  atual: number;
-  irPara: (p: number) => void;
-  nivel: number;
-}) {
+interface CtxMarcador extends Omit<PropsMarcadores, "pedido"> {
+  editando: string | null;
+  setEditando: (c: string | null) => void;
+}
+
+function ItemMarcador({ item, caminho, ctx }: { item: OutlineItem; caminho: Caminho; ctx: CtxMarcador }) {
+  const nivel = caminho.length;
+  const chave = caminho.join(".");
   const [aberto, setAberto] = useState(nivel === 1 && item.children.length <= 12);
   const temFilhos = item.children.length > 0;
+  const editando = ctx.editando === chave;
+  const mudar = (itens: OutlineItem[]) => ctx.aoMudar(itens);
+  const acao = (rotulo: string, Icone: typeof Pencil, f: () => void) => (
+    <button type="button" className="icone pequeno" title={rotulo} aria-label={rotulo} onClick={f} disabled={ctx.bloqueado}>
+      <Icone size={14} />
+    </button>
+  );
   return (
     <li role="treeitem" aria-expanded={temFilhos ? aberto : undefined} aria-level={nivel}>
-      <div className={item.page === atual ? "marcador atual" : "marcador"}>
+      <div className={item.page === ctx.atual ? "marcador atual" : "marcador"}>
         {temFilhos ? (
           <button className="icone pequeno" onClick={() => setAberto(!aberto)} aria-label={item.title} tabIndex={-1}>
             {aberto ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
@@ -236,14 +286,52 @@ function ItemMarcador({
         ) : (
           <span className="recuo" />
         )}
-        <button className="marcador-titulo" onClick={() => item.page !== null && irPara(item.page)} title={item.title}>
-          {item.title || "—"}
-        </button>
+        {editando ? (
+          <input
+            className="marcador-edicao"
+            defaultValue={item.title}
+            autoFocus
+            maxLength={500}
+            aria-label={t("marcador.renomear")}
+            onFocus={(e) => e.currentTarget.select()}
+            onBlur={(e) => {
+              const titulo = e.currentTarget.value.trim();
+              ctx.setEditando(null);
+              if (titulo && titulo !== item.title) mudar(renomear(ctx.itens, caminho, titulo));
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.currentTarget.blur();
+              else if (e.key === "Escape") {
+                e.currentTarget.value = item.title;
+                e.currentTarget.blur();
+              }
+              e.stopPropagation();
+            }}
+          />
+        ) : (
+          <button
+            className="marcador-titulo"
+            onClick={() => item.page !== null && ctx.irPara(item.page)}
+            onDoubleClick={() => !ctx.bloqueado && ctx.setEditando(chave)}
+            title={item.page !== null ? `${item.title} — ${t("painel.paginaN", { n: item.page + 1 })}` : item.title}
+          >
+            {item.title || "—"}
+          </button>
+        )}
+        {!editando && (
+          <span className="marcador-botoes">
+            {acao(t("marcador.renomear"), Pencil, () => ctx.setEditando(chave))}
+            {acao(t("marcador.paginaAtual"), FileSymlink, () => mudar(mudarPagina(ctx.itens, caminho, ctx.atual)))}
+            {acao(t("marcador.subir"), ArrowUp, () => mudar(mover(ctx.itens, caminho, -1)))}
+            {acao(t("marcador.descer"), ArrowDown, () => mudar(mover(ctx.itens, caminho, 1)))}
+            {acao(t("marcador.excluir"), Trash2, () => mudar(remover(ctx.itens, caminho)))}
+          </span>
+        )}
       </div>
       {temFilhos && aberto && (
         <ul role="group">
           {item.children.map((c, i) => (
-            <ItemMarcador key={i} item={c} atual={atual} irPara={irPara} nivel={nivel + 1} />
+            <ItemMarcador key={i} item={c} caminho={[...caminho, i]} ctx={ctx} />
           ))}
         </ul>
       )}

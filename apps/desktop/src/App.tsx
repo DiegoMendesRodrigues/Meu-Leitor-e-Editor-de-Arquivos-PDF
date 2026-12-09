@@ -5,7 +5,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open } from "@tauri-apps/plugin-dialog";
 import { api, ehErroPdf, type DocumentInfo, type EstadoInicial } from "./api";
-import { t, temChave } from "./i18n";
+import { aoMudarIdioma, idioma, t, temChave } from "./i18n";
 import Inicio from "./componentes/Inicio";
 import Visualizador from "./componentes/Visualizador";
 import DialogoSenha from "./componentes/DialogoSenha";
@@ -27,6 +27,9 @@ const EXTENSOES = ["pdf", "fdf", "xfdf"];
 
 export default function App() {
   const [inicial, setInicial] = useState<EstadoInicial | null>(null);
+  // Trocar o idioma redesenha a interface inteira com os novos textos.
+  const [idiomaAtual, setIdiomaAtual] = useState(idioma);
+  useEffect(() => aoMudarIdioma(() => setIdiomaAtual(idioma())), []);
   const [abertos, setAbertos] = useState<Aberto[]>([]);
   /** Documento na tela; `null` é a tela inicial. */
   const [ativo, setAtivo] = useState<number | null>(null);
@@ -159,7 +162,7 @@ export default function App() {
     const doc = abertos.find((a) => a.doc.id === ativo)?.doc;
     const nome = doc ? doc.title || doc.fileName : null;
     void getCurrentWindow().setTitle(nome ? `${nome} — ${t("app.nome")}` : t("app.nome"));
-  }, [abertos, ativo]);
+  }, [abertos, ativo, idiomaAtual]);
 
   // Arrastar e soltar arquivos na janela.
   useEffect(() => {
@@ -205,7 +208,7 @@ export default function App() {
   }, [escolherArquivo]);
 
   return (
-    <div className="app" aria-busy={abrindo}>
+    <div className="app" aria-busy={abrindo} lang={idiomaAtual}>
       <nav className="abas">
         <button
           className={ativo === null ? "aba-inicio ligado" : "aba-inicio"}

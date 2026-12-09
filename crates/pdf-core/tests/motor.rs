@@ -321,3 +321,22 @@ fn edita_conteudo_formularios_e_assinaturas() {
     let _ = std::fs::remove_file(xfdf);
     motor.close(id).unwrap();
 }
+
+#[test]
+fn cria_renomeia_e_apaga_marcadores() {
+    use pdf_core::OutlineItem;
+    use pdf_core::edit::Operation;
+    let raiz = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let motor = motor();
+    let doc = motor.open(raiz.join("tests/dados/duas-paginas.pdf"), None).unwrap();
+    let item = |title: &str, page, children| OutlineItem { title: title.into(), page: Some(page), children };
+    let arvore = vec![item("Introdução (parte 1)", 0, vec![item("Detalhe", 1, vec![])]), item("Fim", 1, vec![])];
+    let d = motor.edit(doc.id, Operation::Outline { items: arvore }).unwrap();
+    assert_eq!(d.outline.len(), 2);
+    assert_eq!(d.outline[0].title, "Introdução (parte 1)");
+    assert_eq!(d.outline[0].children[0].page, Some(1));
+    assert_eq!(d.outline[1].page, Some(1));
+    let d = motor.edit(doc.id, Operation::Outline { items: vec![] }).unwrap();
+    assert!(d.outline.is_empty());
+    motor.close(doc.id).unwrap();
+}

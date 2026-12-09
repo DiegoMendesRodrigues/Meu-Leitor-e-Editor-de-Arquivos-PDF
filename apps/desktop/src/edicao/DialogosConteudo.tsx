@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { Trash2 } from "lucide-react";
 import { api, type DocumentInfo, type Rect } from "../api";
-import { formatarData, FUSO, t } from "../i18n";
+import { formatarData, formatarDia, t } from "../i18n";
 import Aviso from "../componentes/Aviso";
 import { FILTRO_IMAGEM, mensagemErro } from "./acoes";
 import { FONTES, type Assinatura, type Conteudo, type EstiloTexto, type Modelo, type NovoCampo, type ObjetoPagina, type TipoCampo } from "./tipos";
@@ -261,7 +261,7 @@ export function DialogoCabecalho({
           style: estilo,
           margin: margem * PT_POR_MM,
           firstNumber: Math.max(0, Math.trunc(primeiro)),
-          date: new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO }).format(new Date()),
+          date: formatarDia(new Date()),
         })
       }
     >

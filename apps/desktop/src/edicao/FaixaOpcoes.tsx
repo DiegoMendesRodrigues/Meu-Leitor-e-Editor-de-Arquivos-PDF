@@ -5,6 +5,7 @@ import {
   Accessibility,
   Archive,
   BadgeCheck,
+  BookmarkPlus,
   ChevronDown,
   ChevronUp,
   Circle,
@@ -28,6 +29,7 @@ import {
   MessageSquare,
   MessagesSquare,
   MousePointer2,
+  Palette,
   PanelTop,
   Pencil,
   Printer,
@@ -53,7 +55,7 @@ import {
   Undo2,
   Volume2,
 } from "lucide-react";
-import type { DocumentInfo, TipoAnotacao } from "../api";
+import { NOME_NIVEL, type DocumentInfo, type NivelPdfa, type TipoAnotacao } from "../api";
 import { t, type Chave } from "../i18n";
 import type { Ferramenta } from "./CamadaDesenho";
 
@@ -79,6 +81,8 @@ interface Props {
   aoFerramenta: (f: Ferramenta | null) => void;
   aoMarcar: (tipo: TipoAnotacao) => void;
   aoDialogo: (d: Dialogo) => void;
+  aoPadrao: (nivel: NivelPdfa) => void;
+  aoMarcador: () => void;
   aoAbrir: () => void;
   aoSalvar: (comoNovo: boolean) => void;
   aoImprimir: () => void;
@@ -96,6 +100,18 @@ interface Props {
 }
 
 type Icone = typeof Type;
+
+/** Cores mais usadas para realçar, sublinhar e tachar. */
+const CORES: [string, Chave][] = [
+  ["#ffd500", "cor.amarelo"],
+  ["#7ed957", "cor.verde"],
+  ["#4da6ff", "cor.azul"],
+  ["#ff66c4", "cor.rosa"],
+  ["#ff9800", "cor.laranja"],
+  ["#e53935", "cor.vermelho"],
+  ["#8e44ad", "cor.roxo"],
+  ["#000000", "cor.preto"],
+];
 
 export default function FaixaOpcoes(p: Props) {
   const [aba, setAba] = useState<AbaFaixa>(() => {
@@ -149,10 +165,28 @@ export default function FaixaOpcoes(p: Props) {
     </div>
   );
   const cor = (
-    <label key="cor" className="faixa-cor" title={t("barra.cor")}>
-      <input type="color" value={p.cor} onChange={(e) => p.aoCor(e.target.value)} aria-label={t("barra.cor")} />
-      <span>{t("faixa.cor")}</span>
-    </label>
+    <div key="cor" className="faixa-cores" role="radiogroup" aria-label={t("barra.cor")}>
+      <div className="faixa-amostras">
+        {CORES.map(([valor, nome]) => (
+          <button
+            key={valor}
+            type="button"
+            role="radio"
+            aria-checked={p.cor.toLowerCase() === valor}
+            className="amostra"
+            style={{ background: valor }}
+            title={t(nome)}
+            aria-label={t(nome)}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => p.aoCor(valor)}
+          />
+        ))}
+      </div>
+      <label className="faixa-mais-cores" title={t("faixa.maisCores")}>
+        <input type="color" value={p.cor} onChange={(e) => p.aoCor(e.target.value)} aria-label={t("faixa.maisCores")} />
+        <span>{t("faixa.maisCores")}</span>
+      </label>
+    </div>
   );
 
   const conteudo: Record<AbaFaixa, ReactNode[]> = {
@@ -214,6 +248,7 @@ export default function FaixaOpcoes(p: Props) {
         dialogo("cabecalho", "faixa.cabecalho", PanelTop, "cabecalho.titulo"),
         dialogo("marca", "marca.titulo", Stamp),
       ),
+      grupo("faixa.g.navegacao", botao("faixa.marcador", BookmarkPlus, p.aoMarcador, { dica: "marcador.adicionarDica" })),
       grupo(
         "faixa.g.formularios",
         ferramenta("campo", "faixa.criarCampo", SquarePlus, "campo.titulo"),
@@ -241,8 +276,23 @@ export default function FaixaOpcoes(p: Props) {
       grupo(
         "faixa.g.converter",
         dialogo("exportar", "faixa.exportar", FileOutput, "exportar.titulo"),
-        dialogo("pdfa", "faixa.pdfa", Archive, "pdfa.titulo"),
         dialogo("ocr", "faixa.ocr", ScanText, "ferramentas.ocr"),
+      ),
+      grupo(
+        "faixa.g.padroes",
+        ...(["x4", "x1a", "a1b", "a2b", "a3b"] as NivelPdfa[]).map((n) => (
+          <button
+            key={n}
+            type="button"
+            className="faixa-botao"
+            onClick={() => p.aoPadrao(n)}
+            disabled={bloqueado}
+            title={t("pdfa.titulo", { padrao: NOME_NIVEL[n] })}
+          >
+            {n.startsWith("x") ? <Palette size={22} strokeWidth={1.6} aria-hidden /> : <Archive size={22} strokeWidth={1.6} aria-hidden />}
+            <span>{NOME_NIVEL[n]}</span>
+          </button>
+        )),
       ),
       grupo(
         "faixa.g.arquivo",

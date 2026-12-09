@@ -180,7 +180,8 @@ export type Operacao =
   | { type: "describe"; title: string; language: string }
   | { type: "autoTag" }
   | { type: "editTag"; id: number; role: string | null; alt: string | null; shift: number }
-  | { type: "sanitize"; comments: boolean };
+  | { type: "sanitize"; comments: boolean }
+  | { type: "outline"; items: OutlineItem[] };
 
 export interface Protecao {
   openPassword: string;
@@ -202,7 +203,15 @@ export interface Palavra {
   line: number;
 }
 
-export type NivelPdfa = "a1b" | "a2b" | "a3b";
+export type NivelPdfa = "a1b" | "a2b" | "a3b" | "x1a" | "x4";
+
+export const NOME_NIVEL: Record<NivelPdfa, string> = {
+  a1b: "PDF/A-1b",
+  a2b: "PDF/A-2b",
+  a3b: "PDF/A-3b",
+  x1a: "PDF/X-1a",
+  x4: "PDF/X-4",
+};
 
 export interface Tratamento {
   crop: boolean;

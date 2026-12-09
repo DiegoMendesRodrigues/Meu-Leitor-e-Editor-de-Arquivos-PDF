@@ -2,7 +2,7 @@
 // Exportar para outros formatos, reconhecer texto (OCR) e salvar em PDF/A.
 import { useState } from "react";
 import { message, save } from "@tauri-apps/plugin-dialog";
-import { api, urlPagina, type DocumentInfo, type Formato, type NivelPdfa, type Palavra } from "../api";
+import { api, urlPagina, type DocumentInfo, type Formato, type NivelPdfa, type Palavra, NOME_NIVEL } from "../api";
 import { t, type Chave } from "../i18n";
 import Aviso from "../componentes/Aviso";
 import Espera from "../componentes/Espera";
@@ -119,35 +119,28 @@ export function DialogoExportar({ doc, aoFechar }: Props) {
   );
 }
 
-export function DialogoPdfa({ doc, aoFechar }: Props) {
-  const [nivel, setNivel] = useState<NivelPdfa>("a2b");
+export function DialogoPdfa({ doc, nivel, aoFechar }: Props & { nivel: NivelPdfa }) {
   const { ocupado, rodar, estado } = useTarefa();
+  const padrao = NOME_NIVEL[nivel];
+  const titulo = t("pdfa.titulo", { padrao });
 
   const gravar = async () => {
     const destino = await save({
-      defaultPath: doc.path.replace(/\.[^.\\/]+$/, " (PDF-A).pdf"),
-      filters: [{ name: "PDF/A", extensions: ["pdf"] }],
+      defaultPath: doc.path.replace(/\.[^.\\/]+$/, ` (${padrao.replace("/", "-")}).pdf`),
+      filters: [{ name: padrao, extensions: ["pdf"] }],
     });
     if (!destino) return;
     await rodar(async () => {
       await api.salvarPdfa(doc.id, nivel, destino);
       aoFechar();
-      await message(t("pdfa.pronto"), { title: t("pdfa.titulo") });
+      await message(t("pdfa.pronto", { padrao }), { title: titulo });
     });
   };
 
   return (
-    <Aviso titulo={t("pdfa.titulo")} aoFechar={aoFechar}>
+    <Aviso titulo={titulo} aoFechar={aoFechar}>
       <div className="form-impressao" aria-busy={ocupado}>
-        <p className="dica">{t("pdfa.dica")}</p>
-        <label>
-          {t("pdfa.nivel")}
-          <select value={nivel} onChange={(e) => setNivel(e.target.value as NivelPdfa)}>
-            <option value="a1b">PDF/A-1b</option>
-            <option value="a2b">PDF/A-2b</option>
-            <option value="a3b">PDF/A-3b</option>
-          </select>
-        </label>
+        <p className="dica">{t(nivel.startsWith("x") ? "pdfa.dicaX" : "pdfa.dica")}</p>
         {estado}
         <div className="acoes">
           <button type="button" className="primario" disabled={ocupado} onClick={() => void gravar()}>

@@ -12,18 +12,22 @@ import {
   FileArchive,
   FolderOpen,
   GitCompare,
+  Languages,
   Lock,
   Merge,
+  Moon,
   PenLine,
   Plus,
   ScanLine,
   ScanText,
   Search,
   Signature,
+  Sun,
   X,
 } from "lucide-react";
 import { api, type Recente } from "../api";
-import { formatarData, t, type Chave } from "../i18n";
+import { formatarData, idioma, IDIOMAS, mudarIdioma, t, type Chave, type Idioma } from "../i18n";
+import { aoMudarTema, mudarTema, tema, type Tema } from "../tema";
 import type { Acao } from "../edicao/FaixaOpcoes";
 import Logo from "./Logo";
 import { abrirManual } from "../manual/abrirManual";
@@ -53,6 +57,8 @@ export default function Inicio({ versao, aoEscolher, aoAbrirCaminho, aoFerrament
   const [recentes, setRecentes] = useState<Recente[] | null>(null);
   const [busca, setBusca] = useState("");
   const [automatica, setAutomatica] = useState(procuraAutomatica);
+  const [temaAtual, setTemaAtual] = useState(tema);
+  useEffect(() => aoMudarTema(() => setTemaAtual(tema())), []);
 
   useEffect(() => {
     api.listarRecentes().then(setRecentes).catch(() => setRecentes([]));
@@ -78,8 +84,8 @@ export default function Inicio({ versao, aoEscolher, aoAbrirCaminho, aoFerrament
     ["acess.titulo", "rapida.acessTexto", Accessibility, () => aoFerramenta("acessibilidade")],
   ];
 
-  const termo = busca.trim().toLocaleLowerCase("pt-BR");
-  const lista = recentes?.filter((r) => r.nome.toLocaleLowerCase("pt-BR").includes(termo)) ?? [];
+  const termo = busca.trim().toLocaleLowerCase();
+  const lista = recentes?.filter((r) => r.nome.toLocaleLowerCase().includes(termo)) ?? [];
   const link = (url: string, texto: string) => (
     <a href={url} onClick={(e) => (e.preventDefault(), void openUrl(url))}>
       {texto}
@@ -106,6 +112,35 @@ export default function Inicio({ versao, aoEscolher, aoAbrirCaminho, aoFerrament
           <Clock size={18} aria-hidden />
           {t("inicio.recentes")}
         </button>
+        <div className="inicio-preferencias">
+          <label>
+            <Languages size={15} aria-hidden />
+            <span className="visualmente-oculto">{t("inicio.idioma")}</span>
+            <select value={idioma()} onChange={(e) => mudarIdioma(e.target.value as Idioma)} aria-label={t("inicio.idioma")} title={t("inicio.idioma")}>
+              {IDIOMAS.map((i) => (
+                <option key={i.id} value={i.id} lang={i.id}>
+                  {i.nome}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="tema-escolha" role="radiogroup" aria-label={t("inicio.tema")}>
+            {(["claro", "escuro"] as Tema[]).map((opcao) => (
+              <button
+                key={opcao}
+                type="button"
+                role="radio"
+                aria-checked={temaAtual === opcao}
+                className={temaAtual === opcao ? "ligado" : ""}
+                onClick={() => mudarTema(opcao)}
+                title={t(opcao === "claro" ? "inicio.temaClaro" : "inicio.temaEscuro")}
+              >
+                {opcao === "claro" ? <Sun size={15} aria-hidden /> : <Moon size={15} aria-hidden />}
+                {t(opcao === "claro" ? "inicio.temaClaro" : "inicio.temaEscuro")}
+              </button>
+            ))}
+          </div>
+        </div>
         <footer className="inicio-rodape">
           <span>{versao && t("app.versao", { versao })}</span>
           <span>

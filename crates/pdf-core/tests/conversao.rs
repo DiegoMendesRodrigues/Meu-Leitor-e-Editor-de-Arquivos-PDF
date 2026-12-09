@@ -187,3 +187,20 @@ fn leva_imagem_para_outra_pagina() {
     assert!(cor[0] > 150 && cor[1] < 80, "{cor:?}");
     motor.close(doc.id).unwrap();
 }
+
+#[test]
+fn converte_para_pdfx() {
+    pdf_core::import::set_bundled_dirs(vec![raiz("../../apps/desktop/src-tauri/ghostscript")]);
+    if pdf_core::import::find_program(&["gswin64c", "gs"], &[]).is_none() {
+        eprintln!("Ghostscript ausente: teste de PDF/X pulado");
+        return;
+    }
+    let pasta = TempDir::new().unwrap();
+    let origem = std::fs::read(documento(&pasta)).unwrap();
+    for (nivel, padrao) in [(Level::X1a, pdf_core::standards::Standard::Pdfx1a), (Level::X4, pdf_core::standards::Standard::Pdfx4)] {
+        let saida = pdf_core::archive::convert(&origem, nivel).unwrap();
+        let doc = lopdf::Document::load_mem(&saida).unwrap();
+        let problemas = pdf_core::standards::check(&doc, padrao);
+        assert!(problemas.is_empty(), "{nivel:?}: {problemas:?}");
+    }
+}

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, it } from "vitest";
 import textos from "./pt-BR.json";
-import { dataPdf, formatarTamanho, t } from "./index";
+import { dataPdf, formatarTamanho, idiomaDoSistema, mudarIdioma, t } from "./index";
+
+mudarIdioma("pt-BR");
 
 describe("textos em português", () => {
   it("não tem textos vazios", () => {
@@ -22,5 +24,17 @@ describe("textos em português", () => {
     expect(dataPdf("D:20261207153000-03'00'")?.toISOString()).toBe("2026-12-07T18:30:00.000Z");
     expect(dataPdf("D:2026")?.getUTCFullYear()).toBe(2026);
     expect(dataPdf("lixo")).toBeNull();
+  });
+});
+
+describe("idioma do sistema", () => {
+  it("escolhe entre os seis idiomas e cai no inglês", () => {
+    expect(idiomaDoSistema(["pt-BR"])).toBe("pt-BR");
+    expect(idiomaDoSistema(["pt"])).toBe("pt-BR");
+    expect(idiomaDoSistema(["pt-PT", "en"])).toBe("pt-PT");
+    expect(idiomaDoSistema(["de-AT"])).toBe("de");
+    expect(idiomaDoSistema(["fr_CA"])).toBe("fr");
+    expect(idiomaDoSistema(["ja-JP", "es-MX"])).toBe("es");
+    expect(idiomaDoSistema(["ja-JP", "zh-CN"])).toBe("en");
   });
 });

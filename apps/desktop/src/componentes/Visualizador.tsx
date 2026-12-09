@@ -23,6 +23,7 @@ import {
 import {
   api,
   type DocumentInfo,
+  type NivelPdfa,
   type NovaAnotacao,
   type Operacao,
   type PageLink,
@@ -124,6 +125,8 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
   const [ferramenta, setFerramenta] = useState<Ferramenta | null>(null);
   const [cor, setCor] = useState("#ffd500");
   const [dialogo, setDialogo] = useState<Dialogo | null>(null);
+  const [nivelPadrao, setNivelPadrao] = useState<NivelPdfa>("a2b");
+  const [pedidoMarcador, setPedidoMarcador] = useState(0);
   const [nota, setNota] = useState<{ pagina: number; rects: Rect[] } | null>(null);
   /** Área escolhida que aguarda os dados em um diálogo. */
   const [areaEscolhida, setArea] = useState<{ tipo: "texto" | "link" | "campo"; pagina: number; rect: Rect; selecao?: Rect[] } | null>(null);
@@ -764,6 +767,14 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
           aoFerramenta={escolherFerramenta}
           aoMarcar={(tipo) => void marcarSelecao(tipo)}
           aoDialogo={setDialogo}
+          aoMarcador={() => {
+            setAba("marcadores");
+            setPedidoMarcador((n) => n + 1);
+          }}
+          aoPadrao={(n) => {
+            setNivelPadrao(n);
+            setDialogo("pdfa");
+          }}
           aoAbrir={aoAbrir}
           aoSalvar={aoSalvar}
           aoImprimir={() => setImpressao(true)}
@@ -815,6 +826,8 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
             aoGirar={(degrees) => void editar({ type: "rotate", pages: [atual], degrees })}
             aoExcluirPagina={() => void excluirPagina()}
             aoOrganizar={() => setDialogo("organizar")}
+            aoMarcadores={(items) => void editar({ type: "outline", items })}
+            pedidoMarcador={pedidoMarcador}
           />
         )}
 
@@ -1093,7 +1106,7 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
 
       {impressao && <DialogoImpressao doc={doc} atual={atual} aoFechar={() => setImpressao(false)} />}
       {dialogo === "exportar" && <DialogoExportar doc={doc} aoFechar={() => setDialogo(null)} />}
-      {dialogo === "pdfa" && <DialogoPdfa doc={doc} aoFechar={() => setDialogo(null)} />}
+      {dialogo === "pdfa" && <DialogoPdfa doc={doc} nivel={nivelPadrao} aoFechar={() => setDialogo(null)} />}
       {dialogo === "ocr" && (
         <DialogoOcr doc={doc} atual={atual} aoAplicar={aplicarConteudo} aoFechar={() => setDialogo(null)} />
       )}

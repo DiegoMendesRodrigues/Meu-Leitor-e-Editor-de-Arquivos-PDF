@@ -7,7 +7,7 @@ import { ask } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { KeyRound, MessageSquarePlus, Send, Sparkles, Square } from "lucide-react";
 import { api, type DocumentInfo, type MensagemIA, type Rect } from "../api";
-import { t } from "../i18n";
+import { formatarNumero, t } from "../i18n";
 import { mensagemErro } from "../edicao/acoes";
 import { localizarCitacao } from "./localizar";
 import Markdown from "./Markdown";
@@ -32,7 +32,7 @@ export async function autorizarEnvio(doc: DocumentInfo, provedor: Provedor): Pro
   const caracteres = (await api.textoDocumento(doc.id)).reduce((s, p) => s + p.length, 0);
   if (caracteres <= ENVIO_GRANDE) return true;
   // Estimativa usual de um token para cada quatro caracteres.
-  const tokens = Math.round(caracteres / 4000).toLocaleString("pt-BR");
+  const tokens = formatarNumero(Math.round(caracteres / 4000));
   return ask(t("ia.envioGrande", { paginas: doc.pages.length, tokens }), { title: t("ia.titulo") });
 }
 
