@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Impressão: GDI com o diálogo do sistema no Windows; CUPS (`lp`) no Linux.
 
-use pdf_core::{PdfEngine, PdfError, print::PER_SHEET};
+use pdf_core::remote::RemoteEngine;
+use pdf_core::{PdfError, print::PER_SHEET};
 use serde::Deserialize;
 
 #[derive(Debug, Clone, Deserialize)]
@@ -20,7 +21,7 @@ pub struct Trabalho {
 /// `dono` é a janela principal (HWND) no Windows. Devolve `false` se o usuário
 /// cancelar no diálogo do sistema.
 pub fn imprimir(
-    motor: &PdfEngine,
+    motor: &RemoteEngine,
     id: u32,
     nome: &str,
     trabalho: &Trabalho,
@@ -58,7 +59,7 @@ pub fn impressoras() -> Vec<String> {
 
 #[cfg(not(windows))]
 fn cups(
-    motor: &PdfEngine,
+    motor: &RemoteEngine,
     id: u32,
     nome: &str,
     trabalho: &Trabalho,
@@ -98,7 +99,8 @@ fn cups(
 mod windows {
     use std::ptr::{null, null_mut};
 
-    use pdf_core::{PdfEngine, PdfError};
+    use pdf_core::PdfError;
+    use pdf_core::remote::RemoteEngine;
     use windows_sys::Win32::Foundation::GlobalFree;
     use windows_sys::Win32::Graphics::Gdi::*;
     use windows_sys::Win32::Storage::Xps::{AbortDoc, DOCINFOW, EndDoc, EndPage, StartDocW, StartPage};
@@ -148,7 +150,7 @@ mod windows {
 
     /// `saida` grava a impressão num arquivo (usado nos testes).
     pub fn imprimir_no_dc(
-        motor: &PdfEngine,
+        motor: &RemoteEngine,
         id: u32,
         nome: &str,
         trabalho: &Trabalho,
@@ -248,7 +250,7 @@ mod windows {
         #[ignore = "exige a impressora 'Microsoft Print to PDF'"]
         fn imprime_na_impressora_virtual() {
             let raiz = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-            let motor = PdfEngine::start(vec![raiz.join("pdfium")], Vec::new()).unwrap();
+            let motor = RemoteEngine::local(pdf_core::PdfEngine::start(vec![raiz.join("pdfium")], Vec::new()).unwrap());
             let doc = motor
                 .open(raiz.join("../../../crates/pdf-core/tests/dados/duas-paginas.pdf"), None)
                 .unwrap();

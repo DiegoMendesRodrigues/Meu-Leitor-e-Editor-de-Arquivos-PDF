@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use pdf_core::{
-    AnnotationInfo, DocumentInfo, PageLink, PdfEngine, PdfError, SearchResult, TextSpan,
+    AnnotationInfo, DocumentInfo, PageLink, PdfError, SearchResult, TextSpan,
 };
 use pdf_core::archive::Level;
 use pdf_core::content::{PageObject, Signature};
@@ -28,20 +28,21 @@ use pdf_core::sensitive::Sensitive;
 use pdf_core::standards::{Problem, Standard};
 use tauri::http::{Response, StatusCode, header};
 use tauri::ipc::Channel;
-use tauri::{AppHandle, Manager, State};
+use pdf_core::remote::RemoteEngine;
+use tauri::{AppHandle, Emitter, Manager, State};
 
 use assinaturas::{Modelo, Modelos};
 use recentes::{Recente, Recentes};
 
 struct Estado {
-    motor: Result<Arc<PdfEngine>, String>,
+    motor: Result<Arc<RemoteEngine>, String>,
     recentes: Mutex<Recentes>,
     assinaturas: Option<Mutex<Modelos>>,
     arquivo_inicial: Mutex<Option<String>>,
 }
 
 impl Estado {
-    fn motor(&self) -> Result<Arc<PdfEngine>, PdfError> {
+    fn motor(&self) -> Result<Arc<RemoteEngine>, PdfError> {
         self.motor.clone().map_err(PdfError::Library)
     }
 }
@@ -222,10 +223,11 @@ async fn dividir(estado: State<'_, Estado>, id: u32, a_cada: u32, pasta: String)
 }
 
 #[tauri::command]
-async fn juntar(arquivos: Vec<String>, destino: String) -> Result<(), PdfError> {
+async fn juntar(estado: State<'_, Estado>, arquivos: Vec<String>, destino: String) -> Result<(), PdfError> {
+    let motor = estado.motor()?;
     em_segundo_plano(move || {
         let arquivos: Vec<PathBuf> = arquivos.into_iter().map(PathBuf::from).collect();
-        pdf_core::merge(&arquivos, &PathBuf::from(destino))
+        motor.merge(&arquivos, &PathBuf::from(destino))
     })
     .await
 }
@@ -488,25 +490,6 @@ async fn sintetizar(app: AppHandle, texto: String, velocidade: f32) -> Result<ta
     Ok(tauri::ipc::Response::new(audio))
 }
 
-/// Leitura em voz alta pelo speech-dispatcher, quando o WebView não tem vozes (Linux).
-#[tauri::command]
-async fn falar(texto: String, velocidade: f32) -> Result<(), PdfError> {
-    em_segundo_plano(move || {
-        let taxa = ((velocidade - 1.0) * 100.0).clamp(-100.0, 100.0) as i32;
-        std::process::Command::new("spd-say")
-            .args(["--wait", "-l", "pt-BR", "-r", &taxa.to_string(), "--", &texto])
-            .status()
-            .map_err(|e| PdfError::Other(format!("voz: {e}")))?;
-        Ok(())
-    })
-    .await
-}
-
-#[tauri::command]
-fn parar_fala() {
-    let _ = std::process::Command::new("spd-say").arg("--cancel").status();
-}
-
 #[tauri::command]
 async fn comparar(estado: State<'_, Estado>, original: u32, novo: u32) -> Result<Comparison, PdfError> {
     let motor = estado.motor()?;
@@ -582,6 +565,23 @@ fn pastas_modelos(app: &AppHandle) -> Vec<PathBuf> {
     instalados.into_iter().chain([PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("modelos")]).collect()
 }
 
+/// Pastas do Tesseract, do Ghostscript e do qpdf que vêm com o aplicativo
+/// (scripts/obter-tesseract, obter-ghostscript e obter-qpdf). No Linux vêm do sistema.
+fn pastas_programas(app: &AppHandle) -> Vec<PathBuf> {
+    let base: Vec<PathBuf> = app
+        .path()
+        .resource_dir()
+        .ok()
+        .into_iter()
+        .chain([PathBuf::from(env!("CARGO_MANIFEST_DIR"))])
+        .collect();
+    ["tesseract", "ghostscript", "qpdf"]
+        .iter()
+        .flat_map(|nome| base.iter().map(move |b| b.join(nome)))
+        .filter(|p| p.is_dir())
+        .collect()
+}
+
 /// Imagem de página: `pdfpage://localhost/<documento>/<pagina>/<largura>`.
 fn renderizar_pagina(app: &AppHandle, caminho: &str) -> Response<Vec<u8>> {
     let erro = |status: StatusCode| Response::builder().status(status).body(Vec::new()).unwrap();
@@ -605,9 +605,16 @@ fn renderizar_pagina(app: &AppHandle, caminho: &str) -> Response<Vec<u8>> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Processo de trabalho do motor de PDF (veja pdf_core::remote).
+    if std::env::args().nth(1).as_deref() == Some(pdf_core::remote::WORKER_ARG) {
+        pdf_core::remote::serve();
+        return;
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .register_asynchronous_uri_scheme_protocol("pdfpage", |ctx, request, responder| {
             let app = ctx.app_handle().clone();
             let caminho = request.uri().path().to_string();
@@ -615,7 +622,25 @@ pub fn run() {
         })
         .setup(|app| {
             let handle = app.handle();
-            let motor = PdfEngine::start(pastas_pdfium(handle), pastas_fontes(handle)).map(Arc::new).map_err(|e| e.to_string());
+            pdf_core::import::set_bundled_dirs(pastas_programas(handle));
+            // Cada documento abre num processo próprio (o mesmo executável com
+            // --motor-pdf): um PDF que derrube o PDFium não fecha o aplicativo.
+            let executavel = std::env::current_exe().unwrap_or_default();
+            let motor = RemoteEngine::start(
+                executavel,
+                vec![pdf_core::remote::WORKER_ARG.into()],
+                pastas_pdfium(handle),
+                pastas_fontes(handle),
+                pastas_programas(handle),
+            )
+            .map(Arc::new)
+            .map_err(|e| e.to_string());
+            if let Ok(m) = &motor {
+                let app = handle.clone();
+                m.on_lost(move |id| {
+                    let _ = app.emit("documento-perdido", id);
+                });
+            }
             let recentes = app
                 .path()
                 .app_data_dir()
@@ -625,7 +650,12 @@ pub fn run() {
                     Recentes::abrir(&dir.join("recentes.sqlite")).ok()
                 })
                 .unwrap_or_else(Recentes::em_memoria);
-            let arquivo_inicial = std::env::args().skip(1).find(|a| !a.starts_with('-'));
+            // O primeiro argumento que for um arquivo (o WebDriver acrescenta outros)
+            // ou, nos testes de ponta a ponta, MEU_LEITOR_PDF_ARQUIVO.
+            let arquivo_inicial = std::env::args()
+                .skip(1)
+                .chain(std::env::var("MEU_LEITOR_PDF_ARQUIVO"))
+                .find(|a| !a.starts_with('-') && std::path::Path::new(a).is_file());
             let assinaturas = app
                 .path()
                 .app_data_dir()
@@ -679,8 +709,6 @@ pub fn run() {
             acessibilidade,
             marcacao,
             padroes,
-            falar,
-            parar_fala,
             certificados,
             certificados_token,
             tem_voz_neural,

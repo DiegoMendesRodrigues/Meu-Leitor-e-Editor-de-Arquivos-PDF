@@ -5,7 +5,6 @@ use std::io::Cursor;
 use std::path::Path;
 
 use image::{Rgb, RgbImage, imageops};
-use serde::Serialize;
 use similar::{Algorithm, DiffOp, capture_diff_slices};
 
 use crate::engine::{DocId, PdfEngine};
@@ -19,10 +18,10 @@ const MAX_DIFFERENCES: usize = 2_000;
 /// Retângulos no espaço em que a página aparece, com a página (base 0).
 pub type Marks = Vec<(u32, Rect)>;
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Difference {
     /// "added", "removed", "changed", "format", "image" ou "look".
-    pub kind: &'static str,
+    pub kind: std::borrow::Cow<'static, str>,
     /// Trechos no documento original e no novo.
     pub before: String,
     pub after: String,
@@ -30,7 +29,7 @@ pub struct Difference {
     pub new: Marks,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Comparison {
     pub differences: Vec<Difference>,
@@ -99,7 +98,7 @@ fn join(words: &[Word]) -> String {
 }
 
 fn difference(kind: &'static str, old: &[Word], new: &[Word]) -> Difference {
-    Difference { kind, before: join(old), after: join(new), old: marks(old), new: marks(new) }
+    Difference { kind: kind.into(), before: join(old), after: join(new), old: marks(old), new: marks(new) }
 }
 
 fn text_differences(a: &[Word], b: &[Word]) -> Vec<Difference> {
@@ -187,7 +186,7 @@ impl PdfEngine {
                 if data.spans.is_empty() {
                     let whole = vec![(page, [0.0, 0.0, data.width, data.height])];
                     let (old, new) = if kind == "added" { (Vec::new(), whole) } else { (whole, Vec::new()) };
-                    differences.push(Difference { kind, before: String::new(), after: String::new(), old, new });
+                    differences.push(Difference { kind: kind.into(), before: String::new(), after: String::new(), old, new });
                 }
                 continue;
             };
@@ -195,7 +194,7 @@ impl PdfEngine {
             if pictures(pa) != pictures(pb) {
                 let list = |p: &PageData| p.pictures.iter().map(|x| (page, x.rect)).collect();
                 differences.push(Difference {
-                    kind: "image",
+                    kind: "image".into(),
                     before: String::new(),
                     after: String::new(),
                     old: list(pa),
@@ -218,7 +217,7 @@ impl PdfEngine {
                 .collect();
             if !areas.is_empty() {
                 differences.push(Difference {
-                    kind: "look",
+                    kind: "look".into(),
                     before: String::new(),
                     after: String::new(),
                     old: areas.clone(),
@@ -252,7 +251,7 @@ impl PdfEngine {
             for d in &result.differences {
                 let list = if old_side { &d.old } else { &d.new };
                 for (_, [x, y, w, h]) in list.iter().filter(|m| m.0 == page) {
-                    let color = match d.kind {
+                    let color = match d.kind.as_ref() {
                         "format" | "look" | "image" => [235, 170, 0],
                         _ if old_side => [215, 40, 40],
                         _ => [20, 150, 60],
@@ -288,7 +287,7 @@ impl PdfEngine {
         );
         for d in &result.differences {
             let page = d.new.first().or(d.old.first()).map_or(0, |m| m.0 + 1);
-            let label = match d.kind {
+            let label = match d.kind.as_ref() {
                 "added" => format!("acrescentado: {}", d.after),
                 "removed" => format!("removido: {}", d.before),
                 "changed" => format!("alterado: {} -> {}", d.before, d.after),

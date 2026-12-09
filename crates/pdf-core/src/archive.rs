@@ -7,12 +7,11 @@ use std::path::Path;
 use std::process::Command;
 
 use lopdf::{Dictionary, Document, Object, ObjectId, Stream, StringFormat, dictionary};
-use serde::Deserialize;
 
 use crate::error::PdfError;
 use crate::import::{TempDir, find_program, run, write_temp};
 
-#[derive(Debug, Clone, Copy, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Copy, serde::Deserialize, PartialEq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Level {
     A1b,
@@ -176,6 +175,12 @@ fn clean(doc: &mut Document, level: Level) {
         // Interpolação de imagem não é permitida.
         if name_is(dict, b"Subtype", b"Image") {
             dict.remove(b"Interpolate");
+        }
+        // Fonte CID TrueType precisa declarar o CIDToGIDMap (6.3.3.2 no
+        // PDF/A-1, 6.2.11.3.2 no PDF/A-2 e 3). Sem ele vale Identity, que é o
+        // que o PDFium grava nas fontes que cria: declarar não muda o desenho.
+        if name_is(dict, b"Subtype", b"CIDFontType2") && !dict.has(b"CIDToGIDMap") {
+            dict.set("CIDToGIDMap", Object::Name(b"Identity".to_vec()));
         }
     }
 }

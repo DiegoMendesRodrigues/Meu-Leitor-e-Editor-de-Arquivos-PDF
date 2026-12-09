@@ -9,7 +9,6 @@ use std::path::PathBuf;
 
 use image::{DynamicImage, ImageReader, Limits};
 use pdfium_render::prelude::*;
-use serde::{Deserialize, Serialize};
 
 use crate::error::PdfError;
 use crate::fonts::Fonts;
@@ -23,7 +22,7 @@ const SIGNATURE_FONT: &str = "Dancing Script";
 /// texto quando ele é movido ou editado.
 const UNDERLINE_ALPHA: u8 = 254;
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TextStyle {
     pub font: String,
@@ -37,7 +36,7 @@ pub struct TextStyle {
 }
 
 /// Trecho de texto com um único estilo. Pode conter quebras de linha.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Run {
     pub text: String,
@@ -52,7 +51,7 @@ pub struct Run {
 }
 
 /// Assinatura eletrônica simples (não é assinatura digital com certificado).
-#[derive(Debug, Clone, Deserialize, Serialize)]
+#[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Signature {
     /// Traços com pontos x, y alternados, em qualquer escala (y para baixo).
@@ -69,13 +68,13 @@ pub enum Signature {
 
 /// Texto de cabeçalho ou rodapé. `position`: "tl", "tc", "tr", "bl", "bc" ou
 /// "br". O texto aceita {n}, {total} e {data}.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
 pub struct Stamp {
     pub position: String,
     pub text: String,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum ContentOp {
     /// Texto novo a partir do canto superior esquerdo de `rect`.
@@ -158,12 +157,12 @@ pub enum ContentOp {
 }
 
 /// Objeto de texto ou imagem de uma página.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PageObject {
     pub index: u32,
     /// "text", "image" ou "block" (grupo, como uma assinatura).
-    pub kind: &'static str,
+    pub kind: std::borrow::Cow<'static, str>,
     pub rect: Rect,
     pub text: String,
     pub size: f32,
@@ -1014,7 +1013,7 @@ fn list_objects(page: &PdfPage, with_underline: bool) -> Result<Vec<PageObject>,
         let rect = [b.left().value - frame.left, frame.top - b.top().value, b.width().value, b.height().value];
         let mut item = PageObject {
             index: index as u32,
-            kind: "image",
+            kind: "image".into(),
             rect,
             text: String::new(),
             size: 0.0,
@@ -1025,7 +1024,7 @@ fn list_objects(page: &PdfPage, with_underline: bool) -> Result<Vec<PageObject>,
             underline: false,
         };
         if let Some(text) = object.as_text_object() {
-            item.kind = "text";
+            item.kind = "text".into();
             // O PDFium devolve o espaço de fontes incorporadas como não separável.
             // Também descarta o espaço que o PDFium supõe entre objetos vizinhos.
             item.text = words.for_object(text).replace('\u{a0}', " ").trim_end().to_string();
@@ -1042,7 +1041,7 @@ fn list_objects(page: &PdfPage, with_underline: bool) -> Result<Vec<PageObject>,
         } else {
             match object.object_type() {
                 PdfPageObjectType::Image => {}
-                PdfPageObjectType::XObjectForm => item.kind = "block",
+                PdfPageObjectType::XObjectForm => item.kind = "block".into(),
                 _ => continue,
             }
         }

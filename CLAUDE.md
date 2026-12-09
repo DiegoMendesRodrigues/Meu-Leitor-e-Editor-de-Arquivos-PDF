@@ -10,6 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Website: https://meuleitoreeditordepdf.aplicativoia.online/
 - Support e-mail: suporte@meuleitoreeditordepdf.aplicativoia.online
 - Target platforms: Windows 11, and recent Debian-based Linux (Debian, Ubuntu, Mint) and Fedora.
+- Public version 1.0.0 (2026-12-08). Downloads: GitHub Releases only (no Flatpak); also winget on Windows.
 - Supported PDF formats: .pdf, .fdf, .xfdf, PDF/A-1b, PDF/A-2b, PDF/A-3b.
 - Screen style: clean, modern, immersive.
 
@@ -25,11 +26,11 @@ See Arquitetura.md (architecture, in pt-BR). Summary: Tauri 2 desktop shell, Rea
 
 ## Layout
 
-- `crates/pdf-core/` — Rust PDF core (PDFium via pdfium-render). All PDFium calls run on one dedicated thread (`PdfEngine`); documents never leave it.
+- `crates/pdf-core/` — Rust PDF core (PDFium via pdfium-render). Inside a process, all PDFium calls run on one dedicated thread (`PdfEngine`). The app uses `remote::RemoteEngine`: one worker process per open document (the app's own exe started with `--motor-pdf`, which calls `remote::serve()`), plus one general worker; a crash or hang closes only that document (`documento-perdido` event). New engine methods must be added to the `metodos_documento!` list in `remote.rs`, and their argument/return types must be serde both ways. `src/bin/pdf-worker.rs` is the worker used by tests.
 - `apps/desktop/` — Tauri 2 app. `src/` is the React/TS UI (all user-facing strings in `src/i18n/pt-BR.json`), `src-tauri/` is the main process (commands, `pdfpage://` page-image protocol, recent files in SQLite).
-- Conversion lives in `crates/pdf-core` (`convert`, `export`, `layout`, `import`, `ocr`, `scan`, `archive`). Tesseract, LibreOffice/MS Office, Edge/Chrome and Ghostscript are external programs, used only if installed. Tests that need Office or network are `#[ignore]`d (`cargo test -p pdf-core -- --ignored`).
+- Conversion lives in `crates/pdf-core` (`convert`, `export`, `layout`, `import`, `ocr`, `scan`, `archive`). Tesseract, Ghostscript and qpdf (repairs PDFs PDFium rejects) are separate programs: bundled in the Windows installer (`scripts/obter-{tesseract,ghostscript,qpdf}.ps1`, found first via `import::set_bundled_dirs`) and deb/rpm dependencies on Linux. LibreOffice/MS Office and Edge/Chrome are used only if installed. Tests that need Office or network are `#[ignore]`d (`cargo test -p pdf-core -- --ignored`).
 - Advanced security in `crates/pdf-core`: `security` (true redaction by re-rendering affected pages, sanitize, checks), `sign` (PAdES B-B/B-T/B-LT; A1 .pfx in Rust, Windows certificate store via .NET, tokens via PKCS#11 in `token`; RFC 3161 timestamp and DSS in `longterm`; trust chain checked by the OS), `layers` (removes hidden optional content), `compare`. The timestamp test needs `openssl` (`--ignored`). `tests/dados/teste.pfx` is a throwaway self-signed test certificate (password `teste`).
-- AI and accessibility: `pdf-core` has `access` (PDF/UA common checks, auto-tagging, tag edits), `sensitive` (local CPF/CNPJ/card detection) and `standards` (PDF/A and PDF/X checks). The AI client is `apps/desktop/src-tauri/src/ia.rs`: raw HTTP to the Claude Messages API, the OpenAI Responses API (ChatGPT) or the DeepSeek Chat Completions API, as the user picks in the UI (`src/ia/provedor.ts`); one key per provider in the OS credential vault via `keyring`. Answers are simple Markdown rendered by `src/ia/Markdown.tsx`. Read-aloud uses the WebView voices, with `spd-say` as the Linux fallback; Piper with a pt-BR voice is used instead when present in `src-tauri/voz/`.
+- AI and accessibility: `pdf-core` has `access` (PDF/UA common checks, auto-tagging, tag edits), `sensitive` (local CPF/CNPJ/card detection) and `standards` (PDF/A and PDF/X checks). The AI client is `apps/desktop/src-tauri/src/ia.rs`: raw HTTP to the Claude Messages API, the OpenAI Responses API (ChatGPT) or the DeepSeek Chat Completions API, as the user picks in the UI (`src/ia/provedor.ts`); one key per provider in the OS credential vault via `keyring`. Answers are simple Markdown rendered by `src/ia/Markdown.tsx`. Read-aloud uses Piper with a pt-BR voice from `src-tauri/voz/` (bundled), with the WebView voices as fallback; speech-dispatcher is not used.
 - UI pieces worth knowing: `componentes/Visualizador.tsx` (document view: header with file actions, footer with navigation, select/hand, Lupa/Ampliar, zoom, layout, reading mode and full screen), `componentes/Lupa.tsx` (magnifier window and lens, drawn from a higher-resolution page image), `componentes/PainelLateral.tsx` (resizable side panel; the "IA" tab hosts `ia/ResultadosIA.tsx`). AI citations `[p. N: "trecho"]` are found in the page text by `ia/localizar.ts` and highlighted in the PDF.
 - `scripts/obter-pdfium.{ps1,sh}` — downloads the PDFium binary (chromium/8179, must match pdfium-render's `pdfium_latest`) into `apps/desktop/src-tauri/pdfium/` (git-ignored).
 
@@ -40,11 +41,16 @@ Run from the repo root unless noted. Requires Rust (stable, MSVC on Windows), No
 - Download PDFium (once): `scripts/obter-pdfium.ps1` (Windows) or `scripts/obter-pdfium.sh` (Linux)
 - Download bundled fonts (once, ~40 MB): `scripts/obter-fontes.ps1` or `.sh` (list in `scripts/fontes.txt`)
 - Download the layout model and ONNX Runtime (once, ~200 MB, used by Word/HTML export): `scripts/obter-modelos.ps1` or `.sh`
-- Download the pt-BR neural voice (optional, ~90 MB): `scripts/obter-voz.ps1` or `.sh`
+- Download the pt-BR neural voice (~90 MB, bundled in installers): `scripts/obter-voz.ps1` or `.sh`
+- Windows only, bundled in the installer (need 7-Zip): `scripts/obter-tesseract.ps1`, `scripts/obter-ghostscript.ps1`, `scripts/obter-qpdf.ps1`
+- veraPDF for the PDF/A test (needs Java 11+): `sh scripts/obter-verapdf.sh`, then `VERAPDF=.verapdf/verapdf cargo test -p pdf-core --test verapdf -- --ignored`
 - Install UI deps: `pnpm install` in `apps/desktop`
 - Run the app in dev mode: `pnpm tauri dev` in `apps/desktop`
 - Rust tests: `cargo test --workspace`
-- UI type check: `pnpm typecheck` in `apps/desktop`
+- UI type check and unit tests: `pnpm typecheck` and `pnpm test` (Vitest) in `apps/desktop`
+- End-to-end tests: `pnpm test:e2e` in `apps/desktop` against a built app (`APP=...`; needs `tauri-driver`, and `NATIVE_DRIVER` pointing to msedgedriver on Windows)
 - Installers: `pnpm tauri build` in `apps/desktop`
+- Release: bump the version in root `Cargo.toml` and `apps/desktop/package.json`, then push a `vX.Y.Z` tag; `.github/workflows/release.yml` publishes to GitHub Releases (the download page) with the signed `latest.json` for the Tauri updater (secrets `TAURI_SIGNING_PRIVATE_KEY` and `_PASSWORD`); `winget.yml` submits `winget/` manifests if `WINGET_TOKEN` is set.
+- After changing dependencies or bundled components: `python scripts/gerar-licencas.py` regenerates `THIRD_PARTY_LICENSES`.
 
 On this Windows machine, Kaspersky blocks executables produced by cargo unless the `target` folder is excluded.

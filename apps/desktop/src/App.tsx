@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useCallback, useEffect, useRef, useState } from "react";
+import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open } from "@tauri-apps/plugin-dialog";
@@ -11,6 +12,7 @@ import DialogoSenha from "./componentes/DialogoSenha";
 import Aviso from "./componentes/Aviso";
 import DialogoJuntar from "./componentes/DialogoJuntar";
 import DialogoCriar from "./componentes/DialogoCriar";
+import Atualizacao from "./componentes/Atualizacao";
 import { FileText, Home, Plus, X } from "lucide-react";
 import type { Acao } from "./edicao/BarraEdicao";
 import { podeDescartar } from "./edicao/acoes";
@@ -62,6 +64,8 @@ export default function App() {
       setAtivo(r.documento.id);
       if (r.documento.ignoredData) {
         setErro({ titulo: t("dados.titulo"), mensagem: t("dados.ignorados", { n: r.documento.ignoredData }) });
+      } else if (r.documento.repaired) {
+        setErro({ titulo: t("reparo.titulo"), mensagem: t("reparo.mensagem") });
       }
     } catch (e) {
       if (ehErroPdf(e) && e.code === "pdf_de_referencia" && !pdf) {
@@ -111,6 +115,21 @@ export default function App() {
     const resto = lista.filter((a) => a.doc.id !== id);
     setAbertos(resto);
     if (ativoRef.current === id) setAtivo(resto[Math.min(posicao, resto.length - 1)]?.doc.id ?? null);
+  }, []);
+
+  // Documento cujo processo do motor de PDF falhou ou travou: já foi fechado.
+  useEffect(() => {
+    const desligar = listen<number>("documento-perdido", ({ payload: id }) => {
+      const lista = abertosRef.current;
+      const posicao = lista.findIndex((a) => a.doc.id === id);
+      if (posicao < 0) return;
+      const doc = lista[posicao].doc;
+      const resto = lista.filter((a) => a.doc.id !== id);
+      setAbertos(resto);
+      if (ativoRef.current === id) setAtivo(resto[Math.min(posicao, resto.length - 1)]?.doc.id ?? null);
+      setErro({ titulo: t("erro.documentoPerdidoTitulo"), mensagem: t("erro.documentoPerdido", { nome: doc.title || doc.fileName }) });
+    });
+    return () => void desligar.then((f) => f());
   }, []);
 
   useEffect(() => {
@@ -250,6 +269,8 @@ export default function App() {
           aoCancelar={() => setPedirSenha(null)}
         />
       )}
+
+      <Atualizacao />
 
       {erro && (
         <Aviso titulo={erro.titulo ?? t("erro.titulo")} aoFechar={() => setErro(null)}>

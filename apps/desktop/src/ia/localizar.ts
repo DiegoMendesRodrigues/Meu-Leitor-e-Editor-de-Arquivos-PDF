@@ -10,7 +10,7 @@ const limpar = (s: string) =>
     .replace(/^[-•–:;,.\s]+|[-–:;,.\s]+$/g, "");
 
 /** Textos a tentar, do mais preciso ao mais genérico. */
-function candidatos(trecho: string, contexto: string): string[][] {
+export function candidatos(trecho: string, contexto: string): string[][] {
   const lista: string[][] = [];
   const add = (...partes: string[]) => {
     const p = partes.map(limpar).filter((s) => s.length >= 3);

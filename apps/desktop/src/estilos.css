@@ -288,6 +288,37 @@ a:hover {
   font-size: 12px;
 }
 
+.inicio-atualizar {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--texto-3);
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.inicio-atualizar:hover {
+  color: var(--texto);
+}
+
+.inicio-auto {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.atualizacao-notas {
+  max-height: 180px;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+.modal progress {
+  width: 100%;
+}
+
 .inicio-conteudo {
   flex: 1;
   min-width: 0;

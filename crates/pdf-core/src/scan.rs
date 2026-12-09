@@ -3,9 +3,8 @@
 //! de perspectiva e ajuste de contraste ou preto e branco.
 
 use image::{DynamicImage, GrayImage, Luma, Rgb, RgbImage};
-use serde::Deserialize;
 
-#[derive(Debug, Clone, Copy, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Copy, serde::Deserialize, PartialEq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ColorMode {
     Color,
@@ -13,7 +12,7 @@ pub enum ColorMode {
     BlackWhite,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
 pub struct Treatment {
     /// Detectar o papel na foto e corrigir a perspectiva.
     pub crop: bool,

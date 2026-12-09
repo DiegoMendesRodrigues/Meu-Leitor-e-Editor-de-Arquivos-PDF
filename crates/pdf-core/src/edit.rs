@@ -14,7 +14,6 @@ use lopdf::{
     Dictionary, Document, EncryptionState, EncryptionVersion, Object, ObjectId, Permissions, Stream,
     StringFormat, dictionary,
 };
-use serde::Deserialize;
 
 use crate::content::ContentOp;
 use crate::error::PdfError;
@@ -26,7 +25,7 @@ const MAX_PAGES: usize = 20_000;
 const INHERITED: [&[u8]; 4] = [b"Resources", b"MediaBox", b"CropBox", b"Rotate"];
 
 /// De onde vem cada página do resultado de uma reorganização.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
 #[serde(tag = "from", rename_all = "camelCase")]
 pub enum PageSource {
     /// Página do documento aberto (base 0).
@@ -46,7 +45,7 @@ pub enum PageSource {
     Blank { width: f32, height: f32 },
 }
 
-#[derive(Debug, Clone, Copy, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Copy, serde::Deserialize, PartialEq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum AnnotationKind {
     Highlight,
@@ -60,7 +59,7 @@ pub enum AnnotationKind {
 
 /// Anotação criada pelo usuário. Coordenadas no mesmo espaço da interface:
 /// pontos, página sem rotação, origem no canto superior esquerdo.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NewAnnotation {
     pub page: u32,
@@ -82,7 +81,7 @@ pub struct NewAnnotation {
     pub date: String,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum Operation {
     /// Nova sequência de páginas: cobre reordenar, excluir, duplicar, inserir,
@@ -135,7 +134,7 @@ pub enum Operation {
     },
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Protection {
     /// Senha para abrir; vazia deixa abrir sem senha, só com as restrições.

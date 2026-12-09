@@ -24,6 +24,13 @@ apps/desktop/src-tauri/modelos/*
 # Voz baixada por scripts/obter-voz
 apps/desktop/src-tauri/voz/*
 !apps/desktop/src-tauri/voz/LEIA-ME.txt
+# Tesseract, Ghostscript e qpdf do Windows, baixados por scripts/obter-tesseract, obter-ghostscript e obter-qpdf
+apps/desktop/src-tauri/tesseract/
+apps/desktop/src-tauri/ghostscript/
+apps/desktop/src-tauri/qpdf/
+
+# veraPDF dos testes (scripts/obter-verapdf.sh)
+/.verapdf/
 
 # Sistema e editores
 .DS_Store

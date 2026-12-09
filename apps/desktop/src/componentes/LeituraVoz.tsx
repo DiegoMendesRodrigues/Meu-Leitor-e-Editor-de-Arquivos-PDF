@@ -139,7 +139,7 @@ export default function LeituraVoz({ doc, inicio, selecao, aoDestacar, irPara, a
         fala.onend = proxima;
         speechSynthesis.speak(fala);
       } else {
-        api.falar(frase.texto, velocidade).then(proxima, falhou);
+        falhou(new Error(t("voz.semVoz")));
       }
     }, 120);
     return () => {
@@ -149,7 +149,6 @@ export default function LeituraVoz({ doc, inicio, selecao, aoDestacar, irPara, a
         audio.pause();
         if (audio.src) URL.revokeObjectURL(audio.src);
       } else if (nativa || temVozDoNavegador()) speechSynthesis.cancel();
-      else void api.pararFala();
     };
     // `avancar` muda junto com `lista` e `indice`.
     // eslint-disable-next-line react-hooks/exhaustive-deps

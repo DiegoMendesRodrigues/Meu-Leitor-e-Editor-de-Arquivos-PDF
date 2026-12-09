@@ -25,6 +25,7 @@ import { api, type Recente } from "../api";
 import { formatarData, t, type Chave } from "../i18n";
 import type { Acao } from "../edicao/BarraEdicao";
 import Logo from "./Logo";
+import { definirProcuraAutomatica, procuraAutomatica, procurarAtualizacao } from "./Atualizacao";
 
 const DESENVOLVEDOR = "Diego Mendes Rodrigues";
 const LINKEDIN = "https://www.linkedin.com/in/diegomendesrodrigues/";
@@ -49,6 +50,7 @@ function pasta(caminho: string): string {
 export default function Inicio({ versao, aoEscolher, aoAbrirCaminho, aoFerramenta, aoJuntar, aoCriar }: Props) {
   const [recentes, setRecentes] = useState<Recente[] | null>(null);
   const [busca, setBusca] = useState("");
+  const [automatica, setAutomatica] = useState(procuraAutomatica);
 
   useEffect(() => {
     api.listarRecentes().then(setRecentes).catch(() => setRecentes([]));
@@ -109,6 +111,20 @@ export default function Inicio({ versao, aoEscolher, aoAbrirCaminho, aoFerrament
           </span>
           <span>{link(SITE, t("inicio.site"))}</span>
           <span title={SUPORTE}>{link(`mailto:${SUPORTE}`, t("inicio.suporte"))}</span>
+          <button className="inicio-atualizar" onClick={procurarAtualizacao}>
+            {t("atualizacao.procurar")}
+          </button>
+          <label className="inicio-auto">
+            <input
+              type="checkbox"
+              checked={automatica}
+              onChange={(e) => {
+                definirProcuraAutomatica(e.target.checked);
+                setAutomatica(e.target.checked);
+              }}
+            />
+            {t("atualizacao.automatica")}
+          </label>
         </footer>
       </nav>
 

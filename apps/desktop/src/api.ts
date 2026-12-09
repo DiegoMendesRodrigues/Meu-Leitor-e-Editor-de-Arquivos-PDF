@@ -80,6 +80,8 @@ export interface DocumentInfo {
   canUndo: boolean;
   canRedo: boolean;
   protected: boolean;
+  /** Aberto depois de reparado (o arquivo estava danificado). */
+  repaired: boolean;
   signed: boolean;
 }
 
@@ -314,8 +316,6 @@ export const api = {
   acessibilidade: (id: number) => invoke<Problema[]>("acessibilidade", { id }),
   marcacao: (id: number) => invoke<Marca[]>("marcacao", { id }),
   padroes: (id: number, padrao: Padrao) => invoke<Problema[]>("padroes", { id, padrao }),
-  falar: (texto: string, velocidade: number) => invoke<void>("falar", { texto, velocidade }),
-  pararFala: () => invoke<void>("parar_fala"),
   verificarSeguranca: (id: number) => invoke<Achado[]>("verificar_seguranca", { id }),
   certificados: () => invoke<CertificadoSistema[]>("certificados"),
   certificadosToken: (biblioteca: string) => invoke<CertificadoSistema[]>("certificados_token", { biblioteca }),

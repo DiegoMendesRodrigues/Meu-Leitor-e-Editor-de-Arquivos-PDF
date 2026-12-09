@@ -1,0 +1,93 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Publica os instaladores no GitHub Releases quando uma tag de versão
+# (v1.0.0, v1.1.0, ...) é enviada. Gera também o latest.json usado pelo
+# atualizador do aplicativo, assinado com a chave dos segredos
+# TAURI_SIGNING_PRIVATE_KEY e TAURI_SIGNING_PRIVATE_KEY_PASSWORD.
+name: Publicar versão
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  publicar:
+    strategy:
+      fail-fast: false
+      matrix:
+        sistema: [windows-latest, ubuntu-22.04]
+    runs-on: ${{ matrix.sistema }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Liberar espaço em disco (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo docker image prune --all --force || true
+      - name: Dependências do Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libayatana-appindicator3-dev libxdo-dev libssl-dev patchelf rpm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: Swatinem/rust-cache@v2
+      - name: Componentes incluídos (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          ./scripts/obter-pdfium.ps1
+          ./scripts/obter-fontes.ps1
+          ./scripts/obter-modelos.ps1
+          ./scripts/obter-voz.ps1
+          ./scripts/obter-tesseract.ps1
+          ./scripts/obter-ghostscript.ps1
+          ./scripts/obter-qpdf.ps1
+      - name: Componentes incluídos (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sh scripts/obter-pdfium.sh
+          sh scripts/obter-fontes.sh
+          sh scripts/obter-modelos.sh
+          sh scripts/obter-voz.sh
+      - run: pnpm install --frozen-lockfile
+        working-directory: apps/desktop
+      - name: Verificar a versão
+        shell: bash
+        run: |
+          versao=$(node -p "require('./apps/desktop/package.json').version")
+          test "v$versao" = "$GITHUB_REF_NAME" || { echo "A tag $GITHUB_REF_NAME não corresponde à versão $versao"; exit 1; }
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          # O strip do linuxdeploy (AppImage) falha com bibliotecas recentes.
+          NO_STRIP: "true"
+          # O linuxdeploy acha as bibliotecas do Piper (libespeak-ng etc.) por aqui.
+          LD_LIBRARY_PATH: ${{ github.workspace }}/apps/desktop/src-tauri/voz
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          projectPath: apps/desktop
+          tauriScript: pnpm tauri
+          args: --config src-tauri/tauri.release.conf.json
+          tagName: ${{ github.ref_name }}
+          releaseName: Meu Leitor e Editor de Arquivos PDF ${{ github.ref_name }}
+          releaseBody: |
+            Baixe o instalador do seu sistema em **Assets**, logo abaixo:
+
+            - **Windows 11:** `..._x64-setup.exe` (recomendado) ou `..._x64_pt-BR.msi`
+            - **Debian, Ubuntu, Linux Mint:** `..._amd64.deb`
+            - **Fedora:** `...x86_64.rpm`
+            - **Outras distribuições Linux:** `..._amd64.AppImage`
+
+            O aplicativo avisa quando houver uma versão nova. Mudanças desta versão: veja os commits desde a versão anterior.
+          releaseDraft: false
+          prerelease: false
+          includeUpdaterJson: true

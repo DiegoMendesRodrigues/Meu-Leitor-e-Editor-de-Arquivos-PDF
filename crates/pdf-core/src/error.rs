@@ -63,6 +63,8 @@ pub enum PdfError {
     Signature(String),
     #[error("não foi possível abrir o certificado: confira o arquivo e a senha")]
     CertificatePassword,
+    #[error("o documento causou uma falha no motor de PDF e foi fechado")]
+    EngineCrashed,
     #[error("{0}")]
     Other(String),
 }
@@ -99,7 +101,61 @@ impl PdfError {
             PdfError::ArchiveTransparency => "pdfa_transparencia",
             PdfError::Signature(_) => "assinatura",
             PdfError::CertificatePassword => "certificado_senha",
+            PdfError::EngineCrashed => "motor_falhou",
             PdfError::Other(_) => "outro",
+        }
+    }
+
+    /// Código e conteúdo, para levar o erro de um processo a outro.
+    pub fn to_parts(&self) -> (String, Option<String>) {
+        let conteudo = match self {
+            PdfError::Library(s)
+            | PdfError::Open(s)
+            | PdfError::Save(s)
+            | PdfError::Convert(s)
+            | PdfError::ArchiveFonts(s)
+            | PdfError::Signature(s)
+            | PdfError::Other(s) => Some(s.clone()),
+            _ => None,
+        };
+        (self.code().to_string(), conteudo)
+    }
+
+    /// Refaz o erro a partir de [`PdfError::to_parts`].
+    pub fn from_parts(code: &str, conteudo: Option<String>) -> Self {
+        let s = conteudo.unwrap_or_default();
+        match code {
+            "biblioteca" => PdfError::Library(s),
+            "senha_necessaria" => PdfError::PasswordRequired,
+            "senha_incorreta" => PdfError::WrongPassword,
+            "arquivo_nao_encontrado" => PdfError::FileNotFound,
+            "abrir" => PdfError::Open(s),
+            "documento_desconhecido" => PdfError::UnknownDocument,
+            "pagina_inexistente" => PdfError::PageOutOfRange,
+            "salvar" => PdfError::Save(s),
+            "falta_destino" => PdfError::NeedsDestination,
+            "ja_existe" => PdfError::AlreadyExists,
+            "protegido" => PdfError::ProtectedDocument,
+            "senha_proprietario" => PdfError::NotOwner,
+            "falta_senha_proprietario" => PdfError::OwnerPasswordRequired,
+            "corte_grande" => PdfError::CropTooLarge,
+            "pdf_de_referencia" => PdfError::ReferenceNotFound,
+            "dados_protegido" => PdfError::ProtectedReference,
+            "intervalo" => PdfError::InvalidRange,
+            "impressao_proibida" => PdfError::PrintForbidden,
+            "imagem_invalida" => PdfError::InvalidImage,
+            "link_invalido" => PdfError::InvalidLink,
+            "nome_campo" => PdfError::FieldName,
+            "cofre" => PdfError::Vault,
+            "converter" => PdfError::Convert(s),
+            "sem_conversor" => PdfError::ConverterMissing,
+            "sem_ocr" => PdfError::OcrMissing,
+            "pdfa_fontes" => PdfError::ArchiveFonts(s),
+            "pdfa_transparencia" => PdfError::ArchiveTransparency,
+            "assinatura" => PdfError::Signature(s),
+            "certificado_senha" => PdfError::CertificatePassword,
+            "motor_falhou" => PdfError::EngineCrashed,
+            _ => PdfError::Other(s),
         }
     }
 }

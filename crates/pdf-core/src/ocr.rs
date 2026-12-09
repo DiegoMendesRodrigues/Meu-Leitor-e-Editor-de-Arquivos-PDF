@@ -4,14 +4,13 @@
 use std::path::Path;
 use std::process::Command;
 
-use serde::{Deserialize, Serialize};
 
 use crate::error::PdfError;
 use crate::import::{find_program, run};
 use crate::types::Rect;
 
 /// Palavra reconhecida, na página como é exibida (pontos, origem no topo).
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Word {
     pub text: String,
     pub rect: Rect,
@@ -51,7 +50,11 @@ fn parse(tsv: &str, scale: f32) -> Vec<Word> {
 /// Reconhece o texto de uma imagem em português e inglês.
 pub fn recognize(image: &Path, scale: f32) -> Result<Vec<Word>, PdfError> {
     let tesseract = find_program(&["tesseract"], &["Tesseract-OCR"]).ok_or(PdfError::OcrMissing)?;
-    let mut command = Command::new(tesseract);
+    let mut command = Command::new(&tesseract);
+    // A cópia incluída no aplicativo traz os dados de idioma ao lado do programa.
+    if let Some(dados) = tesseract.parent().map(|d| d.join("tessdata")).filter(|d| d.is_dir()) {
+        command.env("TESSDATA_PREFIX", dados);
+    }
     command.arg(image).args(["stdout", "-l", "por+eng", "--psm", "3", "tsv"]);
     let output = run(command)?;
     if !output.status.success() {

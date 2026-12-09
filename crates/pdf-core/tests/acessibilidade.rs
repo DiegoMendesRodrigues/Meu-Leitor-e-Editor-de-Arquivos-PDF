@@ -50,8 +50,8 @@ fn sample() -> Document {
 #[test]
 fn marca_corrige_e_reordena() {
     let mut doc = sample();
-    let before: Vec<&str> = access::check(&doc).iter().map(|i| i.code).collect();
-    assert!(before.contains(&"semMarcacao") && before.contains(&"semIdioma"));
+    let before: Vec<String> = access::check(&doc).iter().map(|i| i.code.to_string()).collect();
+    assert!(before.iter().any(|c| c == "semMarcacao") && before.iter().any(|c| c == "semIdioma"));
 
     access::auto_tag(&mut doc).unwrap();
     access::describe(&mut doc, "Relatório", "pt-BR").unwrap();
@@ -62,9 +62,9 @@ fn marca_corrige_e_reordena() {
     assert_eq!(roles, ["Document", "H1", "P", "Figure"]);
     assert!(tags[2].text.contains("segunda linha"), "{}", tags[2].text);
     assert!(tags[3].rect.is_some());
-    let codes: Vec<&str> = access::check(&doc).iter().map(|i| i.code).collect();
-    assert!(codes.contains(&"figuraSemTexto"));
-    assert!(!codes.contains(&"semMarcacao") && !codes.contains(&"semTitulo"));
+    let codes: Vec<String> = access::check(&doc).iter().map(|i| i.code.to_string()).collect();
+    assert!(codes.iter().any(|c| c == "figuraSemTexto"));
+    assert!(!codes.iter().any(|c| c == "semMarcacao") && !codes.iter().any(|c| c == "semTitulo"));
 
     access::edit_tag(&mut doc, tags[3].id, None, Some("Gráfico de vendas"), -1).unwrap();
     let tags = access::tags(&doc);
@@ -75,19 +75,18 @@ fn marca_corrige_e_reordena() {
 
 #[test]
 fn aponta_problemas_de_pdfx() {
-    let codes: Vec<&str> = standards(&sample(), Standard::Pdfx1a).iter().map(|p| p.code).collect();
+    let codes: Vec<String> = standards(&sample(), Standard::Pdfx1a).iter().map(|p| p.code.to_string()).collect();
     for expected in ["semPerfilDeSaida", "semAreaDeCorte", "corRgb", "versaoNova", "fonteNaoIncorporada"] {
-        assert!(codes.contains(&expected), "faltou {expected}: {codes:?}");
+        assert!(codes.iter().any(|c| c == expected), "faltou {expected}: {codes:?}");
     }
-    let x4: Vec<&str> = standards(&sample(), Standard::Pdfx4).iter().map(|p| p.code).collect();
-    assert!(!x4.contains(&"corRgb"));
+    let x4: Vec<String> = standards(&sample(), Standard::Pdfx4).iter().map(|p| p.code.to_string()).collect();
+    assert!(!x4.iter().any(|c| c == "corRgb"));
 }
 
 /// Com o PDFium real: marcar não muda a aparência, mesmo com imagem no conteúdo.
 #[test]
 fn marcacao_preserva_a_aparencia() {
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../apps/desktop/src-tauri");
-    let engine = pdf_core::PdfEngine::start(vec![root.join("pdfium")], vec![root.join("fontes")]).unwrap();
+    let engine = motor();
     let dir = pdf_core::import::TempDir::new().unwrap();
 
     let mut doc = sample();
@@ -106,11 +105,19 @@ fn marcacao_preserva_a_aparencia() {
     assert!(engine.tags(info.id).unwrap().len() >= 4);
 }
 
+/// O PDFium só pode ser iniciado uma vez por processo: os testes dividem o motor.
+fn motor() -> &'static pdf_core::PdfEngine {
+    static MOTOR: std::sync::OnceLock<pdf_core::PdfEngine> = std::sync::OnceLock::new();
+    MOTOR.get_or_init(|| {
+        let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../apps/desktop/src-tauri");
+        pdf_core::PdfEngine::start(vec![root.join("pdfium")], vec![root.join("fontes")]).unwrap()
+    })
+}
+
 /// Palavra desenhada em pedaços separados é lida inteira.
 #[test]
 fn texto_em_pedacos_forma_palavras() {
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../apps/desktop/src-tauri");
-    let engine = pdf_core::PdfEngine::start(vec![root.join("pdfium")], vec![root.join("fontes")]).unwrap();
+    let engine = motor();
     let dir = pdf_core::import::TempDir::new().unwrap();
 
     let mut doc = sample();

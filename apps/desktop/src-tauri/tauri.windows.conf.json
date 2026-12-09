@@ -1,0 +1,10 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "resources": {
+      "tesseract/": "tesseract/",
+      "ghostscript/": "ghostscript/",
+      "qpdf/": "qpdf/"
+    }
+  }
+}

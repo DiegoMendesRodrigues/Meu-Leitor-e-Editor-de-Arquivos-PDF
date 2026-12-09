@@ -32,6 +32,7 @@ mod fdf;
 mod fonts;
 mod pdfa;
 pub mod print;
+pub mod remote;
 pub mod search;
 mod types;
 
