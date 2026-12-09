@@ -197,9 +197,13 @@ fn enviar(provedor: Provedor, corpo: &Value) -> Result<ureq::http::Response<ureq
             .header("content-type", "application/json")
             .header("authorization", format!("Bearer {chave}")),
     };
-    let mut resposta = pedido
-        .send(corpo.to_string())
-        .map_err(|e| erro(if provedor == Provedor::Local { "iaLocalRede" } else { "iaRede" }, e))?;
+    let mut resposta = pedido.send(corpo.to_string()).map_err(|e| {
+        if provedor != Provedor::Local {
+            return erro("iaRede", e);
+        }
+        // Servidor local fora do ar: diz se falta instalar ou só abrir o Ollama.
+        if crate::ollama::programa().is_none() { erro("iaLocalSemOllama", "") } else { erro("iaLocalParado", e) }
+    })?;
     let status = resposta.status().as_u16();
     if status == 200 {
         return Ok(resposta);
@@ -207,8 +211,11 @@ fn enviar(provedor: Provedor, corpo: &Value) -> Result<ureq::http::Response<ureq
     let texto = resposta.body_mut().read_to_string().unwrap_or_default();
     let detalhe = serde_json::from_str::<Value>(&texto)
         .ok()
-        .and_then(|v| v["error"]["message"].as_str().map(str::to_string))
+        .and_then(|v| v["error"]["message"].as_str().or(v["error"].as_str()).map(str::to_string))
         .unwrap_or(texto);
+    if provedor == Provedor::Local && status == 404 && detalhe.contains("not found") {
+        return Err(erro("iaLocalSemModelo", config_local().modelo));
+    }
     let code = match status {
         401 | 403 => "iaChaveInvalida",
         413 => "iaGrande",

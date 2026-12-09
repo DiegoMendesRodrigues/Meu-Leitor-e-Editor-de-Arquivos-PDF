@@ -96,7 +96,7 @@ A IA usa a sua própria chave de API. Abra um documento, vá à área **IA** no 
 
 A chave fica no cofre de senhas do sistema (Gerenciador de Credenciais no Windows, Secret Service/GNOME Keyring ou KWallet no Linux). O uso é cobrado na conta do serviço escolhido.
 
-**Modelo local (sem internet):** instale o [Ollama](https://ollama.com/), baixe um modelo (por exemplo, `ollama pull llama3.1`) e escolha **Local** na área IA. O endereço padrão é `http://127.0.0.1:11434/v1/chat/completions` e pode ser trocado por outro servidor compatível com a API de chat da OpenAI, desde que seja desta máquina (`127.0.0.1`, `localhost` ou `[::1]`).
+**Modelo local (sem internet):** escolha **Local** na área IA. Se o [Ollama](https://ollama.com/) não estiver instalado, o botão **Instalar o Ollama** sugere um modelo conforme a memória do computador (`llama3.2:1b` abaixo de 8 GB, `llama3.2:3b` até 15 GB, `llama3.1:8b` com 16 GB ou mais, ou placa de vídeo com 8 GB) e, após a confirmação, instala: no Windows baixa o instalador oficial, confere a assinatura digital e instala na conta do usuário; no Linux abre um terminal com o comando oficial (`curl -fsSL https://ollama.com/install.sh | sh`), que pede a senha de sudo. Depois o modelo é baixado com progresso. Também há os botões **Abrir o Ollama** e **Baixar o modelo**, e salvar a configuração testa a conexão. O endereço padrão é `http://127.0.0.1:11434/v1/chat/completions` e pode ser trocado por outro servidor compatível com a API de chat da OpenAI, desde que seja desta máquina (`127.0.0.1`, `localhost` ou `[::1]`).
 
 ### 1.5 Nuvem (OneDrive, Google Drive e Dropbox)
 
@@ -182,7 +182,7 @@ Execute a partir da raiz do repositório. Cada script baixa para uma pasta ignor
 | Tesseract com português e inglês (só Windows; requer 7-Zip) | `.\scripts\obter-tesseract.ps1` | pacote `tesseract-ocr` / `tesseract` | ~200 MB |
 | Ghostscript (só Windows; requer 7-Zip) | `.\scripts\obter-ghostscript.ps1` | pacote `ghostscript` | ~25 MB |
 | qpdf (só Windows) | `.\scripts\obter-qpdf.ps1` | pacote `qpdf` | ~9 MB |
-| veraPDF, só para os testes de PDF/A (requer Java 11+) | — | `sh scripts/obter-verapdf.sh` | ~60 MB |
+| veraPDF, para os testes de PDF/A (requer Java 11+); se estiver instalado no computador do usuário, o aplicativo também valida cada PDF/A exportado | — | `sh scripts/obter-verapdf.sh` | ~60 MB |
 
 A versão do PDFium precisa casar com a feature `pdfium_latest` do `pdfium-render`; ao atualizar um, atualize o outro.
 

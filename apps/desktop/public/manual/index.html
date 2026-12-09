@@ -288,7 +288,7 @@
 
 <section id="pdfa">
   <h2>PDF/A e PDF/X</h2>
-  <p>O PDF/A é o formato para guardar documentos por muitos anos. Na aba <strong>Converter</strong>, clique no nível desejado (<strong>PDF/A-1b</strong>, <strong>PDF/A-2b</strong> ou <strong>PDF/A-3b</strong>), clique em <strong>Salvar cópia</strong> e escolha onde salvar. As fontes são embutidas, scripts e ações automáticas são removidos e o arquivo é ajustado à norma. Para uma exigência formal, confira o resultado com um validador como o veraPDF.</p>
+  <p>O PDF/A é o formato para guardar documentos por muitos anos. Na aba <strong>Converter</strong>, clique no nível desejado (<strong>PDF/A-1b</strong>, <strong>PDF/A-2b</strong> ou <strong>PDF/A-3b</strong>), clique em <strong>Salvar cópia</strong> e escolha onde salvar. As fontes são embutidas, scripts e ações automáticas são removidos e o arquivo é ajustado à norma. Se o <a href="https://verapdf.org/">veraPDF</a> estiver instalado no computador, a cópia é validada ao final e o aplicativo informa se está em conformidade ou lista as regras não atendidas. Nos PDF/X, o aplicativo confere os requisitos principais da cópia gravada; para certificar, use o preflight da gráfica.</p>
   <figure><img src="img/pdfa.webp" alt="Salvar como PDF/A"><figcaption>Salvar como PDF/A.</figcaption></figure>
   <p>O <strong>PDF/X</strong> é o formato pedido pelas gráficas. Os botões <strong>PDF/X-4</strong> e <strong>PDF/X-1a</strong>, na mesma aba, gravam uma cópia com as cores convertidas para CMYK, as fontes embutidas e as anotações desenhadas na página; no PDF/X-1a a transparência é achatada. Esse recurso usa o Ghostscript. Para uma exigência formal, confira o resultado com o preflight da gráfica.</p>
 </section>
@@ -403,7 +403,7 @@
   </ol>
   <figure><img src="img/ia.webp" alt="Assistente de IA no painel lateral"><figcaption>Assistente de IA.</figcaption></figure>
   <div class="aviso">Ao usar o Assistente com um serviço na internet, o texto do documento é enviado ao serviço de IA escolhido. Não use com documentos que não podem sair do seu computador.</div>
-  <p><strong>Modelo local:</strong> escolha <strong>Local</strong> como serviço para usar um modelo que roda no seu computador, sem internet e sem chave. Instale o <a href="https://ollama.com/">Ollama</a>, baixe um modelo (por exemplo, <code>ollama pull llama3.1</code>) e informe o endereço e o nome do modelo. Só são aceitos endereços do próprio computador.</p>
+  <p><strong>Modelo local:</strong> escolha <strong>Local</strong> como serviço para usar um modelo que roda no seu computador, sem internet e sem chave. Se o <a href="https://ollama.com/">Ollama</a> não estiver instalado, clique em <strong>Instalar o Ollama</strong>: o aplicativo indica um modelo adequado à memória do computador, mostra o tamanho do download e, após a sua confirmação, instala o Ollama e baixa o modelo (no Linux, abre um terminal que pede a sua senha). Se o Ollama estiver fechado, use <strong>Abrir o Ollama</strong>; se faltar o modelo, <strong>Baixar o modelo</strong>. Ao salvar a configuração, a conexão é testada. Só são aceitos endereços do próprio computador.</p>
   <p>As respostas vêm no idioma da interface.</p>
 </section>
 

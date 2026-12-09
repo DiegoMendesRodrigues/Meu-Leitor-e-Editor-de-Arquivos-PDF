@@ -14,6 +14,32 @@ export interface DadoSensivel {
   rects: Rect[];
 }
 
+/** Conferência da cópia PDF/A (veraPDF) ou PDF/X (verificações próprias). */
+export type Validacao =
+  | { tipo: "verapdf"; aprovado: boolean; falhas: string[] }
+  | { tipo: "proprio"; problemas: string[] }
+  | { tipo: "semValidador" };
+
+/** IA local: Ollama instalado, servidor aberto e modelo baixado. */
+export interface SituacaoLocal {
+  instalado: boolean;
+  servidor: boolean;
+  modelos: string[];
+  modeloPronto: boolean;
+}
+export interface RecomendacaoLocal {
+  memoriaGb: number;
+  videoGb: number | null;
+  modelo: string;
+  tamanhoGb: number;
+  fraco: boolean;
+}
+export interface ProgressoLocal {
+  etapa: "instalador" | "instalando" | "modelo";
+  feito: number;
+  total: number;
+}
+
 export interface Problema {
   code: string;
   severity?: "erro" | "aviso";
@@ -339,10 +365,18 @@ export const api = {
     invoke<number>("exportar", { id, formato, paginas, dpi, destino }),
   reconhecer: (id: number, paginas: number[]) => invoke<[number, Palavra[]][]>("reconhecer", { id, paginas }),
   salvarPdfa: (id: number, nivel: NivelPdfa, destino: string) => invoke<void>("salvar_pdfa", { id, nivel, destino }),
+  validarPadrao: (nivel: NivelPdfa, caminho: string) => invoke<Validacao>("validar_padrao", { nivel, caminho }),
   criarPdf: (arquivos: string[], tratamento: Tratamento | null, destino: string) =>
     invoke<void>("criar_pdf", { arquivos, tratamento, destino }),
   pdfDaWeb: (url: string, destino: string) => invoke<void>("pdf_da_web", { url, destino }),
   iaTemChave: (provedor: Provedor) => invoke<boolean>("ia_tem_chave", { provedor }),
+  iaLocalSituacao: (endereco: string, modelo: string) => invoke<SituacaoLocal>("ia_local_situacao", { endereco, modelo }),
+  iaLocalRecomendar: () => invoke<RecomendacaoLocal>("ia_local_recomendar"),
+  iaLocalInstalar: (canal: Channel<ProgressoLocal>) => invoke<void>("ia_local_instalar", { canal }),
+  iaLocalAbrir: () => invoke<void>("ia_local_abrir"),
+  iaLocalBaixar: (endereco: string, modelo: string, canal: Channel<ProgressoLocal>) =>
+    invoke<void>("ia_local_baixar", { endereco, modelo, canal }),
+  iaLocalCancelar: () => invoke<void>("ia_local_cancelar"),
   iaSalvarChave: (provedor: Provedor, chave: string) => invoke<void>("ia_salvar_chave", { provedor, chave }),
   iaCancelar: () => invoke<void>("ia_cancelar"),
   iaPerguntar: (provedor: Provedor, idioma: string, id: number, mensagens: MensagemIA[], canal: Channel<string>) =>

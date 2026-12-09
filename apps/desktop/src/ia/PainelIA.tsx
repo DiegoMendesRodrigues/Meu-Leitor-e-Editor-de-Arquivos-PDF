@@ -6,7 +6,7 @@ import { Channel } from "@tauri-apps/api/core";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { KeyRound, MessageSquarePlus, Send, Sparkles, Square } from "lucide-react";
-import { api, type DocumentInfo, type MensagemIA, type Rect } from "../api";
+import { api, type DocumentInfo, type MensagemIA, type ProgressoLocal, type Rect, type SituacaoLocal } from "../api";
 import { formatarNumero, idioma, t } from "../i18n";
 import { mensagemErro } from "../edicao/acoes";
 import { localizarCitacao } from "./localizar";
@@ -15,6 +15,8 @@ import { aoMudarProvedor, configLocal, escolherProvedor, PROVEDORES, provedorAtu
 
 /** Acima disso o envio é confirmado antes. */
 const ENVIO_GRANDE = 100_000;
+const URL_OLLAMA = "https://ollama.com/download";
+const eLinux = navigator.userAgent.includes("Linux");
 
 /** O consentimento vale para cada empresa que recebe o texto. */
 const chaveConsentimento = (p: Provedor) => (p === "claude" ? "ia-consentimento" : `ia-consentimento-${p}`);
@@ -45,20 +47,92 @@ export function useProvedor(): Provedor {
   return provedor;
 }
 
-/** Endereço e modelo do servidor local (Ollama ou compatível). */
+/** Endereço e modelo do servidor local (Ollama ou compatível), com instalação guiada. */
 export function ConfigModeloLocal() {
   const [config, setConfig] = useState(configLocal);
-  const [estado, setEstado] = useState<"" | "salvo" | "erro">("");
-  const guardar = async () => {
+  const [situacao, setSituacao] = useState<SituacaoLocal | null>(null);
+  const [aviso, setAviso] = useState("");
+  const [salvo, setSalvo] = useState(false);
+  const [progresso, setProgresso] = useState<ProgressoLocal | null>(null);
+  const [trabalhando, setTrabalhando] = useState(false);
+
+  const conferir = async (c = config) => {
+    const s = await api.iaLocalSituacao(c.endereco.trim(), c.modelo.trim()).catch(() => null);
+    setSituacao(s);
+    return s;
+  };
+  useEffect(() => {
+    void conferir();
+    return () => void api.iaLocalCancelar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const guardar = async (c = config) => {
+    setSalvo(false);
+    setAviso("");
     try {
-      await salvarConfigLocal({ endereco: config.endereco.trim(), modelo: config.modelo.trim() });
-      setEstado("salvo");
+      await salvarConfigLocal({ endereco: c.endereco.trim(), modelo: c.modelo.trim() });
     } catch {
-      setEstado("erro");
+      setAviso(t("erro.iaLocalEndereco"));
+      return;
+    }
+    const s = await conferir(c);
+    if (!s?.servidor) setAviso(t(s?.instalado ? "ia.local.parado" : "ia.local.semOllama"));
+    else if (!s.modeloPronto) setAviso(t("ia.local.semModelo", { modelo: c.modelo.trim() }));
+    else setSalvo(true);
+  };
+
+  const executar = async (f: (canal: Channel<ProgressoLocal>) => Promise<void>) => {
+    setTrabalhando(true);
+    setAviso("");
+    const canal = new Channel<ProgressoLocal>();
+    canal.onmessage = setProgresso;
+    try {
+      await f(canal);
+      return true;
+    } catch (e) {
+      setAviso(mensagemErro(e));
+      return false;
+    } finally {
+      setTrabalhando(false);
+      setProgresso(null);
     }
   };
+
+  const baixarModelo = async (modelo: string) => {
+    const c = { ...config, modelo };
+    setConfig(c);
+    if (await executar((canal) => api.iaLocalBaixar(c.endereco.trim(), modelo, canal))) await guardar(c);
+  };
+
+  const instalar = async () => {
+    const r = await api.iaLocalRecomendar();
+    const memoria = formatarNumero(Math.round(r.memoriaGb));
+    const texto = [
+      t("ia.local.instalarExplica", { memoria, modelo: r.modelo, tamanho: formatarNumero(r.tamanhoGb) }),
+      r.fraco ? t("ia.local.fraco") : "",
+      t(eLinux ? "ia.local.instalarLinux" : "ia.local.instalarWindows"),
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+    if (!(await ask(texto, { title: t("ia.local.instalar"), kind: r.fraco ? "warning" : "info" }))) return;
+    if (!(await executar((canal) => api.iaLocalInstalar(canal)))) return;
+    if (eLinux) {
+      // O instalador roda no terminal; ao terminar, o usuário volta e baixa o modelo.
+      setAviso(t("ia.local.terminal"));
+      setConfig({ ...config, modelo: r.modelo });
+      return;
+    }
+    await baixarModelo(r.modelo);
+  };
+
+  const abrir = async () => {
+    if (await executar(() => api.iaLocalAbrir())) await guardar();
+  };
+
+  const porcentagem = progresso && progresso.total > 0 ? Math.round((progresso.feito / progresso.total) * 100) : null;
   return (
-    <details className="ia-local">
+    <details className="ia-local" open={situacao !== null && !(situacao.servidor && situacao.modeloPronto)}>
       <summary>{t("ia.local.titulo", { modelo: config.modelo })}</summary>
       <p className="dica">{t("ia.local.explicacao")}</p>
       <label>
@@ -67,15 +141,59 @@ export function ConfigModeloLocal() {
       </label>
       <label>
         {t("ia.local.modelo")}
-        <input value={config.modelo} onChange={(e) => setConfig({ ...config, modelo: e.target.value })} spellCheck={false} />
+        <input
+          value={config.modelo}
+          onChange={(e) => setConfig({ ...config, modelo: e.target.value })}
+          spellCheck={false}
+          list="ia-local-modelos"
+        />
+        <datalist id="ia-local-modelos">
+          {situacao?.modelos.map((m) => <option key={m} value={m} />)}
+        </datalist>
       </label>
       <div className="acoes">
-        <button type="button" onClick={() => void guardar()}>
+        <button type="button" disabled={trabalhando} onClick={() => void guardar()}>
           {t("ia.local.salvar")}
         </button>
-        {estado === "salvo" && <span className="dica">{t("ia.local.salvo")}</span>}
-        {estado === "erro" && <span className="ia-erro">{t("erro.iaLocalEndereco")}</span>}
+        {situacao && !situacao.instalado && !situacao.servidor && (
+          <button type="button" className="primario" disabled={trabalhando} onClick={() => void instalar()}>
+            {t("ia.local.instalar")}
+          </button>
+        )}
+        {situacao?.instalado && !situacao.servidor && (
+          <button type="button" className="primario" disabled={trabalhando} onClick={() => void abrir()}>
+            {t("ia.local.abrir")}
+          </button>
+        )}
+        {situacao?.servidor && !situacao.modeloPronto && (
+          <button type="button" className="primario" disabled={trabalhando} onClick={() => void baixarModelo(config.modelo.trim())}>
+            {t("ia.local.baixar")}
+          </button>
+        )}
+        {trabalhando && (
+          <button type="button" onClick={() => void api.iaLocalCancelar()}>
+            {t("ia.local.cancelar")}
+          </button>
+        )}
       </div>
+      {progresso && (
+        <p className="dica" aria-live="polite">
+          {t(`ia.local.etapa.${progresso.etapa}`)}
+          {porcentagem !== null && ` ${porcentagem}%`}
+          {porcentagem !== null && <progress max={100} value={porcentagem} />}
+        </p>
+      )}
+      {salvo && <span className="dica">{t("ia.local.salvo")}</span>}
+      {aviso && (
+        <p className="ia-erro" role="alert">
+          {aviso}{" "}
+          {situacao && !situacao.instalado && !situacao.servidor && (
+            <a href={URL_OLLAMA} onClick={(e) => (e.preventDefault(), void openUrl(URL_OLLAMA))}>
+              ollama.com
+            </a>
+          )}
+        </p>
+      )}
     </details>
   );
 }
@@ -285,6 +403,7 @@ export default function PainelIA({ doc, irPara, aoDestacar, aoSensiveis }: Props
           </form>
           <p className="ia-aviso">
             {t("ia.aviso")}{" "}
+            {provedor !== "local" && (
             <button
               type="button"
               className="ia-link"
@@ -297,6 +416,7 @@ export default function PainelIA({ doc, irPara, aoDestacar, aoSensiveis }: Props
               <KeyRound size={12} aria-hidden />
               {t("ia.removerChave")}
             </button>
+            )}
           </p>
         </>
       )}

@@ -2,8 +2,8 @@
 // Exportar para outros formatos, reconhecer texto (OCR) e salvar em PDF/A.
 import { useState } from "react";
 import { message, save } from "@tauri-apps/plugin-dialog";
-import { api, urlPagina, type DocumentInfo, type Formato, type NivelPdfa, type Palavra, NOME_NIVEL } from "../api";
-import { t, type Chave } from "../i18n";
+import { api, urlPagina, type DocumentInfo, type Formato, type NivelPdfa, type Palavra, type Validacao, NOME_NIVEL } from "../api";
+import { t, temChave, type Chave } from "../i18n";
 import Aviso from "../componentes/Aviso";
 import Espera from "../componentes/Espera";
 import { tamanhoExibido } from "../componentes/geometria";
@@ -119,8 +119,30 @@ export function DialogoExportar({ doc, aoFechar }: Props) {
   );
 }
 
+/** Mensagem mostrada depois de gravar a cópia PDF/A ou PDF/X. */
+export function resultadoValidacao(v: Validacao, padrao: string): { texto: string; aviso: boolean } {
+  const lista = (titulo: string, itens: string[]) => [titulo, "", ...itens.map((i) => `• ${i}`)].join("\n");
+  switch (v.tipo) {
+    case "verapdf":
+      return v.aprovado
+        ? { texto: t("pdfa.validado", { padrao }), aviso: false }
+        : { texto: lista(t("pdfa.reprovado", { padrao }), v.falhas), aviso: true };
+    case "proprio": {
+      if (v.problemas.length === 0) return { texto: t("pdfa.conferidoX", { padrao }), aviso: false };
+      const nomes = v.problemas.map((c) => {
+        const chave = `padroes.item.${c}`;
+        return temChave(chave) ? t(chave) : c;
+      });
+      return { texto: lista(t("pdfa.problemasX", { padrao }), nomes), aviso: true };
+    }
+    default:
+      return { texto: t("pdfa.pronto", { padrao }), aviso: false };
+  }
+}
+
 export function DialogoPdfa({ doc, nivel, aoFechar }: Props & { nivel: NivelPdfa }) {
-  const { ocupado, rodar, estado } = useTarefa();
+  const [validando, setValidando] = useState(false);
+  const { ocupado, rodar, estado } = useTarefa(validando ? t("pdfa.validando") : undefined);
   const padrao = NOME_NIVEL[nivel];
   const titulo = t("pdfa.titulo", { padrao });
 
@@ -132,8 +154,11 @@ export function DialogoPdfa({ doc, nivel, aoFechar }: Props & { nivel: NivelPdfa
     if (!destino) return;
     await rodar(async () => {
       await api.salvarPdfa(doc.id, nivel, destino);
+      setValidando(true);
+      const v = await api.validarPadrao(nivel, destino).catch((): Validacao => ({ tipo: "semValidador" }));
       aoFechar();
-      await message(t("pdfa.pronto", { padrao }), { title: titulo });
+      const { texto, aviso } = resultadoValidacao(v, padrao);
+      await message(texto, { title: titulo, kind: aviso ? "warning" : "info" });
     });
   };
 

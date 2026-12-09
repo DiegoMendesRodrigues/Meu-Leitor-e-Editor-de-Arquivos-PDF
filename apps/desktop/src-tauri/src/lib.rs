@@ -10,6 +10,8 @@ mod recentes;
 mod relatorios;
 mod traducao;
 mod nuvem;
+mod validacao;
+mod ollama;
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -925,6 +927,27 @@ async fn salvar_pdfa(estado: State<'_, Estado>, id: u32, nivel: Level, destino: 
     em_segundo_plano(move || motor.to_pdfa(id, nivel, PathBuf::from(destino))).await
 }
 
+/// Confere a cópia PDF/A (veraPDF, se instalado) ou PDF/X (verificações próprias).
+#[tauri::command]
+async fn validar_padrao(estado: State<'_, Estado>, nivel: Level, caminho: String) -> Result<validacao::Validacao, PdfError> {
+    let motor = estado.motor()?;
+    em_segundo_plano(move || {
+        let arquivo = PathBuf::from(&caminho);
+        if let Some(perfil) = validacao::perfil(nivel) {
+            return Ok(match validacao::localizar_verapdf() {
+                Some(programa) => validacao::verapdf(&programa, &arquivo, perfil).unwrap_or(validacao::Validacao::SemValidador),
+                None => validacao::Validacao::SemValidador,
+            });
+        }
+        let padrao = if nivel == Level::X1a { Standard::Pdfx1a } else { Standard::Pdfx4 };
+        let doc = motor.open(arquivo, None)?;
+        let problemas = motor.standards_check(doc.id, padrao);
+        let _ = motor.close(doc.id);
+        Ok(validacao::Validacao::Proprio { problemas: problemas?.into_iter().map(|p| p.code.into_owned()).collect() })
+    })
+    .await
+}
+
 #[tauri::command]
 async fn criar_pdf(
     estado: State<'_, Estado>,
@@ -989,6 +1012,44 @@ fn ia_salvar_chave(provedor: ia::Provedor, chave: String) -> Result<(), ia::Erro
 #[tauri::command]
 fn ia_configurar_local(config: ia::ConfigLocal) -> Result<(), ia::Erro> {
     ia::configurar_local(config)
+}
+
+async fn ollama_em_segundo_plano<T: Send + 'static>(
+    f: impl FnOnce() -> Result<T, ia::Erro> + Send + 'static,
+) -> Result<T, ia::Erro> {
+    tauri::async_runtime::spawn_blocking(f).await.map_err(|e| ia::erro("iaErro", e))?
+}
+
+/// Instalado? Aberto? O modelo configurado já foi baixado?
+#[tauri::command]
+async fn ia_local_situacao(endereco: String, modelo: String) -> Result<ollama::Situacao, ia::Erro> {
+    ollama_em_segundo_plano(move || Ok(ollama::situacao(&endereco, &modelo))).await
+}
+
+/// Modelo adequado à memória deste computador.
+#[tauri::command]
+async fn ia_local_recomendar() -> Result<ollama::Recomendacao, ia::Erro> {
+    ollama_em_segundo_plano(|| Ok(ollama::recomendar())).await
+}
+
+#[tauri::command]
+async fn ia_local_instalar(canal: Channel<ollama::Progresso>) -> Result<(), ia::Erro> {
+    ollama_em_segundo_plano(move || ollama::instalar(&mut |p| drop(canal.send(p)))).await
+}
+
+#[tauri::command]
+async fn ia_local_abrir() -> Result<(), ia::Erro> {
+    ollama_em_segundo_plano(ollama::abrir).await
+}
+
+#[tauri::command]
+async fn ia_local_baixar(endereco: String, modelo: String, canal: Channel<ollama::Progresso>) -> Result<(), ia::Erro> {
+    ollama_em_segundo_plano(move || ollama::baixar_modelo(&endereco, &modelo, &mut |p| drop(canal.send(p)))).await
+}
+
+#[tauri::command]
+fn ia_local_cancelar() {
+    ollama::CANCELAR.store(true, std::sync::atomic::Ordering::Relaxed);
 }
 
 #[tauri::command]
@@ -1374,6 +1435,7 @@ pub fn run() {
             exportar,
             reconhecer,
             salvar_pdfa,
+            validar_padrao,
             criar_pdf,
             pdf_da_web,
             verificar_seguranca,
@@ -1381,6 +1443,12 @@ pub fn run() {
             ia_salvar_chave,
             ia_cancelar,
             ia_configurar_local,
+            ia_local_situacao,
+            ia_local_recomendar,
+            ia_local_instalar,
+            ia_local_abrir,
+            ia_local_baixar,
+            ia_local_cancelar,
             ia_perguntar,
             ia_sensiveis,
             texto_documento,
