@@ -1,6 +1,6 @@
 # Meu Leitor e Editor de Arquivos PDF
 
-Leitor e editor de PDF para computador, de código aberto, em português do Brasil. Abre, lê, organiza, edita, converte, protege e assina documentos PDF sem depender de servidor: tudo roda no seu computador. A inteligência artificial é opcional e usa a sua própria chave de API do Claude, do ChatGPT ou do DeepSeek.
+Leitor e editor de PDF para computador, de código aberto, em seis idiomas (português do Brasil e de Portugal, inglês, espanhol, francês e alemão). Abre, lê, organiza, edita, converte, protege e assina documentos PDF sem depender de servidor: tudo roda no seu computador. A inteligência artificial é opcional e usa a sua própria chave de API do Claude, do ChatGPT ou do DeepSeek, ou um modelo local (Ollama), sem internet.
 
 - **Site:** <https://meuleitoreeditordepdf.aplicativoia.online/>
 - **Suporte:** <suporte@meuleitoreeditordepdf.aplicativoia.online>
@@ -10,9 +10,9 @@ Leitor e editor de PDF para computador, de código aberto, em português do Bras
 
 ## Propósito
 
-Oferecer, de graça e com código aberto, as funções que o dia a dia exige de um aplicativo de PDF completo: ler com conforto, preencher e assinar formulários, organizar páginas, editar textos e imagens, converter de e para o Office, reconhecer texto em digitalizações (OCR), tarjar dados confidenciais de verdade e assinar com certificado digital ICP-Brasil. A interface é clara, moderna e imersiva, toda em português, e funciona no Windows 11 e nas versões recentes do Debian, Ubuntu, Linux Mint e Fedora.
+Oferecer, de graça e com código aberto, as funções que o dia a dia exige de um aplicativo de PDF completo: ler com conforto, preencher e assinar formulários, organizar páginas, editar textos e imagens, converter de e para o Office, reconhecer texto em digitalizações (OCR), tarjar dados confidenciais de verdade e assinar com certificado digital ICP-Brasil. A interface é clara, moderna e imersiva, com tema claro e escuro, em seis idiomas, e funciona no Windows 11 e nas versões recentes do Debian, Ubuntu, Linux Mint e Fedora.
 
-**Privacidade:** os documentos não saem do computador. O texto só é enviado pela internet quando você pede algo à IA, depois de um aviso de consentimento, direto para o serviço que você escolheu.
+**Privacidade:** os documentos não saem do computador. O texto só é enviado pela internet quando você pede algo a um serviço de IA na nuvem, depois de um aviso de consentimento, direto para o serviço que você escolheu; com um modelo local, nada sai da máquina. A nuvem (OneDrive, Google Drive, Dropbox) só é usada quando você abre ou salva um arquivo nela.
 
 ## Formatos suportados
 
@@ -37,11 +37,13 @@ Oferecer, de graça e com código aberto, as funções que o dia a dia exige de 
 - Painel lateral redimensionável: miniaturas, marcadores (sumário), anexos, comentários e a área de IA.
 - Modo de leitura, tela cheia e leitura em voz alta com a voz neural Piper em português, incluída no aplicativo (ou as vozes do sistema).
 - Propriedades do documento.
+- **Idioma e tema:** a interface abre no idioma do sistema (ou em inglês, se ele não estiver entre os seis) e segue o tema claro ou escuro do sistema; os dois podem ser trocados na tela inicial.
+- **Marcadores editáveis:** criar, renomear, reordenar e excluir marcadores que levam a uma página.
 
 ### Criação e importação
 - PDF em branco, a partir de imagens (JPG, PNG, TIFF), texto, páginas da web, documentos digitalizados e vários arquivos juntos.
 - Word, Excel e PowerPoint para PDF (pelo LibreOffice ou, no Windows, pelo Microsoft Office, se instalados).
-- PDF/A para arquivamento e PDF protegido por senha.
+- PDF/A-1b, PDF/A-2b e PDF/A-3b para arquivamento, PDF/X-1a e PDF/X-4 para gráficas (na aba Converter) e PDF protegido por senha.
 
 ### Edição
 - Editar, inserir e excluir textos; alterar fonte, tamanho e cor.
@@ -86,7 +88,20 @@ Oferecer, de graça e com código aberto, as funções que o dia a dia exige de 
 - Escolha do serviço: **Claude** (Anthropic), **ChatGPT** (OpenAI) ou **DeepSeek**, cada um com a sua chave, guardada no cofre de senhas do sistema.
 - Resumir documentos (inclusive os extensos, por partes), identificar informações importantes e fazer perguntas sobre o conteúdo.
 - Respostas formatadas, com citações de página clicáveis que levam à página e destacam o trecho citado.
+- **Modelo local:** Ollama ou outro servidor compatível com a API de chat da OpenAI, nesta máquina; nada é enviado pela internet.
+- **Idioma das respostas:** a IA responde no idioma da interface.
+- **Relatórios por IA:** coleções de vários PDFs indexadas localmente (busca de texto completo, com OCR quando necessário); o relatório (resumo executivo, cronologia, riscos, pendências, valores, entidades, comparação, recomendações ou livre) é gerado a partir dos trechos escolhidos, que você vê antes do envio, e cada afirmação cita o trecho de origem. Exporta em Markdown, HTML e PDF.
+- **Tradução inteligente:** traduz o documento por blocos, mantendo o lugar de cada texto na página, com glossário por par de idiomas, memória de tradução (blocos aprovados não são reenviados), avisos de números, endereços e termos divergentes e revisão antes de gerar o PDF traduzido como arquivo novo.
 - **Dados confidenciais:** CPF, CNPJ, RG, cartões, e-mails, telefones, CEP e dados bancários são achados localmente; nomes e endereços, com a IA. Cada item leva ao trecho destacado no documento e a lista pode ser tarjada de uma vez.
+
+### Histórico de versões
+- Cópias do documento guardadas localmente a cada salvamento (opcional) ou quando você pede, conferidas por SHA-256.
+- Abrir, comparar, exportar, restaurar (a restauração vira uma versão nova; nada é apagado) e excluir versões, no painel **Versões**.
+
+### Nuvem
+- Abrir e salvar PDFs no **OneDrive**, no **Google Drive** e no **Dropbox**, com autorização OAuth no site do serviço (o aplicativo nunca vê a senha) e acesso guardado no cofre do sistema.
+- O arquivo aberto da nuvem fica vinculado à versão remota: ao enviar as alterações, o aplicativo confere se ninguém mudou o arquivo na nuvem. Se mudou, **nada é sobrescrito**: você escolhe salvar uma cópia, comparar ou abrir a versão da nuvem.
+- No Google Drive, o aplicativo usa a permissão mínima (só vê os arquivos que ele criou ou abriu).
 
 ### Impressão
 - Escolha de páginas, várias páginas por folha, frente e verso e impressão de comentários.
@@ -112,9 +127,11 @@ Oferecer, de graça e com código aberto, as funções que o dia a dia exige de 
 | Manipulação de baixo nível | `lopdf` |
 | Assinatura digital | `cms`, `x509-cert`, `rsa`, `p256`/`p384`, `p12-keystore`, `cryptoki` (PKCS#11) |
 | Análise de layout (exportação para Word) | Modelo Docling em ONNX, executado pelo ONNX Runtime (`ort`) |
-| Dados locais | SQLite (`rusqlite`) para recentes e preferências |
+| Dados locais | SQLite (`rusqlite`) para recentes, preferências, versões, vínculos com a nuvem, glossário e memória de tradução; índice de texto completo FTS5 dos relatórios |
 | Chaves de API | Cofre do sistema (`keyring`: Gerenciador de Credenciais do Windows, Secret Service no Linux) |
-| IA | APIs do Claude (Messages), da OpenAI (Responses) e do DeepSeek (Chat Completions), chamadas diretamente, sem servidor intermediário |
+| IA | APIs do Claude (Messages), da OpenAI (Responses) e do DeepSeek (Chat Completions), chamadas diretamente, sem servidor intermediário; modelos locais pelo Ollama |
+| Nuvem | Microsoft Graph (OneDrive), Google Drive API v3 e Dropbox API v2, com OAuth 2.0 + PKCE e envio em partes retomáveis |
+| Idiomas | Textos em JSON por idioma (`src/i18n/`), com teste de paridade entre eles |
 | Voz | Piper com voz pt-BR, incluído; vozes do sistema como alternativa |
 | Atualização | Atualizador do Tauri, com pacotes assinados publicados no GitHub Releases |
 | Testes | `cargo test`, Vitest (interface), tauri-driver/WebDriver (ponta a ponta) e veraPDF (PDF/A) |
@@ -127,8 +144,8 @@ Detalhes das decisões de arquitetura estão em [Arquitetura.md](Arquitetura.md)
 
 ```
 apps/desktop/          Aplicativo Tauri
-  src/                 Interface React/TypeScript (textos em src/i18n/pt-BR.json)
-  src-tauri/           Processo principal em Rust (comandos, imagens de página, IA, voz)
+  src/                 Interface React/TypeScript (textos em src/i18n/*.json)
+  src-tauri/           Processo principal em Rust (comandos, imagens de página, IA, voz, nuvem)
 crates/pdf-core/       Núcleo de PDF em Rust (leitura, edição, conversão, segurança, assinatura)
 scripts/               Download de PDFium, fontes, modelos, voz, Tesseract, Ghostscript e qpdf
 winget/                Manifestos do winget (preenchidos a cada versão)

@@ -25,13 +25,15 @@
     <li><a href="#pesquisar">Pesquisar</a></li>
     <li><a href="#propriedades">Propriedades do documento</a></li>
     <li><a href="#salvar">Salvar, desfazer e imprimir</a></li>
+    <li><a href="#versoes">Histórico de versões</a></li>
+    <li><a href="#nuvem">Nuvem</a></li>
     <li><a href="#comentar">Comentar e marcar</a></li>
     <li><a href="#editar">Editar textos e imagens</a></li>
     <li><a href="#inserir">Links, cabeçalho e marca-d'água</a></li>
     <li><a href="#formularios">Formulários</a></li>
     <li><a href="#paginas">Páginas</a></li>
     <li><a href="#exportar">Exportar e converter</a></li>
-    <li><a href="#pdfa">PDF/A para arquivamento</a></li>
+    <li><a href="#pdfa">PDF/A e PDF/X</a></li>
     <li><a href="#ocr">Digitalização e OCR</a></li>
     <li><a href="#compactar">Compactar</a></li>
     <li><a href="#criar">Criar e juntar PDFs</a></li>
@@ -43,6 +45,8 @@
     <li><a href="#validar">Validar assinaturas</a></li>
     <li><a href="#comparar">Comparar arquivos</a></li>
     <li><a href="#ia">Assistente de IA</a></li>
+    <li><a href="#relatorios">Relatórios por IA</a></li>
+    <li><a href="#traducao">Tradução inteligente</a></li>
     <li><a href="#confidenciais">Dados confidenciais</a></li>
     <li><a href="#voz">Ler em voz alta</a></li>
     <li><a href="#acessibilidade">Acessibilidade</a></li>
@@ -59,7 +63,8 @@
 <section id="comecar">
   <h1>Meu Leitor e Editor de Arquivos PDF</h1>
   <p class="lead">Este manual mostra, passo a passo, como usar cada recurso do aplicativo. Use o sumário à esquerda ou a caixa <em>Procurar no manual</em> para achar um assunto.</p>
-  <p>O aplicativo abre, lê, edita, converte, protege e assina arquivos <strong>PDF</strong>, <strong>FDF</strong> e <strong>XFDF</strong>, incluindo documentos <strong>PDF/A-1b, PDF/A-2b e PDF/A-3b</strong>. Ele funciona no Windows 11 e no Linux (Debian, Ubuntu, Mint e Fedora). Tudo acontece no seu computador; só o Assistente de IA, se você decidir usá-lo, envia texto para o serviço de IA escolhido.</p>
+  <p>O aplicativo abre, lê, edita, converte, protege e assina arquivos <strong>PDF</strong>, <strong>FDF</strong> e <strong>XFDF</strong>, incluindo documentos <strong>PDF/A-1b, PDF/A-2b e PDF/A-3b</strong>. Ele funciona no Windows 11 e no Linux (Debian, Ubuntu, Mint e Fedora). Tudo acontece no seu computador; só a IA de um serviço externo, se você decidir usá-la, recebe texto do documento, e a nuvem só é usada quando você abre ou salva um arquivo nela.</p>
+  <p>A interface está em <strong>português do Brasil, português de Portugal, inglês, espanhol, francês e alemão</strong>. Ela abre no idioma do sistema (ou em inglês, se ele não for um desses) e segue o tema claro ou escuro do sistema.</p>
   <div class="dica"><strong>Dica:</strong> passe o mouse sobre qualquer botão para ver o que ele faz e o atalho de teclado, quando houver.</div>
 </section>
 
@@ -71,6 +76,8 @@
     <li><strong>Recentes (à esquerda):</strong> os 20 últimos arquivos abertos. Clique no nome para abrir. Arquivos que foram apagados ou movidos saem da lista sozinhos. O <kbd>×</kbd> tira um arquivo da lista (o arquivo não é apagado). A caixa <em>Procurar</em> filtra a lista pelo nome.</li>
     <li><strong>Ferramentas rápidas (à direita):</strong> atalhos para as tarefas mais comuns. Ao escolher uma ferramenta, o aplicativo pede o arquivo e já abre a ferramenta.</li>
     <li><strong>Barra lateral:</strong> <em>Abrir arquivo</em>, <em>Criar PDF</em> (botão <kbd>+</kbd>), versão, site, <em>Suporte</em>, este <em>Manual do usuário</em> e as opções de atualização.</li>
+    <li><strong>Idioma e tema:</strong> também na barra lateral. Escolha o idioma da interface e o tema <em>Claro</em> ou <em>Escuro</em>; a escolha fica guardada.</li>
+    <li>Entre as ferramentas rápidas estão <a href="#nuvem">Abrir da nuvem</a> e <a href="#relatorios">Relatórios por IA</a>.</li>
   </ul>
 </section>
 
@@ -92,13 +99,13 @@
   <table>
     <thead><tr><th>Aba</th><th>O que tem</th></tr></thead>
     <tbody>
-      <tr><td><strong>Início</strong></td><td>Abrir, Salvar, Salvar como, Imprimir, Desfazer, Refazer, Selecionar, Editar texto e imagens, Desenhar, Propriedades do documento e Pesquisar.</td></tr>
-      <tr><td><strong>Comentar</strong></td><td>Realçar, Sublinhar, Tachar, cor das marcações, Comentário, Lista de comentários, Desenhar, Retângulo e Elipse.</td></tr>
-      <tr><td><strong>Editar</strong></td><td>Editar texto e imagens, Adicionar texto, Imagem, Link, Cabeçalho e rodapé, Marca-d'água, Criar campo, Preencher e Exportar dados.</td></tr>
+      <tr><td><strong>Início</strong></td><td>Abrir, Salvar, Salvar como, Nuvem, Imprimir, Desfazer, Refazer, Selecionar, Editar texto e imagens, Desenhar, Propriedades do documento e Pesquisar.</td></tr>
+      <tr><td><strong>Comentar</strong></td><td>Realçar, Sublinhar, Tachar, cor das marcações (oito cores comuns e <em>Mais cores</em>), Comentário, Lista de comentários, Desenhar, Retângulo e Elipse.</td></tr>
+      <tr><td><strong>Editar</strong></td><td>Editar texto e imagens, Adicionar texto, Imagem, Link, Cabeçalho e rodapé, Marca-d'água, Marcador, Criar campo, Preencher e Exportar dados.</td></tr>
       <tr><td><strong>Páginas</strong></td><td>Girar à esquerda e à direita, Organizar, Cortar e Excluir página.</td></tr>
-      <tr><td><strong>Converter</strong></td><td>Exportar, PDF/A, Reconhecer texto (OCR), Compactar e Criar PDF.</td></tr>
+      <tr><td><strong>Converter</strong></td><td>Exportar, Reconhecer texto (OCR), PDF/X-4, PDF/X-1a, PDF/A-1b, PDF/A-2b, PDF/A-3b, Compactar e Criar PDF.</td></tr>
       <tr><td><strong>Proteger</strong></td><td>Senha, Tarjar, Higienizar, Dados confidenciais, Assinar, Certificado digital, Validar assinaturas e Comparar.</td></tr>
-      <tr><td><strong>Ferramentas</strong></td><td>Assistente de IA, Ler em voz alta, Acessibilidade e PDF/A e PDF/X.</td></tr>
+      <tr><td><strong>Ferramentas</strong></td><td>Assistente de IA, Relatórios, Traduzir, Ler em voz alta, Acessibilidade e PDF/A e PDF/X.</td></tr>
     </tbody>
   </table>
   <div class="galeria">
@@ -130,7 +137,8 @@
     <li><strong>Modo de leitura</strong> (esconde as barras) e <strong>tela cheia</strong> (<kbd>F11</kbd>). Tecle <kbd>Esc</kbd> para sair.</li>
   </ul>
   <figure><img src="img/leitura.webp" alt="Documento no modo de leitura"><figcaption>Modo de leitura: só o documento na tela.</figcaption></figure>
-  <p>O <strong>painel lateral</strong>, à esquerda, mostra as miniaturas das páginas, os marcadores (sumário), os anexos, os comentários e a área de IA. Arraste a borda dele para mudar a largura.</p>
+  <p>O <strong>painel lateral</strong>, à esquerda, mostra as miniaturas das páginas, os marcadores (sumário), os anexos, os comentários, as <a href="#versoes">versões</a> e a área de IA. Arraste a borda dele para mudar a largura.</p>
+  <p><strong>Marcadores:</strong> clique num marcador para ir à página dele. Para criar um, vá à página desejada e clique em <strong>Marcador</strong> (aba <strong>Editar</strong>) ou em <strong>Adicionar marcador</strong> no painel. Os botões ao lado de cada marcador renomeiam, apontam para a página atual, sobem, descem e excluem. Salve o documento para guardar os marcadores.</p>
 </section>
 
 <section id="pesquisar">
@@ -163,6 +171,28 @@
     <li>Clique em <strong>Imprimir</strong>: na janela de impressão do sistema, escolha a impressora, o número de cópias e a impressão frente e verso.</li>
   </ol>
   <figure><img src="img/imprimir.webp" alt="Opções de impressão"><figcaption>Opções de impressão.</figcaption></figure>
+</section>
+
+<section id="versoes">
+  <h2>Histórico de versões</h2>
+  <p>O aplicativo pode guardar cópias do documento para você voltar a uma versão anterior.</p>
+  <ul>
+    <li>Abra o painel lateral na aba <strong>Versões</strong>. Marque <em>Criar uma versão a cada vez que salvar</em> ou clique em <strong>Criar versão</strong>, com uma descrição opcional.</li>
+    <li>Em cada versão você pode <strong>abrir uma cópia</strong>, <strong>comparar</strong> com o documento atual, <strong>salvar uma cópia</strong> em outro lugar, <strong>restaurar</strong> ou <strong>excluir</strong>.</li>
+    <li>Restaurar nunca apaga nada: o conteúdo atual continua no histórico e a restauração vira uma versão nova.</li>
+    <li>Cada versão é conferida por um código de verificação (SHA-256); uma cópia danificada é avisada, sem afetar as outras.</li>
+  </ul>
+</section>
+
+<section id="nuvem">
+  <h2>Nuvem: OneDrive, Google Drive e Dropbox</h2>
+  <ol>
+    <li>Na tela inicial, clique em <strong>Abrir da nuvem</strong>. Para salvar um documento aberto, use <strong>Nuvem</strong> na aba <strong>Início</strong>.</li>
+    <li>Clique em <strong>Conectar</strong> no serviço desejado. O site do serviço abre no navegador para você autorizar; o aplicativo nunca vê a sua senha. Ao terminar, volte ao aplicativo.</li>
+    <li>Navegue pelas pastas e clique no PDF para abrir, ou escolha a pasta e clique em <strong>Enviar</strong> para salvar.</li>
+  </ol>
+  <p>O arquivo aberto da nuvem fica <strong>ligado</strong> a ela: depois de salvar, <strong>Enviar alterações</strong> atualiza o arquivo na nuvem. Se outra pessoa tiver alterado o arquivo na nuvem nesse meio-tempo, <strong>nada é sobrescrito</strong>: escolha <em>Salvar a minha versão como cópia</em>, <em>Comparar com a versão da nuvem</em> ou <em>Abrir a versão da nuvem</em>.</p>
+  <div class="dica">No Google Drive, o aplicativo só vê os arquivos que ele mesmo criou ou abriu. <strong>Desconectar</strong> apaga o acesso deste computador.</div>
 </section>
 
 <section id="comentar">
@@ -257,9 +287,10 @@
 </section>
 
 <section id="pdfa">
-  <h2>PDF/A para arquivamento</h2>
-  <p>O PDF/A é o formato para guardar documentos por muitos anos. Na aba <strong>Converter</strong>, clique em <strong>PDF/A</strong>, escolha o nível (PDF/A-1b, 2b ou 3b), clique em <strong>Salvar cópia</strong> e escolha onde salvar. As fontes são embutidas, scripts e ações automáticas são removidos e o arquivo é ajustado à norma. Para uma exigência formal, confira o resultado com um validador como o veraPDF.</p>
+  <h2>PDF/A e PDF/X</h2>
+  <p>O PDF/A é o formato para guardar documentos por muitos anos. Na aba <strong>Converter</strong>, clique no nível desejado (<strong>PDF/A-1b</strong>, <strong>PDF/A-2b</strong> ou <strong>PDF/A-3b</strong>), clique em <strong>Salvar cópia</strong> e escolha onde salvar. As fontes são embutidas, scripts e ações automáticas são removidos e o arquivo é ajustado à norma. Para uma exigência formal, confira o resultado com um validador como o veraPDF.</p>
   <figure><img src="img/pdfa.webp" alt="Salvar como PDF/A"><figcaption>Salvar como PDF/A.</figcaption></figure>
+  <p>O <strong>PDF/X</strong> é o formato pedido pelas gráficas. Os botões <strong>PDF/X-4</strong> e <strong>PDF/X-1a</strong>, na mesma aba, gravam uma cópia com as cores convertidas para CMYK, as fontes embutidas e as anotações desenhadas na página; no PDF/X-1a a transparência é achatada. Esse recurso usa o Ghostscript. Para uma exigência formal, confira o resultado com o preflight da gráfica.</p>
 </section>
 
 <section id="ocr">
@@ -371,7 +402,37 @@
     <li>As citações como <em>[p. 3]</em> são clicáveis: levam à página e destacam o trecho citado.</li>
   </ol>
   <figure><img src="img/ia.webp" alt="Assistente de IA no painel lateral"><figcaption>Assistente de IA.</figcaption></figure>
-  <div class="aviso">Ao usar o Assistente, o texto do documento é enviado ao serviço de IA escolhido. Não use com documentos que não podem sair do seu computador.</div>
+  <div class="aviso">Ao usar o Assistente com um serviço na internet, o texto do documento é enviado ao serviço de IA escolhido. Não use com documentos que não podem sair do seu computador.</div>
+  <p><strong>Modelo local:</strong> escolha <strong>Local</strong> como serviço para usar um modelo que roda no seu computador, sem internet e sem chave. Instale o <a href="https://ollama.com/">Ollama</a>, baixe um modelo (por exemplo, <code>ollama pull llama3.1</code>) e informe o endereço e o nome do modelo. Só são aceitos endereços do próprio computador.</p>
+  <p>As respostas vêm no idioma da interface.</p>
+</section>
+
+<section id="relatorios">
+  <h2>Relatórios por IA</h2>
+  <p>Gera um relatório sobre vários PDFs de uma vez, com cada afirmação ligada ao trecho de onde saiu.</p>
+  <ol>
+    <li>Clique em <strong>Relatórios</strong> (aba <strong>Ferramentas</strong> ou ferramentas rápidas da tela inicial).</li>
+    <li>Crie uma <strong>coleção</strong>, adicione os PDFs e clique em <strong>Indexar</strong>. O índice fica no seu computador; páginas digitalizadas passam pelo OCR.</li>
+    <li>Escolha o <strong>tipo de relatório</strong> (resumo executivo, cronologia, comparação, riscos, pendências e prazos, valores, pessoas e empresas, recomendações ou livre) e escreva o que ele deve abordar.</li>
+    <li>Clique em <strong>Escolher trechos</strong>. O aplicativo mostra quantos trechos e caracteres serão enviados e de quais documentos; só esses trechos são enviados, nunca os documentos inteiros.</li>
+    <li>Clique em <strong>Enviar e gerar</strong>. As citações <em>[T1]</em>, <em>[T2]</em>… mostram o trecho e abrem o documento na página.</li>
+    <li>Salve o relatório em Markdown, HTML ou PDF.</li>
+  </ol>
+  <div class="aviso">Confira as citações antes de usar o relatório. Citações que não correspondem a trechos enviados são removidas e avisadas.</div>
+</section>
+
+<section id="traducao">
+  <h2>Tradução inteligente</h2>
+  <p>Traduz o documento aberto e gera um <strong>PDF novo</strong>, com cada texto no lugar do original. O arquivo original não muda.</p>
+  <ol>
+    <li>Na aba <strong>Ferramentas</strong>, clique em <strong>Traduzir</strong>.</li>
+    <li>Escolha os idiomas de origem (ou <em>Detectar automaticamente</em>) e de destino.</li>
+    <li>No <strong>Glossário</strong>, cadastre os termos que devem ser traduzidos sempre do mesmo jeito (vale para o par de idiomas).</li>
+    <li>Clique em <strong>Traduzir</strong>. Blocos já aprovados antes vêm da <strong>memória de tradução</strong>, sem novo envio.</li>
+    <li>Revise: os blocos com avisos (números, endereços ou termos do glossário diferentes do original) aparecem marcados. Corrija o texto e clique em <strong>Aprovar</strong>.</li>
+    <li>Clique em <strong>Gerar PDF traduzido</strong> e escolha onde salvar. Se a tradução não couber em alguma área, o aplicativo indica as páginas para conferir.</li>
+  </ol>
+  <div class="aviso">É uma tradução automática, para revisão; não substitui uma tradução juramentada.</div>
 </section>
 
 <section id="confidenciais">

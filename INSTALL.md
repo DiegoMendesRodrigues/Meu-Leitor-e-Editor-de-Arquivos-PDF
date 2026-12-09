@@ -96,11 +96,17 @@ A IA usa a sua própria chave de API. Abra um documento, vá à área **IA** no 
 
 A chave fica no cofre de senhas do sistema (Gerenciador de Credenciais no Windows, Secret Service/GNOME Keyring ou KWallet no Linux). O uso é cobrado na conta do serviço escolhido.
 
-### 1.5 Atualizações
+**Modelo local (sem internet):** instale o [Ollama](https://ollama.com/), baixe um modelo (por exemplo, `ollama pull llama3.1`) e escolha **Local** na área IA. O endereço padrão é `http://127.0.0.1:11434/v1/chat/completions` e pode ser trocado por outro servidor compatível com a API de chat da OpenAI, desde que seja desta máquina (`127.0.0.1`, `localhost` ou `[::1]`).
+
+### 1.5 Nuvem (OneDrive, Google Drive e Dropbox)
+
+Na tela inicial, **Abrir da nuvem** (ou, com um documento aberto, **Nuvem** na faixa de opções) mostra as contas. **Conectar** abre o site do serviço no navegador para você autorizar o aplicativo; ao terminar, volte ao aplicativo. O acesso fica no cofre do sistema e **Desconectar** o apaga (no Google Drive e no Dropbox, também o revoga no serviço). Os arquivos baixados ficam na pasta de dados do aplicativo, em `nuvem/`.
+
+### 1.6 Atualizações
 
 O aplicativo procura uma versão nova no GitHub Releases ao abrir (a opção fica na tela inicial, em *Procurar ao abrir o aplicativo*; o link *Procurar atualizações* faz a procura na hora). Se houver, ele pergunta antes de baixar e instalar; os pacotes são assinados e conferidos antes da instalação. No Windows e no AppImage a atualização é feita pelo próprio aplicativo; nos pacotes `.deb` e `.rpm`, se a instalação automática não for possível, o aplicativo leva à página de download.
 
-### 1.6 Desinstalar
+### 1.7 Desinstalar
 
 - **Windows:** Configurações → Aplicativos → Aplicativos instalados → *Meu Leitor e Editor de Arquivos PDF* → Desinstalar.
 - **Debian/Ubuntu/Mint e Fedora:** remova pela loja de aplicativos da distribuição ou pelo terminal, com `sudo apt remove <pacote>` ou `sudo dnf remove <pacote>`; o nome do pacote aparece em `dpkg -l | grep -i leitor` ou `rpm -qa | grep -i leitor`.
@@ -256,7 +262,24 @@ Quando a versão é publicada, `.github/workflows/winget.yml` envia os manifesto
 
 A assinatura de código dos instaladores do Windows foi decidida com a **SignPath Foundation** (gratuita para código aberto) e será feita dentro da integração contínua; nada será assinado a partir de compilação local. A etapa ainda não está no fluxo.
 
-### 2.9 Dicas
+### 2.9 Nuvem: registro dos aplicativos
+
+A nuvem só aparece ligada quando o aplicativo é compilado com os identificadores de cliente de cada serviço, lidos em tempo de compilação das variáveis abaixo (em modo de desenvolvimento, também na execução). Sem eles, o serviço aparece como indisponível. Os identificadores de aplicativos de computador não são segredos de verdade (o fluxo usa PKCE), mas ficam fora do repositório, como segredos do GitHub com os mesmos nomes, lidos pelo `release.yml`.
+
+| Variável | Serviço | Como registrar |
+|---|---|---|
+| `MEU_LEITOR_ONEDRIVE_CLIENT_ID` | OneDrive | [Portal do Azure](https://portal.azure.com/) → Registros de aplicativo → Novo registro, para contas pessoais e corporativas. Em *Autenticação*, plataforma **Aplicativos móveis e da área de trabalho**, URI de redirecionamento `http://127.0.0.1` (a porta é ignorada; se o portal recusar, inclua em `replyUrlsWithType` no manifesto). Ative *Permitir fluxos de clientes públicos*. Permissões delegadas do Microsoft Graph: `Files.ReadWrite`, `User.Read` e `offline_access`. |
+| `MEU_LEITOR_GOOGLE_CLIENT_ID` e `MEU_LEITOR_GOOGLE_CLIENT_SECRET` | Google Drive | [Google Cloud Console](https://console.cloud.google.com/) → ative a *Google Drive API* → Tela de consentimento OAuth com o escopo `https://www.googleapis.com/auth/drive.file` → Credenciais → ID do cliente OAuth do tipo **App para computador**. O Google entrega um "segredo" junto, que para esse tipo de cliente não é confidencial. |
+| `MEU_LEITOR_DROPBOX_CLIENT_ID` | Dropbox | [App Console do Dropbox](https://www.dropbox.com/developers/apps) → Create app, acesso **Full Dropbox**. Em *Settings*, *Allow public clients (Implicit Grant & PKCE)* ligado e redirect URI `http://127.0.0.1:53682/`. Em *Permissions*: `account_info.read`, `files.metadata.read`, `files.content.read` e `files.content.write`. Use a **App key** como identificador. |
+
+Exemplo em modo de desenvolvimento (PowerShell):
+
+```powershell
+$env:MEU_LEITOR_DROPBOX_CLIENT_ID = "sua-app-key"
+pnpm tauri dev
+```
+
+### 2.10 Dicas
 
 - **Antivírus:** alguns antivírus (por exemplo, o Kaspersky) bloqueiam os executáveis gerados pelo `cargo`. Se a compilação falhar com "Acesso negado" ou "arquivo em uso", adicione a pasta `target/` do repositório às exclusões.
 - **Chaves de IA em desenvolvimento** ficam no mesmo cofre do sistema usado pela versão instalada.
