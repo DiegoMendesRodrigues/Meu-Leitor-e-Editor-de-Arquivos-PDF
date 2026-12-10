@@ -18,7 +18,7 @@ use lopdf::{
 use crate::content::ContentOp;
 use crate::error::PdfError;
 use crate::forms::{self, NewField};
-use crate::types::Rect;
+use crate::types::{OutlineItem, Rect};
 
 const MAX_PAGES: usize = 20_000;
 /// Atributos que a página pode herdar da árvore de páginas.
@@ -132,6 +132,8 @@ pub enum Operation {
         #[serde(default)]
         comments: bool,
     },
+    /// Troca a árvore de marcadores inteira pela recebida.
+    Outline { items: Vec<OutlineItem> },
 }
 
 #[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
@@ -228,7 +230,84 @@ pub fn apply(doc: &mut Document, operation: &Operation) -> Result<(), PdfError> 
         Operation::CreateField { field } => forms::create(doc, field),
         Operation::DeleteField { name } => forms::delete(doc, name),
         Operation::Content { .. } => Err(failed("conteúdo é aplicado pelo motor")),
+        Operation::Outline { items } => set_outline(doc, items),
     }
+}
+
+// ---- Marcadores -----------------------------------------------------------
+
+const MAX_OUTLINE_ITEMS: usize = 10_000;
+const MAX_OUTLINE_DEPTH: usize = 32;
+
+fn count_outline(items: &[OutlineItem], depth: usize) -> Result<usize, PdfError> {
+    if depth > MAX_OUTLINE_DEPTH {
+        return Err(failed("marcadores aninhados demais"));
+    }
+    items.iter().try_fold(0, |n, i| Ok(n + 1 + count_outline(&i.children, depth + 1)?))
+}
+
+/// Grava os itens como filhos de `parent` e devolve o primeiro, o último e o
+/// total de descendentes visíveis.
+fn write_outline_level(
+    doc: &mut Document,
+    parent: ObjectId,
+    items: &[OutlineItem],
+    pages: &BTreeMap<u32, ObjectId>,
+) -> Option<(ObjectId, ObjectId, i64)> {
+    let ids: Vec<ObjectId> = items.iter().map(|_| doc.new_object_id()).collect();
+    let mut total = 0;
+    for (i, item) in items.iter().enumerate() {
+        let mut dict = Dictionary::new();
+        let title: String = item.title.chars().filter(|c| !c.is_control()).take(500).collect();
+        dict.set("Title", text(&title));
+        dict.set("Parent", parent);
+        if i > 0 {
+            dict.set("Prev", ids[i - 1]);
+        }
+        if let Some(next) = ids.get(i + 1) {
+            dict.set("Next", *next);
+        }
+        if let Some(page) = item.page.and_then(|p| pages.get(&(p + 1))) {
+            dict.set("Dest", vec![Object::Reference(*page), "Fit".into()]);
+        }
+        if let Some((first, last, count)) = write_outline_level(doc, ids[i], &item.children, pages) {
+            dict.set("First", first);
+            dict.set("Last", last);
+            dict.set("Count", count);
+            total += count;
+        }
+        total += 1;
+        doc.objects.insert(ids[i], Object::Dictionary(dict));
+    }
+    Some((*ids.first()?, *ids.last()?, total))
+}
+
+fn set_outline(doc: &mut Document, items: &[OutlineItem]) -> Result<(), PdfError> {
+    if count_outline(items, 0)? > MAX_OUTLINE_ITEMS {
+        return Err(failed("marcadores demais"));
+    }
+    let root = doc.trailer.get(b"Root").and_then(Object::as_reference).map_err(failed)?;
+    let pages = doc.get_pages();
+    let outlines = doc.new_object_id();
+    let mut dict = dictionary! { "Type" => "Outlines" };
+    if let Some((first, last, count)) = write_outline_level(doc, outlines, items, &pages) {
+        dict.set("First", first);
+        dict.set("Last", last);
+        dict.set("Count", count);
+    }
+    doc.objects.insert(outlines, Object::Dictionary(dict));
+    let catalog = doc.get_dictionary_mut(root).map_err(failed)?;
+    if items.is_empty() {
+        catalog.remove(b"Outlines");
+    } else {
+        catalog.set("Outlines", outlines);
+        if !catalog.has(b"PageMode") {
+            catalog.set("PageMode", Object::Name(b"UseOutlines".to_vec()));
+        }
+    }
+    // A árvore antiga fica sem referências e sai ao gravar.
+    doc.prune_objects();
+    Ok(())
 }
 
 fn selected(doc: &Document, pages: &[u32]) -> Result<Vec<ObjectId>, PdfError> {
@@ -501,7 +580,7 @@ fn annotate(doc: &mut Document, new: &NewAnnotation) -> Result<(), PdfError> {
                 .iter()
                 .filter(|s| s.len() >= 4)
                 .map(|s| {
-                    let line: Vec<[f32; 2]> = s.chunks_exact(2).map(|p| point(p[0], p[1])).collect();
+                    let line: Vec<[f32; 2]> = s.as_chunks::<2>().0.iter().map(|p| point(p[0], p[1])).collect();
                     points.extend(&line);
                     reals(line.into_iter().flatten())
                 })

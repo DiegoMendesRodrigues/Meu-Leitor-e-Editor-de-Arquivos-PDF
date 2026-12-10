@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Conversão para PDF/A-1b, 2b e 3b: metadados XMP, perfil de cor sRGB e
-//! remoção do que o padrão proíbe. Fontes não incorporadas exigem o
+//! Conversão para PDF/A-1b, 2b e 3b (metadados XMP, perfil de cor sRGB e
+//! remoção do que o padrão proíbe) e para PDF/X-1a e PDF/X-4 (cores CMYK e
+//! perfil de saída, pelo Ghostscript). Fontes não incorporadas exigem o
 //! Ghostscript. O resultado só é verificado por um validador externo.
 
 use std::path::Path;
@@ -17,6 +18,8 @@ pub enum Level {
     A1b,
     A2b,
     A3b,
+    X1a,
+    X4,
 }
 
 impl Level {
@@ -24,7 +27,7 @@ impl Level {
         match self {
             Level::A1b => 1,
             Level::A2b => 2,
-            Level::A3b => 3,
+            Level::A3b | Level::X1a | Level::X4 => 3,
         }
     }
 }
@@ -232,7 +235,96 @@ fn with_ghostscript(program: &Path, bytes: &[u8], level: Level) -> Result<Vec<u8
     std::fs::read(output).map_err(|_| failed("o Ghostscript não gerou o arquivo"))
 }
 
+/// Define o perfil de saída CMYK que o Ghostscript traz embutido.
+const PDFX_DEF: &str = "%!
+[/_objdef {icc_PDFX} /type /stream /OBJ pdfmark
+[{icc_PDFX} << /N 4 >> /PUT pdfmark
+[{icc_PDFX} (%rom%iccprofiles/default_cmyk.icc) (r) file /PUT pdfmark
+[/_objdef {OutputIntent_PDFX} /type /dict /OBJ pdfmark
+[{OutputIntent_PDFX} << /Type /OutputIntent /S /GTS_PDFX /OutputCondition (CMYK) /Info (Ghostscript default CMYK) /OutputConditionIdentifier (Custom) /RegistryName (http://www.color.org) /DestOutputProfile {icc_PDFX} >> /PUT pdfmark
+[{Catalog} << /OutputIntents [ {OutputIntent_PDFX} ] >> /PUT pdfmark
+";
+
+/// PDF/X: o Ghostscript converte as cores para CMYK, incorpora as fontes,
+/// desenha as anotações na página e, no X-1a, achata a transparência. Depois
+/// completam-se as chaves de identificação que ele não grava.
+fn to_pdfx(bytes: &[u8], level: Level) -> Result<Vec<u8>, PdfError> {
+    let gs = find_program(&["gswin64c", "gs"], &[]).ok_or(PdfError::ConverterMissing)?;
+    let x1a = level == Level::X1a;
+    let work = TempDir::new()?;
+    let input = write_temp(&work, "entrada.pdf", bytes)?;
+    let def = write_temp(&work, "pdfx_def.ps", PDFX_DEF.as_bytes())?;
+    let output = work.0.join("saida.pdf");
+    let mut command = Command::new(gs);
+    command
+        .args(["-dSAFER", "-dBATCH", "-dNOPAUSE", "-dQUIET", "-sDEVICE=pdfwrite"])
+        .arg(if x1a { "-dPDFX=3" } else { "-dPDFX=4" })
+        .arg(if x1a { "-dCompatibilityLevel=1.3" } else { "-dCompatibilityLevel=1.6" })
+        .args(["-dPreserveAnnots=false", "-dEmbedAllFonts=true", "-dSubsetFonts=true"])
+        .args(["-sColorConversionStrategy=CMYK", "-sProcessColorModel=DeviceCMYK"])
+        .arg(format!("-sOutputFile={}", output.display()))
+        .arg(def)
+        .arg(input);
+    run(command)?;
+    let converted = std::fs::read(output).map_err(|_| failed("o Ghostscript não gerou o arquivo"))?;
+    let mut doc = crate::edit::load(&converted)?;
+
+    for object in doc.objects.values_mut() {
+        let dict = match object {
+            Object::Dictionary(d) => d,
+            Object::Stream(s) => &mut s.dict,
+            _ => continue,
+        };
+        dict.remove(b"AA");
+        dict.remove(b"JavaScript");
+        dict.remove(b"EmbeddedFiles");
+        // TrimBox e ArtBox juntas não são permitidas: fica a TrimBox.
+        if dict.has(b"TrimBox") {
+            dict.remove(b"ArtBox");
+        }
+    }
+    let pages: Vec<ObjectId> = doc.get_pages().into_values().collect();
+    for page in pages {
+        let dict = doc.get_dictionary_mut(page).map_err(failed)?;
+        dict.remove(b"Annots");
+        if !dict.has(b"TrimBox")
+            && let Ok(media) = dict.get(b"MediaBox").cloned() {
+                dict.set("TrimBox", media);
+            }
+    }
+    let version = if x1a { "PDF/X-1a:2001" } else { "PDF/X-4" };
+    let text = |s: &str| Object::String(s.as_bytes().to_vec(), StringFormat::Literal);
+    let info_id = match doc.trailer.get(b"Info").and_then(Object::as_reference) {
+        Ok(id) => id,
+        Err(_) => {
+            let id = doc.add_object(Dictionary::new());
+            doc.trailer.set("Info", id);
+            id
+        }
+    };
+    let info = doc.get_dictionary_mut(info_id).map_err(failed)?;
+    info.set("GTS_PDFXVersion", text(version));
+    if x1a {
+        info.set("GTS_PDFXConformance", text(version));
+    }
+    info.set("Trapped", Object::Name(b"False".to_vec()));
+    if !info.get(b"Title").and_then(Object::as_str).is_ok_and(|t| !t.is_empty()) {
+        info.set("Title", text("Documento"));
+    }
+    let root = doc.trailer.get(b"Root").and_then(Object::as_reference).map_err(failed)?;
+    let catalog = doc.get_dictionary_mut(root).map_err(failed)?;
+    catalog.remove(b"OpenAction");
+    catalog.remove(b"AcroForm");
+    doc.version = if x1a { "1.3" } else { "1.6" }.into();
+    doc.reference_table.cross_reference_type = lopdf::xref::XrefType::CrossReferenceTable;
+    doc.prune_objects();
+    crate::edit::save(&mut doc)
+}
+
 pub fn convert(bytes: &[u8], level: Level) -> Result<Vec<u8>, PdfError> {
+    if matches!(level, Level::X1a | Level::X4) {
+        return to_pdfx(bytes, level);
+    }
     let mut doc = crate::edit::load(bytes)?;
     let missing = missing_fonts(&doc);
     if !missing.is_empty() || (level == Level::A1b && has_transparency(&doc)) {

@@ -8,9 +8,9 @@ import { t } from "../i18n";
 
 export type ModoLupa = "janela" | "lente";
 
-export const NIVEIS_LUPA = [150, 200, 300, 400, 600, 800];
-export const NIVEL_MIN = 100;
-export const NIVEL_MAX = 800;
+const NIVEIS_LUPA = [150, 200, 300, 400, 600, 800];
+const NIVEL_MIN = 100;
+const NIVEL_MAX = 800;
 /** Acima disso a imagem pedida ao motor fica pesada demais. */
 const LARGURA_MAX_PX = 6000;
 const JANELA = { largura: 460, altura: 260 };

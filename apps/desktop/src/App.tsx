@@ -5,7 +5,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open } from "@tauri-apps/plugin-dialog";
 import { api, ehErroPdf, type DocumentInfo, type EstadoInicial } from "./api";
-import { t, temChave } from "./i18n";
+import { aoMudarIdioma, idioma, t, temChave } from "./i18n";
 import Inicio from "./componentes/Inicio";
 import Visualizador from "./componentes/Visualizador";
 import DialogoSenha from "./componentes/DialogoSenha";
@@ -16,17 +16,29 @@ import Atualizacao from "./componentes/Atualizacao";
 import { FileText, Home, Plus, X } from "lucide-react";
 import type { Acao } from "./edicao/FaixaOpcoes";
 import { podeDescartar } from "./edicao/acoes";
+import Relatorios from "./ia/Relatorios";
+import { DialogoAbrirNuvem } from "./nuvem/Nuvem";
 
 interface Aberto {
   doc: DocumentInfo;
   paginaInicial: number;
-  pedido: { acao: Acao; n: number } | null;
+  pedido: Pedido | null;
+}
+
+/** Ferramenta e/ou página pedidas de fora do documento; `n` muda a cada pedido. */
+export interface Pedido {
+  acao: Acao | null;
+  pagina?: number;
+  n: number;
 }
 
 const EXTENSOES = ["pdf", "fdf", "xfdf"];
 
 export default function App() {
   const [inicial, setInicial] = useState<EstadoInicial | null>(null);
+  // Trocar o idioma redesenha a interface inteira com os novos textos.
+  const [idiomaAtual, setIdiomaAtual] = useState(idioma);
+  useEffect(() => aoMudarIdioma(() => setIdiomaAtual(idioma())), []);
   const [abertos, setAbertos] = useState<Aberto[]>([]);
   /** Documento na tela; `null` é a tela inicial. */
   const [ativo, setAtivo] = useState<number | null>(null);
@@ -37,18 +49,20 @@ export default function App() {
   const [abrindo, setAbrindo] = useState(false);
   const [juntando, setJuntando] = useState(false);
   const [criando, setCriando] = useState(false);
+  const [relatorios, setRelatorios] = useState(false);
+  const [abrirNuvem, setAbrirNuvem] = useState(false);
   const abertosRef = useRef<Aberto[]>([]);
   abertosRef.current = abertos;
   const ativoRef = useRef<number | null>(null);
   ativoRef.current = ativo;
 
-  const abrirCaminho = useCallback(async (caminho: string, senha?: string, pdf?: string, acao?: Acao) => {
+  const abrirCaminho = useCallback(async (caminho: string, senha?: string, pdf?: string, acao?: Acao, pagina?: number) => {
     const ext = caminho.split(".").pop()?.toLowerCase() ?? "";
     if (!EXTENSOES.includes(ext)) {
       setErro({ mensagem: t("erro.formato") });
       return;
     }
-    const pedido = acao ? { acao, n: ++pedidos.current } : null;
+    const pedido = acao || pagina !== undefined ? { acao: acao ?? null, pagina, n: ++pedidos.current } : null;
     // Já aberto: só mostra a aba.
     const existente = abertosRef.current.find((a) => a.doc.path === caminho);
     if (existente) {
@@ -60,7 +74,7 @@ export default function App() {
     try {
       const r = await api.abrir(caminho, senha, pdf);
       setPedirSenha(null);
-      setAbertos((l) => [...l, { doc: r.documento, paginaInicial: r.ultimaPagina, pedido }]);
+      setAbertos((l) => [...l, { doc: r.documento, paginaInicial: pagina ?? r.ultimaPagina, pedido }]);
       setAtivo(r.documento.id);
       if (r.documento.ignoredData) {
         setErro({ titulo: t("dados.titulo"), mensagem: t("dados.ignorados", { n: r.documento.ignoredData }) });
@@ -125,6 +139,27 @@ export default function App() {
     if (ativoRef.current === id) setAtivo(resto[Math.min(posicao, resto.length - 1)]?.doc.id ?? null);
   }, []);
 
+  // Depois de restaurar uma versão: abre o arquivo de novo no lugar da aba.
+  const recarregarDocumento = useCallback(
+    async (id: number) => {
+      const item = abertosRef.current.find((a) => a.doc.id === id);
+      if (!item) return;
+      try {
+        const r = await api.abrir(item.doc.path);
+        void api.fechar(id);
+        setAbertos((l) => l.map((a) => (a.doc.id === id ? { doc: r.documento, paginaInicial: r.ultimaPagina, pedido: null } : a)));
+        if (ativoRef.current === id) setAtivo(r.documento.id);
+      } catch {
+        // Arquivo com senha, por exemplo: fecha e abre pelo caminho normal.
+        void api.fechar(id);
+        setAbertos((l) => l.filter((a) => a.doc.id !== id));
+        abertosRef.current = abertosRef.current.filter((a) => a.doc.id !== id);
+        void abrirCaminho(item.doc.path);
+      }
+    },
+    [abrirCaminho],
+  );
+
   // Documento cujo processo do motor de PDF falhou ou travou: já foi fechado.
   useEffect(() => {
     const desligar = listen<number>("documento-perdido", ({ payload: id }) => {
@@ -159,7 +194,7 @@ export default function App() {
     const doc = abertos.find((a) => a.doc.id === ativo)?.doc;
     const nome = doc ? doc.title || doc.fileName : null;
     void getCurrentWindow().setTitle(nome ? `${nome} — ${t("app.nome")}` : t("app.nome"));
-  }, [abertos, ativo]);
+  }, [abertos, ativo, idiomaAtual]);
 
   // Arrastar e soltar arquivos na janela.
   useEffect(() => {
@@ -205,7 +240,7 @@ export default function App() {
   }, [escolherArquivo]);
 
   return (
-    <div className="app" aria-busy={abrindo}>
+    <div className="app" aria-busy={abrindo} lang={idiomaAtual}>
       <nav className="abas">
         <button
           className={ativo === null ? "aba-inicio ligado" : "aba-inicio"}
@@ -244,6 +279,8 @@ export default function App() {
               aoFerramenta={(a) => void escolherArquivo(a)}
               aoJuntar={() => setJuntando(true)}
               aoCriar={() => setCriando(true)}
+              aoRelatorios={() => setRelatorios(true)}
+              aoNuvem={() => setAbrirNuvem(true)}
             />
           </div>
         )}
@@ -260,12 +297,20 @@ export default function App() {
               aoDocumento={atualizarDocumento}
               aoAbrirCaminho={(c) => void abrirCaminho(c)}
               aoCriar={() => setCriando(true)}
+              aoRecarregar={() => void recarregarDocumento(doc.id)}
+              aoRelatorios={() => setRelatorios(true)}
             />
           </div>
         ))}
       </div>
 
       {juntando && <DialogoJuntar aoJuntado={(c) => void abrirCaminho(c)} aoFechar={() => setJuntando(false)} />}
+
+      {abrirNuvem && <DialogoAbrirNuvem aoFechar={() => setAbrirNuvem(false)} aoAbrirCaminho={(c) => void abrirCaminho(c)} />}
+
+      {relatorios && (
+        <Relatorios aoFechar={() => setRelatorios(false)} aoAbrirNaPagina={(c, p) => void abrirCaminho(c, undefined, undefined, undefined, p)} />
+      )}
 
       {criando && <DialogoCriar aoCriado={(c) => void abrirCaminho(c)} aoFechar={() => setCriando(false)} />}
 

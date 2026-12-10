@@ -184,7 +184,7 @@ fn sign_token(data: &[u8], library: &Path, pin: &str, id: &str) -> Result<(Vec<u
 }
 
 fn unhex(value: &str) -> Option<Vec<u8>> {
-    if value.len() % 2 != 0 || !value.bytes().all(|b| b.is_ascii_hexdigit()) {
+    if !value.len().is_multiple_of(2) || !value.bytes().all(|b| b.is_ascii_hexdigit()) {
         return None;
     }
     (0..value.len()).step_by(2).map(|i| u8::from_str_radix(&value[i..i + 2], 16).ok()).collect()
@@ -621,7 +621,7 @@ fn is_signature(object: &Object) -> bool {
 fn read_text(dict: &Dictionary, key: &[u8]) -> Option<String> {
     let bytes = dict.get(key).ok()?.as_str().ok()?;
     let value = if bytes.starts_with(&[0xfe, 0xff]) {
-        let units: Vec<u16> = bytes[2..].chunks_exact(2).map(|c| u16::from_be_bytes([c[0], c[1]])).collect();
+        let units: Vec<u16> = bytes[2..].as_chunks::<2>().0.iter().map(|c| u16::from_be_bytes([c[0], c[1]])).collect();
         String::from_utf16_lossy(&units)
     } else {
         bytes.iter().map(|&b| b as char).collect()
@@ -716,13 +716,12 @@ fn check_cms(contents: &[u8], data: &[u8], stamp: bool) -> (Vec<Certificate>, Re
     let Some(signer) = signed.signer_infos.0.iter().next() else {
         return (certs, Err("assinatura sem signatário".into()));
     };
-    if let SignerIdentifier::IssuerAndSerialNumber(id) = &signer.sid {
-        if let Some(i) = certs.iter().position(|c| {
+    if let SignerIdentifier::IssuerAndSerialNumber(id) = &signer.sid
+        && let Some(i) = certs.iter().position(|c| {
             c.tbs_certificate.serial_number == id.serial_number && c.tbs_certificate.issuer == id.issuer
         }) {
             certs.swap(0, i);
         }
-    }
     let result = (|| -> Result<(), String> {
         let cert = certs.first().ok_or("o certificado não acompanha a assinatura")?;
         if signer.signature_algorithm.oid == RSA_PSS {

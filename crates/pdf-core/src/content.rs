@@ -216,7 +216,7 @@ impl Frame {
 
     /// Largura e altura como a página aparece.
     fn shown(&self) -> (f32, f32) {
-        if self.rotation % 180 == 0 { (self.width, self.height) } else { (self.height, self.width) }
+        if self.rotation.is_multiple_of(180) { (self.width, self.height) } else { (self.height, self.width) }
     }
 
     /// Ponto da página exibida (origem no topo) em coordenadas do PDF.
@@ -844,7 +844,7 @@ fn draw_signature(
     match signature {
         Signature::Draw { strokes } => {
             let points: Vec<(f32, f32)> =
-                strokes.iter().flat_map(|s| s.chunks_exact(2).map(|p| (p[0], p[1]))).collect();
+                strokes.iter().flat_map(|s| s.as_chunks::<2>().0.iter().map(|p| (p[0], p[1]))).collect();
             if points.len() < 2 || points.iter().any(|p| !p.0.is_finite() || !p.1.is_finite()) {
                 return Err(failed("assinatura vazia"));
             }
@@ -865,7 +865,7 @@ fn draw_signature(
                     .map_err(failed)?;
                 path.set_line_cap(PdfPageObjectLineCap::Round).map_err(failed)?;
                 path.set_line_join(PdfPageObjectLineJoin::Round).map_err(failed)?;
-                for point in stroke[2..].chunks_exact(2) {
+                for point in stroke[2..].as_chunks::<2>().0 {
                     let (x, y) = place(point[0], point[1]);
                     path.line_to(x, y).map_err(failed)?;
                 }
@@ -1048,4 +1048,111 @@ fn list_objects(page: &PdfPage, with_underline: bool) -> Result<Vec<PageObject>,
         out.push(item);
     }
     Ok(out)
+}
+
+/// Bloco traduzido: o texto novo ocupa o lugar do original em `rect`
+/// (espaço da interface), começando em `size` pontos.
+#[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TranslatedBlock {
+    pub page: u32,
+    pub rect: Rect,
+    pub size: f32,
+    pub text: String,
+}
+
+/// Quebra o texto em linhas que caibam em `width`.
+fn wrap(doc: &PdfDocument, font: PdfFontToken, text: &str, size: f32, width: f32) -> Result<Vec<String>, PdfError> {
+    let mut lines = Vec::new();
+    for paragraph in text.split('\n') {
+        let mut current = String::new();
+        for word in paragraph.split_whitespace() {
+            let candidate = if current.is_empty() { word.to_string() } else { format!("{current} {word}") };
+            if !current.is_empty() && advance(doc, font, &candidate, size)? > width {
+                lines.push(std::mem::replace(&mut current, word.to_string()));
+            } else {
+                current = candidate;
+            }
+        }
+        lines.push(current);
+    }
+    Ok(lines)
+}
+
+/// Troca o texto de cada bloco pela tradução, mantendo o restante da página
+/// (fundo, imagens, linhas). Os objetos de texto cujo centro cai num bloco
+/// saem; a tradução é escrita na mesma área, na cor e (quando há) na família
+/// do original, diminuindo a letra até 60% para caber. Devolve as páginas em
+/// que algum bloco não coube.
+pub fn translate(doc: &mut PdfDocument, fonts: &mut Fonts, blocks: &[TranslatedBlock]) -> Result<Vec<u32>, PdfError> {
+    if blocks.len() > 100_000 || blocks.iter().map(|b| b.text.len()).sum::<usize>() > 20_000_000 {
+        return Err(failed("tradução grande demais"));
+    }
+    let mut pages: Vec<u32> = blocks.iter().map(|b| b.page).collect();
+    pages.sort_unstable();
+    pages.dedup();
+    let mut overflow = Vec::new();
+    let black = PdfColor::new(0, 0, 0, 255);
+    for page in pages {
+        let list: Vec<&TranslatedBlock> = blocks.iter().filter(|b| b.page == page && valid(b.rect).is_ok()).collect();
+        let mut remove = Vec::new();
+        let mut styles: Vec<(PdfColor, String)> = vec![(black, String::new()); list.len()];
+        let mut seen = vec![false; list.len()];
+        {
+            let p = page_at(doc, page)?;
+            let frame = Frame::of(&p)?;
+            for (i, object) in p.objects().iter().enumerate() {
+                let Some(text) = object.as_text_object() else { continue };
+                let Ok(bounds) = object.bounds() else { continue };
+                let r = bounds.to_rect();
+                let cx = (r.left().value + r.right().value) / 2.0 - frame.left;
+                let cy = frame.top - (r.top().value + r.bottom().value) / 2.0;
+                let inside = |b: &&TranslatedBlock| {
+                    let [x, y, w, h] = b.rect;
+                    cx >= x - 1.0 && cx <= x + w + 1.0 && cy >= y - 1.0 && cy <= y + h + 1.0
+                };
+                if let Some(k) = list.iter().position(inside) {
+                    remove.push(i as u32);
+                    if !seen[k] {
+                        seen[k] = true;
+                        styles[k] = (object.fill_color().unwrap_or(black), text.font().family());
+                    }
+                }
+            }
+        }
+        // Fontes antes de pegar a página: carregar pede o documento mutável.
+        let mut tokens = Vec::with_capacity(list.len());
+        for (_, family) in &styles {
+            let token = load_font(doc, fonts, family, false, false)
+                .or_else(|_| load_font(doc, fonts, "Liberation Sans", false, false))
+                .or_else(|_| load_font(doc, fonts, "Arial", false, false))?;
+            tokens.push(token);
+        }
+        let mut p = page_at(doc, page)?;
+        remove_objects(&mut p, remove)?;
+        let frame = Frame::of(&p)?;
+        let mut fits = true;
+        for ((block, (paint, _)), font) in list.iter().zip(&styles).zip(&tokens) {
+            let [u, v, w, h] = frame.displayed(block.rect);
+            let start = block.size.clamp(4.0, 72.0);
+            let mut size = start;
+            let mut lines = wrap(doc, *font, &block.text, size, w)?;
+            while lines.len() as f32 * size * 1.15 > h + size * 0.3 && size > start * 0.6 {
+                size = (size * 0.92).max(start * 0.6);
+                lines = wrap(doc, *font, &block.text, size, w)?;
+            }
+            if lines.len() as f32 * size * 1.15 > h + size * 0.3 {
+                fits = false;
+            }
+            for (i, line) in lines.iter().enumerate() {
+                let baseline = v + size * 0.9 + i as f32 * size * 1.15;
+                put_line(doc, &mut p, *font, line, size, *paint, (u, baseline), 0.0)?;
+            }
+        }
+        p.regenerate_content().map_err(failed)?;
+        if !fits {
+            overflow.push(page);
+        }
+    }
+    Ok(overflow)
 }

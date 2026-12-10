@@ -14,6 +14,32 @@ export interface DadoSensivel {
   rects: Rect[];
 }
 
+/** Conferência da cópia PDF/A (veraPDF) ou PDF/X (verificações próprias). */
+export type Validacao =
+  | { tipo: "verapdf"; aprovado: boolean; falhas: string[] }
+  | { tipo: "proprio"; problemas: string[] }
+  | { tipo: "semValidador" };
+
+/** IA local: Ollama instalado, servidor aberto e modelo baixado. */
+export interface SituacaoLocal {
+  instalado: boolean;
+  servidor: boolean;
+  modelos: string[];
+  modeloPronto: boolean;
+}
+export interface RecomendacaoLocal {
+  memoriaGb: number;
+  videoGb: number | null;
+  modelo: string;
+  tamanhoGb: number;
+  fraco: boolean;
+}
+export interface ProgressoLocal {
+  etapa: "instalador" | "instalando" | "modelo";
+  feito: number;
+  total: number;
+}
+
 export interface Problema {
   code: string;
   severity?: "erro" | "aviso";
@@ -180,7 +206,8 @@ export type Operacao =
   | { type: "describe"; title: string; language: string }
   | { type: "autoTag" }
   | { type: "editTag"; id: number; role: string | null; alt: string | null; shift: number }
-  | { type: "sanitize"; comments: boolean };
+  | { type: "sanitize"; comments: boolean }
+  | { type: "outline"; items: OutlineItem[] };
 
 export interface Protecao {
   openPassword: string;
@@ -202,7 +229,15 @@ export interface Palavra {
   line: number;
 }
 
-export type NivelPdfa = "a1b" | "a2b" | "a3b";
+export type NivelPdfa = "a1b" | "a2b" | "a3b" | "x1a" | "x4";
+
+export const NOME_NIVEL: Record<NivelPdfa, string> = {
+  a1b: "PDF/A-1b",
+  a2b: "PDF/A-2b",
+  a3b: "PDF/A-3b",
+  x1a: "PDF/X-1a",
+  x4: "PDF/X-4",
+};
 
 export interface Tratamento {
   crop: boolean;
@@ -269,6 +304,33 @@ export interface ErroPdf {
   detail: string;
 }
 
+export type OrigemVersao = "automatica" | "manual" | "restauracao" | "nuvem";
+
+export interface Versao {
+  id: string;
+  documento: string;
+  pai: string | null;
+  sequencia: number;
+  criadaEm: number;
+  descricao: string;
+  sha256: string;
+  tamanho: number;
+  origem: OrigemVersao;
+  atual: boolean;
+}
+
+export interface PoliticaVersoes {
+  automatica: boolean;
+  maxVersoes: number;
+}
+
+export interface Historico {
+  versoes: Versao[];
+  politica: PoliticaVersoes;
+  limiteExcedido: boolean;
+  bytes: number;
+}
+
 export function ehErroPdf(e: unknown): e is ErroPdf {
   return typeof e === "object" && e !== null && "code" in e;
 }
@@ -303,14 +365,22 @@ export const api = {
     invoke<number>("exportar", { id, formato, paginas, dpi, destino }),
   reconhecer: (id: number, paginas: number[]) => invoke<[number, Palavra[]][]>("reconhecer", { id, paginas }),
   salvarPdfa: (id: number, nivel: NivelPdfa, destino: string) => invoke<void>("salvar_pdfa", { id, nivel, destino }),
+  validarPadrao: (nivel: NivelPdfa, caminho: string) => invoke<Validacao>("validar_padrao", { nivel, caminho }),
   criarPdf: (arquivos: string[], tratamento: Tratamento | null, destino: string) =>
     invoke<void>("criar_pdf", { arquivos, tratamento, destino }),
   pdfDaWeb: (url: string, destino: string) => invoke<void>("pdf_da_web", { url, destino }),
   iaTemChave: (provedor: Provedor) => invoke<boolean>("ia_tem_chave", { provedor }),
+  iaLocalSituacao: (endereco: string, modelo: string) => invoke<SituacaoLocal>("ia_local_situacao", { endereco, modelo }),
+  iaLocalRecomendar: () => invoke<RecomendacaoLocal>("ia_local_recomendar"),
+  iaLocalInstalar: (canal: Channel<ProgressoLocal>) => invoke<void>("ia_local_instalar", { canal }),
+  iaLocalAbrir: () => invoke<void>("ia_local_abrir"),
+  iaLocalBaixar: (endereco: string, modelo: string, canal: Channel<ProgressoLocal>) =>
+    invoke<void>("ia_local_baixar", { endereco, modelo, canal }),
+  iaLocalCancelar: () => invoke<void>("ia_local_cancelar"),
   iaSalvarChave: (provedor: Provedor, chave: string) => invoke<void>("ia_salvar_chave", { provedor, chave }),
   iaCancelar: () => invoke<void>("ia_cancelar"),
-  iaPerguntar: (provedor: Provedor, id: number, mensagens: MensagemIA[], canal: Channel<string>) =>
-    invoke<void>("ia_perguntar", { provedor, id, mensagens, canal }),
+  iaPerguntar: (provedor: Provedor, idioma: string, id: number, mensagens: MensagemIA[], canal: Channel<string>) =>
+    invoke<void>("ia_perguntar", { provedor, idioma, id, mensagens, canal }),
   iaSensiveis: (provedor: Provedor, id: number) => invoke<DadoSensivel[]>("ia_sensiveis", { provedor, id }),
   textoDocumento: (id: number) => invoke<string[]>("texto_documento", { id }),
   dadosSensiveis: (id: number) => invoke<DadoSensivel[]>("dados_sensiveis", { id }),
@@ -333,6 +403,13 @@ export const api = {
   listarRecentes: () => invoke<Recente[]>("listar_recentes"),
   removerRecente: (caminho: string) => invoke<void>("remover_recente", { caminho }),
   guardarPagina: (caminho: string, pagina: number) => invoke<void>("guardar_pagina", { caminho, pagina }),
+  versoesListar: (caminho: string) => invoke<Historico>("versoes_listar", { caminho }),
+  versoesCriar: (caminho: string, descricao: string) => invoke<Versao | null>("versoes_criar", { caminho, descricao }),
+  versoesRestaurar: (id: string, caminho: string) => invoke<Versao | null>("versoes_restaurar", { id, caminho }),
+  versoesExcluir: (id: string) => invoke<void>("versoes_excluir", { id }),
+  versoesExportar: (id: string, destino: string) => invoke<void>("versoes_exportar", { id, destino }),
+  versoesCopia: (id: string, nome: string) => invoke<string>("versoes_copia", { id, nome }),
+  versoesPolitica: (politica: PoliticaVersoes) => invoke<void>("versoes_politica", { politica }),
 };
 
 const BASE_IMAGEM = navigator.userAgent.includes("Windows")

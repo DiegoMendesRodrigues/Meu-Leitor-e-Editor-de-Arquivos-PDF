@@ -40,6 +40,8 @@ fn validar(programa: &Path, arquivo: &Path, nivel: Level) -> Result<(), String> 
         Level::A1b => "1b",
         Level::A2b => "2b",
         Level::A3b => "3b",
+        // veraPDF valida PDF/A, não PDF/X (o PDF/X é conferido no preflight da gráfica).
+        Level::X1a | Level::X4 => return Err(format!("{nivel:?} não é validado pelo veraPDF")),
     };
     let saida = Command::new(programa)
         .args(["--flavour", perfil, "--format", "text", "--verbose"])

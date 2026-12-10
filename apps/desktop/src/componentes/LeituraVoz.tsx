@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
 import { api, type DocumentInfo, type Rect, type TextSpan } from "../api";
-import { t } from "../i18n";
+import { formatarNumero, t } from "../i18n";
 import { mostrarErro } from "../edicao/acoes";
 
 interface Frase {
@@ -182,7 +182,7 @@ export default function LeituraVoz({ doc, inicio, selecao, aoDestacar, irPara, a
       >
         {[0.75, 1, 1.25, 1.5, 2].map((v) => (
           <option key={v} value={v}>
-            {v.toLocaleString("pt-BR")}×
+            {formatarNumero(v)}×
           </option>
         ))}
       </select>

@@ -84,7 +84,7 @@ export function DialogoAcessibilidade({ doc, aoEditar, aoFechar }: Props) {
             <label>
               {t("acess.idioma")}
               <select value={idioma} onChange={(e) => setIdioma(e.target.value)}>
-                {["pt-BR", "pt-PT", "en-US", "es-ES", "fr-FR"].map((i) => (
+                {["pt-BR", "pt-PT", "en-US", "es-ES", "fr-FR", "de-DE"].map((i) => (
                   <option key={i}>{i}</option>
                 ))}
               </select>

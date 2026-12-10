@@ -2,8 +2,8 @@
 // Exportar para outros formatos, reconhecer texto (OCR) e salvar em PDF/A.
 import { useState } from "react";
 import { message, save } from "@tauri-apps/plugin-dialog";
-import { api, urlPagina, type DocumentInfo, type Formato, type NivelPdfa, type Palavra } from "../api";
-import { t, type Chave } from "../i18n";
+import { api, urlPagina, type DocumentInfo, type Formato, type NivelPdfa, type Palavra, type Validacao, NOME_NIVEL } from "../api";
+import { t, temChave, type Chave } from "../i18n";
 import Aviso from "../componentes/Aviso";
 import Espera from "../componentes/Espera";
 import { tamanhoExibido } from "../componentes/geometria";
@@ -119,35 +119,53 @@ export function DialogoExportar({ doc, aoFechar }: Props) {
   );
 }
 
-export function DialogoPdfa({ doc, aoFechar }: Props) {
-  const [nivel, setNivel] = useState<NivelPdfa>("a2b");
-  const { ocupado, rodar, estado } = useTarefa();
+/** Mensagem mostrada depois de gravar a cópia PDF/A ou PDF/X. */
+export function resultadoValidacao(v: Validacao, padrao: string): { texto: string; aviso: boolean } {
+  const lista = (titulo: string, itens: string[]) => [titulo, "", ...itens.map((i) => `• ${i}`)].join("\n");
+  switch (v.tipo) {
+    case "verapdf":
+      return v.aprovado
+        ? { texto: t("pdfa.validado", { padrao }), aviso: false }
+        : { texto: lista(t("pdfa.reprovado", { padrao }), v.falhas), aviso: true };
+    case "proprio": {
+      if (v.problemas.length === 0) return { texto: t("pdfa.conferidoX", { padrao }), aviso: false };
+      const nomes = v.problemas.map((c) => {
+        const chave = `padroes.item.${c}`;
+        return temChave(chave) ? t(chave) : c;
+      });
+      return { texto: lista(t("pdfa.problemasX", { padrao }), nomes), aviso: true };
+    }
+    default:
+      return { texto: t("pdfa.pronto", { padrao }), aviso: false };
+  }
+}
+
+export function DialogoPdfa({ doc, nivel, aoFechar }: Props & { nivel: NivelPdfa }) {
+  const [validando, setValidando] = useState(false);
+  const { ocupado, rodar, estado } = useTarefa(validando ? t("pdfa.validando") : undefined);
+  const padrao = NOME_NIVEL[nivel];
+  const titulo = t("pdfa.titulo", { padrao });
 
   const gravar = async () => {
     const destino = await save({
-      defaultPath: doc.path.replace(/\.[^.\\/]+$/, " (PDF-A).pdf"),
-      filters: [{ name: "PDF/A", extensions: ["pdf"] }],
+      defaultPath: doc.path.replace(/\.[^.\\/]+$/, ` (${padrao.replace("/", "-")}).pdf`),
+      filters: [{ name: padrao, extensions: ["pdf"] }],
     });
     if (!destino) return;
     await rodar(async () => {
       await api.salvarPdfa(doc.id, nivel, destino);
+      setValidando(true);
+      const v = await api.validarPadrao(nivel, destino).catch((): Validacao => ({ tipo: "semValidador" }));
       aoFechar();
-      await message(t("pdfa.pronto"), { title: t("pdfa.titulo") });
+      const { texto, aviso } = resultadoValidacao(v, padrao);
+      await message(texto, { title: titulo, kind: aviso ? "warning" : "info" });
     });
   };
 
   return (
-    <Aviso titulo={t("pdfa.titulo")} aoFechar={aoFechar}>
+    <Aviso titulo={titulo} aoFechar={aoFechar}>
       <div className="form-impressao" aria-busy={ocupado}>
-        <p className="dica">{t("pdfa.dica")}</p>
-        <label>
-          {t("pdfa.nivel")}
-          <select value={nivel} onChange={(e) => setNivel(e.target.value as NivelPdfa)}>
-            <option value="a1b">PDF/A-1b</option>
-            <option value="a2b">PDF/A-2b</option>
-            <option value="a3b">PDF/A-3b</option>
-          </select>
-        </label>
+        <p className="dica">{t(nivel.startsWith("x") ? "pdfa.dicaX" : "pdfa.dica")}</p>
         {estado}
         <div className="acoes">
           <button type="button" className="primario" disabled={ocupado} onClick={() => void gravar()}>

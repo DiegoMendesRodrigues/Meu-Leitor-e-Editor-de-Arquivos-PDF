@@ -4,12 +4,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { t } from "../i18n";
+import { formatarNumero, t } from "../i18n";
 import Aviso from "./Aviso";
 
 const PREFERENCIA = "atualizar-automaticamente";
 const EVENTO = "procurar-atualizacao";
-export const PAGINA_VERSOES = "https://github.com/DiegoMendesRodrigues/Meu-Leitor-e-Editor-de-Arquivos-PDF/releases/latest";
+const PAGINA_VERSOES = "https://github.com/DiegoMendesRodrigues/Meu-Leitor-e-Editor-de-Arquivos-PDF/releases/latest";
 
 export const procuraAutomatica = () => localStorage.getItem(PREFERENCIA) !== "nao";
 export const definirProcuraAutomatica = (sim: boolean) => localStorage.setItem(PREFERENCIA, sim ? "sim" : "nao");
@@ -27,7 +27,7 @@ type Estado =
   | { tipo: "falhou"; detalhe: string };
 
 /** Formata bytes em MB, com uma casa. */
-const mb = (n: number) => (n / 1048576).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+const mb = (n: number) => formatarNumero(n / 1048576);
 
 export default function Atualizacao() {
   const [estado, setEstado] = useState<Estado>({ tipo: "nada" });

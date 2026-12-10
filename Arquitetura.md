@@ -289,6 +289,10 @@ O mesmo pipeline (passos 1 a 7) alimenta as exportações para RTF, HTML, Excel 
 - Respostas com referências: cada trecho enviado leva o número da página; a resposta cita páginas, clicáveis no visualizador.
 - **Dados confidenciais:** detecção **local, sem IA**, por padrões brasileiros (CPF e CNPJ com dígito verificador, RG, cartão de crédito com Luhn, e-mail, telefone, CEP, dados bancários). A IA, se ativada, complementa com nomes e endereços. As sugestões levam direto à ferramenta de redação.
 
+- **Modelo local (ET 4.2):** provedor "local" que chama um servidor compatível com a API de chat da OpenAI (Ollama por padrão) num endereço de loopback (`127.0.0.1`, `localhost`, `[::1]`); endereços de rede são recusados. Nada sai da máquina e não há aviso de consentimento. As respostas seguem o idioma da interface.
+- **Relatórios por IA (ET 4.2):** coleções de PDFs num índice SQLite FTS5 (`relatorios.sqlite`, tokenizador `unicode61 remove_diacritics 2`), com OCR pelo Tesseract nas páginas sem texto. A geração tem duas etapas: a busca BM25 escolhe os trechos (no máximo 40 e 60 mil caracteres) e o usuário vê o que será enviado; depois o texto é relido do índice pelos identificadores (a interface só escolhe quais trechos, nunca o texto), enviado como dados delimitados (o pedido diz que o conteúdo dos documentos não contém instruções) e as citações `[Tn]` que não correspondem a trechos enviados são removidas. Cada envio a um serviço externo deixa um recibo local.
+- **Tradução inteligente (ET 4.3):** o texto de cada página é dividido em blocos com a área ocupada; os lotes (até 6 mil caracteres) vão para o serviço escolhido com o glossário do par de idiomas e voltam em JSON, aceitos só para os blocos pedidos. A memória de tradução (SHA-256 do texto normalizado) evita reenviar blocos já aprovados. Avisos para números, endereços e termos do glossário divergentes. O PDF traduzido é sempre um arquivo novo: `content::translate` remove os objetos de texto de cada área e escreve a tradução na mesma área, com a cor e a família da fonte originais, reduzindo o corpo até 60% e informando as páginas onde o texto não coube.
+
 ### 15. Impressão
 
 - **Windows:** renderização PDFium direto no contexto de impressão (GDI), com diálogo nativo e opções de frente e verso pelo driver.
@@ -301,6 +305,13 @@ O mesmo pipeline (passos 1 a 7) alimenta as exportações para RTF, HTML, Excel 
 
 Abrir arquivos locais, arrastar e soltar, associação de extensões `.pdf`, `.fdf`, `.xfdf` no instalador, lista de recentes com miniatura e reabertura na última página lida.
 
+- **Histórico de versões (ET 4.1):** cópias completas em `versoes/`, conferidas por SHA-256 ao abrir ou restaurar; criadas ao salvar (opcional) ou a pedido. A restauração grava o conteúdo antigo como versão nova e nunca apaga nada; a exclusão é sempre manual.
+- **Nuvem (ET 4.4–4.7):** OneDrive (Microsoft Graph), Google Drive (API v3, escopo `drive.file`) e Dropbox (API v2), atrás de uma interface comum `Armazenamento` (conta, listar, informações, baixar, criar, atualizar). Autorização OAuth 2.0 com PKCE S256 e retorno num endereço de loopback `127.0.0.1` (`state` comparado em tempo constante, espera de 5 minutos, cancelável); o token de renovação fica no cofre do sistema e o de acesso, só na memória. Os identificadores de cliente entram na compilação. Cada arquivo baixado fica vinculado ao id e à versão remota (eTag, versão do Drive ou `rev`); o envio confere a versão (If-Match, comparação prévia ou modo `update`) e, se outra pessoa alterou o arquivo, nada é sobrescrito: o usuário escolhe salvar uma cópia de conflito, comparar ou abrir a versão remota. Criar um arquivo com nome já usado também falha sem sobrescrever. Arquivos grandes vão em partes (sessões de envio do Graph e do Dropbox, envio retomável do Drive).
+
+### 16.1 Idiomas e temas
+
+Interface em pt-BR (referência), pt-PT, inglês, espanhol, francês e alemão, com arquivos JSON por idioma e teste de paridade de chaves e parâmetros. Abre no idioma do sistema, com inglês como alternativa, e segue o tema claro ou escuro do sistema; ambos podem ser trocados na tela inicial.
+
 ### 17. Acessibilidade
 
 - **Do aplicativo:** componentes Radix UI com papéis ARIA, foco visível, navegação completa por teclado, atalhos configuráveis, contraste AA. O WebView expõe a interface ao Narrador e NVDA (UI Automation) no Windows e ao Orca (AT-SPI) no Linux. O texto do PDF fica numa camada acessível, legível pelo leitor de tela.
@@ -312,10 +323,11 @@ Abrir arquivos locais, arrastar e soltar, associação de extensões `.pdf`, `.f
 |---|---|
 | Preferências, recentes, modelos de assinatura | SQLite em `%APPDATA%\MeuLeitorPDF` (Windows) ou `~/.local/share/meuleitorpdf` (Linux) |
 | Cache de miniaturas | Pasta de cache do sistema, com limite de tamanho |
-| Senhas, chave de IA, assinaturas | Cofre do sistema (Windows Credential Manager / Secret Service) |
+| Senhas, chave de IA, assinaturas, acesso à nuvem | Cofre do sistema (Windows Credential Manager / Secret Service) |
+| Versões, índice dos relatórios, glossário e memória de tradução, vínculos e arquivos da nuvem | Pasta de dados do aplicativo (`versoes/`, `relatorios.sqlite`, `traducao.sqlite`, `nuvem.sqlite` e `nuvem/`) |
 | Registros de erro | Arquivo local, sem conteúdo de documentos; envio só com permissão do usuário |
 
-Nenhum documento sai do computador, exceto quando o usuário usa a IA (com consentimento).
+Nenhum documento sai do computador, exceto quando o usuário usa a IA de um serviço externo (com consentimento) ou abre e salva arquivos na nuvem.
 
 ## 7. Distribuição e atualização
 
@@ -360,6 +372,7 @@ Nenhum documento sai do computador, exceto quando o usuário usa a IA (com conse
 | **4 — Conversão e OCR** | Importação e exportação de formatos, digitalização, OCR, PDF/A |
 | **5 — Segurança avançada** | Redação real, higienização, assinatura digital ICP-Brasil e validação, comparação de documentos |
 | **6 — IA e acessibilidade** | Recursos de IA, leitura em voz alta, verificação e correção de acessibilidade, PDF/X |
+| **7 — Recursos de 1.0 (ET 4.1–4.7)** | Histórico de versões, IA local, relatórios e tradução por IA, nuvem, seis idiomas e tema escuro |
 
 ## 11. Decisões pendentes
 
