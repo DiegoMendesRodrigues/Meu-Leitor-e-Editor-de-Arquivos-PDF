@@ -94,6 +94,7 @@ jobs:
           LD_LIBRARY_PATH: ${{ github.workspace }}/apps/desktop/src-tauri/voz
       - name: Testes de ponta a ponta (Linux)
         if: runner.os == 'Linux'
+        timeout-minutes: 20
         # Os testes conferem os textos em pt-BR; o app segue o idioma do sistema.
         run: |
           sudo locale-gen pt_BR.UTF-8

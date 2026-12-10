@@ -37,7 +37,10 @@ async function abrir(arquivo) {
   // O tauri-driver repassa o próprio ambiente ao aplicativo: um por sessão.
   // NATIVE_DRIVER: caminho do msedgedriver ou do WebKitWebDriver, se não estiver no PATH.
   const opcoes = process.env.NATIVE_DRIVER ? ["--native-driver", process.env.NATIVE_DRIVER] : [];
-  driverProc = spawn(tauriDriver, opcoes, { stdio: ["ignore", "inherit", "inherit"] });
+  // No Linux, num grupo de processos próprio: ao fechar, encerra o grupo todo
+  // (WebKitWebDriver, aplicativo e processos de PDF), para nada ficar rodando.
+  const grupo = process.platform !== "win32";
+  driverProc = spawn(tauriDriver, opcoes, { stdio: ["ignore", "inherit", "inherit"], detached: grupo });
   await new Promise((r) => setTimeout(r, 1500));
   navegador = await new Builder()
     .usingServer("http://127.0.0.1:4444/")
@@ -48,7 +51,15 @@ async function abrir(arquivo) {
 async function fechar() {
   await navegador?.quit();
   navegador = undefined;
-  driverProc?.kill();
+  if (driverProc?.pid && process.platform !== "win32") {
+    try {
+      process.kill(-driverProc.pid, "SIGKILL");
+    } catch {
+      // o grupo já terminou
+    }
+  } else {
+    driverProc?.kill();
+  }
   driverProc = undefined;
   await new Promise((r) => setTimeout(r, 500));
 }
