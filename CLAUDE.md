@@ -7,8 +7,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Language for end-user: Brazilian Portuguese is the reference; the UI also ships in pt-PT, English, Spanish, French and German (opens in the OS language, falling back to English).
 - Timezone: Sao Paulo.
 - Developer: Diego Mendes Rodrigues, https://www.linkedin.com/in/diegomendesrodrigues/
-- Website: https://meuleitoreeditordepdf.aplicativoia.online/
-- Support e-mail: suporte@meuleitoreeditordepdf.aplicativoia.online
+- Website: https://meuleitoreditordepdf.aplicativoia.online/
+- Support e-mail: suporte@meuleitoreditordepdf.aplicativoia.online
 - Target platforms: Windows 11, and recent Debian-based Linux (Debian, Ubuntu, Mint) and Fedora.
 - Public version 1.0.0 (2026-12-08). Downloads: GitHub Releases only (no Flatpak); also winget on Windows.
 - Supported PDF formats: .pdf, .fdf, .xfdf, PDF/A-1b, PDF/A-2b, PDF/A-3b.

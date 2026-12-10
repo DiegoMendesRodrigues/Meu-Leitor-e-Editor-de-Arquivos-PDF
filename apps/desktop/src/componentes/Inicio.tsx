@@ -37,8 +37,8 @@ import { definirProcuraAutomatica, procuraAutomatica, procurarAtualizacao } from
 
 const DESENVOLVEDOR = "Diego Mendes Rodrigues";
 const LINKEDIN = "https://www.linkedin.com/in/diegomendesrodrigues/";
-const SITE = "https://meuleitoreeditordepdf.aplicativoia.online/";
-const SUPORTE = "suporte@meuleitoreeditordepdf.aplicativoia.online";
+const SITE = "https://meuleitoreditordepdf.aplicativoia.online/";
+const SUPORTE = "suporte@meuleitoreditordepdf.aplicativoia.online";
 
 interface Props {
   versao: string;

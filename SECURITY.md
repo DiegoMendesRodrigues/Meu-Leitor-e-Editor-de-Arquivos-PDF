@@ -13,7 +13,7 @@ Recomendamos sempre a versão mais recente, publicada em [GitHub Releases](https
 
 **Não abra uma issue pública** para relatar uma falha de segurança.
 
-Envie um e-mail para **<suporte@meuleitoreeditordepdf.aplicativoia.online>** com o assunto começando por `[SEGURANÇA]` e, se possível:
+Envie um e-mail para **<suporte@meuleitoreditordepdf.aplicativoia.online>** com o assunto começando por `[SEGURANÇA]` e, se possível:
 
 - a versão do aplicativo e o sistema operacional;
 - a descrição da falha e o impacto esperado;

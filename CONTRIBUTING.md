@@ -36,4 +36,4 @@ Siga o [INSTALL.md](INSTALL.md), seção de desenvolvimento. Em resumo: Rust est
 
 ## Dúvidas
 
-Escreva para <suporte@meuleitoreeditordepdf.aplicativoia.online>.
+Escreva para <suporte@meuleitoreditordepdf.aplicativoia.online>.

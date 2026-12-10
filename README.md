@@ -2,8 +2,8 @@
 
 Leitor e editor de PDF para computador, de código aberto, em seis idiomas (português do Brasil e de Portugal, inglês, espanhol, francês e alemão). Abre, lê, organiza, edita, converte, protege e assina documentos PDF sem depender de servidor: tudo roda no seu computador. A inteligência artificial é opcional e usa a sua própria chave de API do Claude, do ChatGPT ou do DeepSeek, ou um modelo local (Ollama), sem internet.
 
-- **Site:** <https://meuleitoreeditordepdf.aplicativoia.online/>
-- **Suporte:** <suporte@meuleitoreeditordepdf.aplicativoia.online>
+- **Site:** <https://meuleitoreditordepdf.aplicativoia.online/>
+- **Suporte:** <suporte@meuleitoreditordepdf.aplicativoia.online>
 - **Desenvolvedor:** [Diego Mendes Rodrigues](https://www.linkedin.com/in/diegomendesrodrigues/)
 - **Licença:** [GPL-3.0-or-later](LICENSE)
 - **Versão atual:** 1.0.0 — baixe em [GitHub Releases](https://github.com/DiegoMendesRodrigues/Meu-Leitor-e-Editor-de-Arquivos-PDF/releases/latest) (Windows: também `winget install DiegoMendesRodrigues.MeuLeitorEditorPDF`)
