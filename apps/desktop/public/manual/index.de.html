@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Benutzerhandbuch — Meu Leitor e Editor de Arquivos PDF</title>
+<link rel="stylesheet" href="manual.css">
+</head>
+<body>
+<nav class="sumario" aria-label="Inhalt">
+  <div class="marca">
+    <img src="logo.png" alt="" width="32" height="32">
+    <strong>Benutzerhandbuch</strong>
+  </div>
+  <label class="busca"><span class="sr">Im Handbuch suchen</span>
+    <input id="procurar" type="search" placeholder="Im Handbuch suchen…" autocomplete="off">
+  </label>
+  <ol id="lista-sumario">
+    <li><a href="#comecar">Erste Schritte</a></li>
+    <li><a href="#inicio">Startbildschirm</a></li>
+    <li><a href="#abrir">Dateien öffnen</a></li>
+    <li><a href="#faixa">Menüband</a></li>
+    <li><a href="#visualizar">Lesen und navigieren</a></li>
+    <li><a href="#pesquisar">Suchen</a></li>
+    <li><a href="#propriedades">Dokumenteigenschaften</a></li>
+    <li><a href="#salvar">Speichern, rückgängig machen und drucken</a></li>
+    <li><a href="#versoes">Versionsverlauf</a></li>
+    <li><a href="#nuvem">Cloud</a></li>
+    <li><a href="#comentar">Kommentieren und markieren</a></li>
+    <li><a href="#editar">Text und Bilder bearbeiten</a></li>
+    <li><a href="#inserir">Links, Kopfzeile und Wasserzeichen</a></li>
+    <li><a href="#formularios">Formulare</a></li>
+    <li><a href="#paginas">Seiten</a></li>
+    <li><a href="#exportar">Exportieren und konvertieren</a></li>
+    <li><a href="#pdfa">PDF/A und PDF/X</a></li>
+    <li><a href="#ocr">Scannen und OCR</a></li>
+    <li><a href="#compactar">Komprimieren</a></li>
+    <li><a href="#criar">PDFs erstellen und zusammenführen</a></li>
+    <li><a href="#proteger">Passwort und Berechtigungen</a></li>
+    <li><a href="#tarja">Informationen schwärzen</a></li>
+    <li><a href="#higienizar">Verborgene Informationen entfernen</a></li>
+    <li><a href="#assinar">Einfache Unterschrift</a></li>
+    <li><a href="#certificado">Signatur mit digitalem Zertifikat</a></li>
+    <li><a href="#validar">Signaturen prüfen</a></li>
+    <li><a href="#comparar">Dateien vergleichen</a></li>
+    <li><a href="#ia">KI-Assistent</a></li>
+    <li><a href="#relatorios">KI-Berichte</a></li>
+    <li><a href="#traducao">Intelligente Übersetzung</a></li>
+    <li><a href="#confidenciais">Vertrauliche Daten</a></li>
+    <li><a href="#voz">Vorlesen</a></li>
+    <li><a href="#acessibilidade">Barrierefreiheit</a></li>
+    <li><a href="#padroes">PDF/A und PDF/X prüfen</a></li>
+    <li><a href="#atalhos">Tastenkombinationen</a></li>
+    <li><a href="#atualizacoes">Updates</a></li>
+    <li><a href="#problemas">Fehlerbehebung</a></li>
+    <li><a href="#suporte">Support</a></li>
+  </ol>
+</nav>
+
+<main id="conteudo">
+<section id="comecar">
+  <h1>Meu Leitor e Editor de Arquivos PDF</h1>
+  <p class="lead">Dieses Handbuch zeigt Schritt für Schritt, wie Sie jede Funktion der App verwenden. Nutzen Sie das Inhaltsverzeichnis links oder das Feld <em>Im Handbuch suchen</em>, um ein Thema zu finden.</p>
+  <p>Die App öffnet, liest, bearbeitet, konvertiert, schützt und signiert <strong>PDF</strong>-, <strong>FDF</strong>- und <strong>XFDF</strong>-Dateien, einschließlich <strong>PDF/A-1b-, PDF/A-2b- und PDF/A-3b</strong>-Dokumenten. Sie läuft unter Windows 11 und Linux (Debian, Ubuntu, Mint und Fedora). Alles geschieht auf Ihrem Computer; nur die KI eines externen Dienstes erhält – wenn Sie sie nutzen möchten – Text aus dem Dokument, und die Cloud wird nur verwendet, wenn Sie dort eine Datei öffnen oder speichern.</p>
+  <p>Die Oberfläche gibt es auf <strong>brasilianischem Portugiesisch, europäischem Portugiesisch, Englisch, Spanisch, Französisch und Deutsch</strong>. Sie startet in der Systemsprache (oder auf Englisch, wenn diese keine davon ist) und folgt dem hellen oder dunklen Design des Systems.</p>
+  <div class="dica"><strong>Tipp:</strong> Fahren Sie mit der Maus über eine Schaltfläche, um zu sehen, was sie tut und welche Tastenkombination sie hat.</div>
+</section>
+
+<section id="inicio">
+  <h2>Startbildschirm</h2>
+  <p>Wenn die App ohne Dokument startet, erscheint der Startbildschirm.</p>
+  <figure><img src="img/de/inicio.webp" alt="Startbildschirm mit den zuletzt verwendeten Dateien links und den Schnellwerkzeugen rechts"><figcaption>Startbildschirm: zuletzt verwendete Dateien links, Schnellwerkzeuge rechts.</figcaption></figure>
+  <ul>
+    <li><strong>Zuletzt verwendet (links):</strong> die 20 zuletzt geöffneten Dateien. Klicken Sie auf den Namen, um sie zu öffnen. Gelöschte oder verschobene Dateien verschwinden von selbst aus der Liste. Das <kbd>×</kbd> entfernt eine Datei aus der Liste (die Datei selbst wird nicht gelöscht). Das Feld <em>Suchen</em> filtert die Liste nach Namen.</li>
+    <li><strong>Schnellwerkzeuge (rechts):</strong> Abkürzungen zu den häufigsten Aufgaben. Wenn Sie ein Werkzeug wählen, fragt die App nach der Datei und öffnet direkt das Werkzeug.</li>
+    <li><strong>Seitenleiste:</strong> <em>Datei öffnen</em>, <em>PDF erstellen</em> (Schaltfläche <kbd>+</kbd>), Version, Website, <em>Support</em>, dieses <em>Benutzerhandbuch</em> und die Update-Optionen.</li>
+    <li><strong>Sprache und Design:</strong> ebenfalls in der Seitenleiste. Wählen Sie die Sprache der Oberfläche und das Design <em>Hell</em> oder <em>Dunkel</em>; die Wahl wird gespeichert.</li>
+    <li>Zu den Schnellwerkzeugen gehören <a href="#nuvem">Aus der Cloud öffnen</a> und <a href="#relatorios">KI-Berichte</a>.</li>
+  </ul>
+</section>
+
+<section id="abrir">
+  <h2>Dateien öffnen</h2>
+  <ol>
+    <li>Klicken Sie auf <strong>Datei öffnen</strong> (oder drücken Sie <kbd>Strg</kbd>+<kbd>O</kbd>) und wählen Sie eine oder mehrere Dateien.</li>
+    <li>Sie können Dateien auch in das Fenster <strong>ziehen</strong>.</li>
+    <li>Im Datei-Explorer (Windows) oder im Dateimanager (Linux) <strong>doppelklicken</strong> Sie auf ein PDF oder verwenden <em>Öffnen mit → Meu Leitor e Editor de Arquivos PDF</em>. Ist die App bereits geöffnet, öffnet sich die Datei in einem neuen Tab desselben Fensters.</li>
+  </ol>
+  <p>Jedes Dokument öffnet sich in einem <strong>Tab</strong> oben im Fenster. Der Tab <em>Start</em> führt zum Startbildschirm zurück. Hat das PDF ein Passwort, fragt die App danach.</p>
+  <div class="dica"><strong>Beschädigte Datei?</strong> Ist das PDF beschädigt, versucht die App, es automatisch zu reparieren, und öffnet es als ungespeicherte Änderung. Speichern Sie es unter einem anderen Namen, um die reparierte Version zu behalten.</div>
+</section>
+
+<section id="faixa">
+  <h2>Menüband</h2>
+  <p>Die Werkzeuge befinden sich im <strong>Menüband</strong> oben im Fenster, geordnet in Registerkarten. Klicken Sie auf den Namen einer Registerkarte, um ihre Schaltflächen zu sehen, nach Themen gruppiert.</p>
+  <figure><img src="img/de/visualizador.webp" alt="Geöffnetes Dokument mit der Registerkarte Start des Menübands"><figcaption>Registerkarte <em>Start</em>: Datei, Verlauf, Auswahlwerkzeuge und Dokument.</figcaption></figure>
+  <table>
+    <thead><tr><th>Registerkarte</th><th>Inhalt</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Start</strong></td><td>Öffnen, Speichern, Speichern unter, Cloud, Drucken, Rückgängig, Wiederholen, Auswählen, Text und Bilder bearbeiten, Zeichnen, Dokumenteigenschaften und Suchen.</td></tr>
+      <tr><td><strong>Kommentieren</strong></td><td>Hervorheben, Unterstreichen, Durchstreichen, Markierungsfarbe (acht gängige Farben und <em>Weitere Farben</em>), Kommentar, Kommentarliste, Zeichnen, Rechteck und Ellipse.</td></tr>
+      <tr><td><strong>Bearbeiten</strong></td><td>Text und Bilder bearbeiten, Text hinzufügen, Bild, Link, Kopf- und Fußzeile, Wasserzeichen, Lesezeichen, Feld erstellen, Ausfüllen und Daten exportieren.</td></tr>
+      <tr><td><strong>Seiten</strong></td><td>Nach links und nach rechts drehen, Organisieren, Zuschneiden und Seite löschen.</td></tr>
+      <tr><td><strong>Konvertieren</strong></td><td>Exportieren, Text erkennen (OCR), PDF/X-4, PDF/X-1a, PDF/A-1b, PDF/A-2b, PDF/A-3b, Komprimieren und PDF erstellen.</td></tr>
+      <tr><td><strong>Schützen</strong></td><td>Passwort, Schwärzen, Bereinigen, Vertrauliche Daten, Unterschreiben, Digitales Zertifikat, Signaturen prüfen und Vergleichen.</td></tr>
+      <tr><td><strong>Werkzeuge</strong></td><td>KI-Assistent, Berichte, Übersetzen, Vorlesen, Barrierefreiheit sowie PDF/A und PDF/X.</td></tr>
+    </tbody>
+  </table>
+  <div class="galeria">
+    <figure><img src="img/de/aba-comentar.webp" alt="Registerkarte Kommentieren"><figcaption>Registerkarte Kommentieren</figcaption></figure>
+    <figure><img src="img/de/aba-editar.webp" alt="Registerkarte Bearbeiten"><figcaption>Registerkarte Bearbeiten</figcaption></figure>
+    <figure><img src="img/de/aba-paginas.webp" alt="Registerkarte Seiten"><figcaption>Registerkarte Seiten</figcaption></figure>
+    <figure><img src="img/de/aba-converter.webp" alt="Registerkarte Konvertieren"><figcaption>Registerkarte Konvertieren</figcaption></figure>
+    <figure><img src="img/de/aba-proteger.webp" alt="Registerkarte Schützen"><figcaption>Registerkarte Schützen</figcaption></figure>
+    <figure><img src="img/de/aba-ferramentas.webp" alt="Registerkarte Werkzeuge"><figcaption>Registerkarte Werkzeuge</figcaption></figure>
+  </div>
+  <ul>
+    <li>Die Schaltflächen <strong>Speichern, Rückgängig und Wiederholen</strong> sind immer griffbereit, links neben den Registerkarten.</li>
+    <li>Um Platz zu gewinnen, <strong>reduzieren Sie das Menüband</strong> mit dem Pfeil <kbd>˄</kbd> rechts oder per Doppelklick auf eine Registerkarte. Bei reduziertem Menüband zeigt ein Klick auf eine Registerkarte es wieder an.</li>
+    <li>Die Schaltfläche <strong>?</strong> in der rechten Ecke öffnet dieses Handbuch.</li>
+  </ul>
+</section>
+
+<section id="visualizar">
+  <h2>Lesen und navigieren</h2>
+  <p>Die <strong>Fußleiste</strong> vereint Navigation und Anzeige:</p>
+  <ul>
+    <li><strong>Vorherige / nächste Seite</strong> und das Feld mit der Seitenzahl (Zahl eingeben und <kbd>Eingabe</kbd> drücken).</li>
+    <li><strong>Auswählen</strong> (wählt Text aus und kopiert ihn) und <strong>Hand</strong> (verschiebt die Seite).</li>
+    <li><strong>Lupe:</strong> schwebendes Fenster mit dem vergrößerten Bereich unter dem Mauszeiger (bis 800 %); ein Klick fixiert den Bereich.</li>
+    <li><strong>Vergrößern:</strong> runde Linse, die dem Mauszeiger folgt; <kbd>Strg</kbd> + Mausrad ändert die Vergrößerung.</li>
+    <li><strong>Zoom:</strong> verkleinern, vergrößern, an Breite oder Seite anpassen.</li>
+    <li><strong>Anzeigemodus:</strong> fortlaufend scrollen, Einzelseite oder Doppelseite.</li>
+    <li><strong>Lesemodus</strong> (blendet die Leisten aus) und <strong>Vollbild</strong> (<kbd>F11</kbd>). Mit <kbd>Esc</kbd> beenden.</li>
+  </ul>
+  <figure><img src="img/de/leitura.webp" alt="Dokument im Lesemodus"><figcaption>Lesemodus: nur das Dokument auf dem Bildschirm.</figcaption></figure>
+  <p>Das <strong>Seitenfenster</strong> links zeigt Miniaturansichten der Seiten, Lesezeichen (Gliederung), Anhänge, Kommentare, <a href="#versoes">Versionen</a> und den KI-Bereich. Ziehen Sie seinen Rand, um die Breite zu ändern.</p>
+  <p><strong>Lesezeichen:</strong> Klicken Sie auf ein Lesezeichen, um zu seiner Seite zu springen. Um eines zu erstellen, gehen Sie zur gewünschten Seite und klicken Sie auf <strong>Lesezeichen</strong> (Registerkarte <strong>Bearbeiten</strong>) oder im Seitenfenster auf <strong>Lesezeichen hinzufügen</strong>. Mit den Schaltflächen neben jedem Lesezeichen können Sie es umbenennen, auf die aktuelle Seite setzen, nach oben oder unten verschieben und löschen. Speichern Sie das Dokument, um die Lesezeichen zu behalten.</p>
+</section>
+
+<section id="pesquisar">
+  <h2>Suchen</h2>
+  <ol>
+    <li>Klicken Sie in der Registerkarte <strong>Start</strong> auf <strong>Suchen</strong> (rechts von <em>Dokumenteigenschaften</em>) oder drücken Sie <kbd>Strg</kbd>+<kbd>F</kbd>.</li>
+    <li>Geben Sie das Wort oder den Ausdruck ein. Die Suche unterscheidet weder Akzente noch Groß- und Kleinschreibung.</li>
+    <li>Mit den Pfeilen der Suchleiste, <kbd>Eingabe</kbd> oder <kbd>F3</kbd> gehen Sie von einem Treffer zum nächsten.</li>
+  </ol>
+  <figure><img src="img/de/pesquisar.webp" alt="Suchleiste mit hervorgehobenen Treffern"><figcaption>Die Treffer werden auf den Seiten hervorgehoben.</figcaption></figure>
+</section>
+
+<section id="propriedades">
+  <h2>Dokumenteigenschaften</h2>
+  <p>Klicken Sie in der Registerkarte <strong>Start</strong> auf <strong>Dokumenteigenschaften</strong>, um Titel, Autor, Betreff, Stichwörter, Datumsangaben, PDF-Version, Seitenzahl, Dateigröße, Sicherheit und PDF/A-Konformität zu sehen.</p>
+  <figure><img src="img/de/propriedades.webp" alt="Fenster Dokumenteigenschaften"><figcaption>Dokumenteigenschaften.</figcaption></figure>
+</section>
+
+<section id="salvar">
+  <h2>Speichern, rückgängig machen und drucken</h2>
+  <ul>
+    <li><strong>Speichern</strong> (<kbd>Strg</kbd>+<kbd>S</kbd>) schreibt die Änderungen in die Datei selbst. <strong>Speichern unter</strong> (<kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>S</kbd>) erstellt eine neue Datei.</li>
+    <li><strong>Rückgängig</strong> (<kbd>Strg</kbd>+<kbd>Z</kbd>) und <strong>Wiederholen</strong> (<kbd>Strg</kbd>+<kbd>Y</kbd>) gelten für alle noch nicht gespeicherten Bearbeitungen.</li>
+    <li>Beim Schließen eines geänderten Dokuments fragt die App, ob Sie speichern möchten.</li>
+  </ul>
+  <h3>Drucken</h3>
+  <ol>
+    <li>Klicken Sie auf <strong>Drucken</strong> (<kbd>Strg</kbd>+<kbd>P</kbd>).</li>
+    <li>Wählen Sie die Seiten (alle, die aktuelle oder einen Bereich wie <code>1-3, 5</code>), wie viele Seiten pro Blatt und ob Kommentare und Markierungen gedruckt werden sollen.</li>
+    <li>Klicken Sie auf <strong>Drucken</strong>: Wählen Sie im Druckfenster des Systems den Drucker, die Anzahl der Kopien und den beidseitigen Druck.</li>
+  </ol>
+  <figure><img src="img/de/imprimir.webp" alt="Druckoptionen"><figcaption>Druckoptionen.</figcaption></figure>
+</section>
+
+<section id="versoes">
+  <h2>Versionsverlauf</h2>
+  <p>Die App kann Kopien des Dokuments aufbewahren, damit Sie zu einer früheren Version zurückkehren können.</p>
+  <ul>
+    <li>Öffnen Sie im Seitenfenster die Registerkarte <strong>Versionen</strong>. Aktivieren Sie <em>Bei jedem Speichern eine Version erstellen</em> oder klicken Sie auf <strong>Version erstellen</strong>, mit einer optionalen Beschreibung.</li>
+    <li>Für jede Version können Sie <strong>eine Kopie öffnen</strong>, sie mit dem aktuellen Dokument <strong>vergleichen</strong>, <strong>eine Kopie</strong> an anderer Stelle <strong>speichern</strong>, sie <strong>wiederherstellen</strong> oder <strong>löschen</strong>.</li>
+    <li>Wiederherstellen löscht nie etwas: Der aktuelle Inhalt bleibt im Verlauf, und die Wiederherstellung wird zu einer neuen Version.</li>
+    <li>Jede Version wird mit einem Prüfcode (SHA-256) kontrolliert; eine beschädigte Kopie wird gemeldet, ohne die anderen zu beeinträchtigen.</li>
+  </ul>
+</section>
+
+<section id="nuvem">
+  <h2>Cloud: OneDrive, Google Drive und Dropbox</h2>
+  <ol>
+    <li>Klicken Sie auf dem Startbildschirm auf <strong>Aus der Cloud öffnen</strong>. Um ein geöffnetes Dokument zu speichern, verwenden Sie <strong>Cloud</strong> in der Registerkarte <strong>Start</strong>.</li>
+    <li>Klicken Sie beim gewünschten Dienst auf <strong>Verbinden</strong>. Die Website des Dienstes öffnet sich im Browser, damit Sie den Zugriff erlauben; die App sieht Ihr Passwort nie. Kehren Sie danach zur App zurück.</li>
+    <li>Durchsuchen Sie die Ordner und klicken Sie auf das PDF, um es zu öffnen, oder wählen Sie den Ordner und klicken Sie auf <strong>Hochladen</strong>, um zu speichern.</li>
+  </ol>
+  <p>Eine aus der Cloud geöffnete Datei bleibt mit ihr <strong>verknüpft</strong>: Nach dem Speichern aktualisiert <strong>Änderungen hochladen</strong> die Datei in der Cloud. Hat jemand anderes die Datei in der Cloud inzwischen geändert, wird <strong>nichts überschrieben</strong>: Wählen Sie <em>Meine Version als Kopie speichern</em>, <em>Mit der Cloud-Version vergleichen</em> oder <em>Die Cloud-Version öffnen</em>.</p>
+  <div class="dica">In Google Drive sieht die App nur die Dateien, die sie selbst erstellt oder geöffnet hat. <strong>Trennen</strong> entfernt den Zugriff dieses Computers.</div>
+</section>
+
+<section id="comentar">
+  <h2>Kommentieren und markieren</h2>
+  <figure><img src="img/de/aba-comentar.webp" alt="Registerkarte Kommentieren"><figcaption>Registerkarte <em>Kommentieren</em>.</figcaption></figure>
+  <h3>Hervorheben, unterstreichen und durchstreichen</h3>
+  <ol>
+    <li>Wählen Sie mit dem Werkzeug <strong>Auswählen</strong> eine Textstelle im Dokument aus.</li>
+    <li>Klicken Sie in der Registerkarte <strong>Kommentieren</strong> auf <strong>Hervorheben</strong>, <strong>Unterstreichen</strong> oder <strong>Durchstreichen</strong>.</li>
+    <li>Um die Farbe zu ändern, verwenden Sie vor dem Markieren <strong>Farbe</strong>.</li>
+  </ol>
+  <h3>Kommentare (Notizen)</h3>
+  <ol>
+    <li>Klicken Sie auf <strong>Kommentar</strong> und dann auf die Stelle der Seite, an der die Notiz stehen soll.</li>
+    <li>Schreiben Sie den Text und bestätigen Sie.</li>
+    <li><strong>Kommentarliste</strong> öffnet im Seitenfenster alle Kommentare des Dokuments; klicken Sie auf einen, um dorthin zu springen, oder löschen Sie die, die Sie nicht mehr brauchen.</li>
+  </ol>
+  <figure><img src="img/de/comentarios.webp" alt="Kommentarliste im Seitenfenster"><figcaption>Kommentarliste.</figcaption></figure>
+  <h3>Zeichnungen und Formen</h3>
+  <p><strong>Zeichnen</strong> erzeugt Freihandstriche. <strong>Rechteck</strong> und <strong>Ellipse</strong> zeichnen Formen: Klicken und ziehen Sie auf der Seite. Klicken Sie erneut auf die Schaltfläche, um zur Auswahl zurückzukehren.</p>
+</section>
+
+<section id="editar">
+  <h2>Text und Bilder bearbeiten</h2>
+  <ol>
+    <li>Klicken Sie in der Registerkarte <strong>Bearbeiten</strong> (oder <strong>Start</strong>) auf <strong>Text und Bilder bearbeiten</strong>. Texte und Bilder der Seite erhalten einen Rahmen.</li>
+    <li>Klicken Sie auf einen Text, um ihn zu ändern. In der erscheinenden Leiste ändern Sie Schriftart, Größe und Farbe.</li>
+    <li>Klicken Sie auf ein Bild, um es zu verschieben, in der Größe zu ändern, zu ersetzen oder zu löschen.</li>
+    <li><strong>Text hinzufügen</strong> erstellt dort, wo Sie klicken, ein neues Textfeld.</li>
+    <li><strong>Bild</strong> fügt ein Bild ein: Klicken (oder ziehen) Sie auf der Seite und wählen Sie die Datei.</li>
+  </ol>
+  <figure><img src="img/de/editar-texto.webp" alt="Text und Bilder bearbeiten"><figcaption>Text und Bilder bearbeiten.</figcaption></figure>
+  <div class="dica">Ist das Dokument gegen Änderungen geschützt, sind die Bearbeitungsschaltflächen deaktiviert. Entfernen Sie den Schutz unter <a href="#proteger">Passwort</a> (das Besitzerpasswort ist erforderlich).</div>
+</section>
+
+<section id="inserir">
+  <h2>Links, Kopfzeile und Wasserzeichen</h2>
+  <h3>Link</h3>
+  <p>Wählen Sie einen Text aus (optional) und klicken Sie in der Registerkarte <strong>Bearbeiten</strong> auf <strong>Link</strong>. Zeichnen Sie dann den Linkbereich auf der Seite und geben Sie die Adresse (<code>https://</code> oder <code>mailto:</code>) oder die Nummer der Zielseite an.</p>
+  <h3>Kopfzeile, Fußzeile und Seitenzahlen</h3>
+  <ol>
+    <li>Klicken Sie auf <strong>Kopf- und Fußzeile</strong>.</li>
+    <li>Füllen Sie die gewünschten Positionen aus (oben oder unten, links, Mitte oder rechts). Verwenden Sie <code>{n}</code> für die Seitenzahl, <code>{total}</code> für die Gesamtzahl und <code>{data}</code> für das Datum.</li>
+    <li>Stellen Sie Rand, Schriftart, Größe und erste Zahl ein und wenden Sie sie an.</li>
+  </ol>
+  <figure><img src="img/de/cabecalho.webp" alt="Kopfzeile, Fußzeile und Seitenzahlen"><figcaption>Kopfzeile, Fußzeile und Seitenzahlen.</figcaption></figure>
+  <h3>Wasserzeichen</h3>
+  <p>Klicken Sie auf <strong>Wasserzeichen</strong>, geben Sie den Text ein (zum Beispiel <em>ENTWURF</em> oder <em>VERTRAULICH</em>), wählen Sie Deckkraft, Winkel, Position und Seiten und wenden Sie es an.</p>
+  <figure><img src="img/de/marca.webp" alt="Wasserzeichen"><figcaption>Wasserzeichen.</figcaption></figure>
+</section>
+
+<section id="formularios">
+  <h2>Formulare</h2>
+  <h3>Ausfüllen</h3>
+  <p>Klicken Sie in PDF-Formularen auf <strong>Ausfüllen</strong> (Registerkarte <strong>Bearbeiten</strong>) und tippen Sie in die Felder. Speichern Sie, um die Antworten zu behalten. <strong>Daten exportieren</strong> schreibt die Antworten in eine XFDF-Datei; das Öffnen einer FDF- oder XFDF-Datei füllt das zugehörige PDF aus.</p>
+  <h3>Felder erstellen</h3>
+  <ol>
+    <li>Klicken Sie auf <strong>Feld erstellen</strong> und zeichnen Sie das Feld auf der Seite.</li>
+    <li>Wählen Sie den Typ: Text, Kontrollkästchen, Optionsfeld, Dropdown-Liste oder Signatur.</li>
+    <li>Vergeben Sie einen Namen und einen Anfangswert und legen Sie fest, ob es ein Pflichtfeld ist. Textfelder können mehrere Zeilen oder eine automatische Berechnung (Summe, Durchschnitt usw.) haben.</li>
+  </ol>
+</section>
+
+<section id="paginas">
+  <h2>Seiten</h2>
+  <figure><img src="img/de/aba-paginas.webp" alt="Registerkarte Seiten"><figcaption>Registerkarte <em>Seiten</em>.</figcaption></figure>
+  <ul>
+    <li><strong>Nach links / nach rechts drehen:</strong> dreht die aktuelle Seite.</li>
+    <li><strong>Seite löschen:</strong> entfernt die aktuelle Seite (mit Rückfrage).</li>
+    <li><strong>Zuschneiden:</strong> blendet die Ränder einer Seite oder aller Seiten aus, in Millimetern.</li>
+  </ul>
+  <figure><img src="img/de/cortar.webp" alt="Ränder zuschneiden"><figcaption>Ränder zuschneiden.</figcaption></figure>
+  <h3>Seiten organisieren</h3>
+  <ol>
+    <li>Klicken Sie auf <strong>Organisieren</strong>. Die Miniaturansichten aller Seiten erscheinen.</li>
+    <li>Klicken Sie, um Seiten zu markieren (mit <kbd>Strg</kbd> oder <kbd>Umschalt</kbd> mehrere), und <strong>ziehen</strong> Sie sie, um die Reihenfolge zu ändern (oder <kbd>Alt</kbd>+Pfeiltasten).</li>
+    <li>Mit den Schaltflächen können Sie drehen, löschen, duplizieren, eine leere Seite einfügen, Seiten aus einem anderen PDF einfügen, ersetzen, die markierten Seiten in eine neue Datei <strong>extrahieren</strong> oder das Dokument in mehrere Dateien <strong>aufteilen</strong>.</li>
+    <li>Klicken Sie auf <strong>Anwenden</strong>.</li>
+  </ol>
+  <figure><img src="img/de/organizar.webp" alt="Seiten organisieren"><figcaption>Seiten organisieren.</figcaption></figure>
+</section>
+
+<section id="exportar">
+  <h2>Exportieren und konvertieren</h2>
+  <ol>
+    <li>Klicken Sie in der Registerkarte <strong>Konvertieren</strong> auf <strong>Exportieren</strong>.</li>
+    <li>Wählen Sie das Format: Word (.docx oder .doc), Excel (.xlsx), PowerPoint (.pptx), Rich Text (.rtf), HTML-Seite, reiner Text oder PNG-, JPEG- und TIFF-Bilder.</li>
+    <li>Wählen Sie bei Bildern die Auflösung und die Seiten. Bestätigen Sie und wählen Sie den Speicherort.</li>
+  </ol>
+  <figure><img src="img/de/exportar.webp" alt="Exportieren"><figcaption>In andere Formate exportieren.</figcaption></figure>
+  <p>Der Export nach Word analysiert das Seitenlayout mit einem KI-Modell, das auf dem Computer selbst läuft, ohne etwas ins Internet zu senden.</p>
+</section>
+
+<section id="pdfa">
+  <h2>PDF/A und PDF/X</h2>
+  <p>PDF/A ist das Format, um Dokumente viele Jahre aufzubewahren. Klicken Sie in der Registerkarte <strong>Konvertieren</strong> auf die gewünschte Stufe (<strong>PDF/A-1b</strong>, <strong>PDF/A-2b</strong> oder <strong>PDF/A-3b</strong>), dann auf <strong>Kopie speichern</strong>, und wählen Sie den Speicherort. Schriften werden eingebettet, Skripte und automatische Aktionen entfernt und die Datei an die Norm angepasst. Ist <a href="https://verapdf.org/">veraPDF</a> auf dem Computer installiert, wird die Kopie am Ende validiert, und die App meldet, ob sie konform ist, oder listet die nicht erfüllten Regeln auf. Ohne veraPDF weist die App darauf hin, dass die Kopie nicht validiert wurde.</p>
+  <figure><img src="img/de/pdfa.webp" alt="Als PDF/A speichern"><figcaption>Als PDF/A speichern.</figcaption></figure>
+  <p><strong>PDF/X</strong> ist das Format, das Druckereien verlangen. Die Schaltflächen <strong>PDF/X-4</strong> und <strong>PDF/X-1a</strong> in derselben Registerkarte speichern eine Kopie mit in CMYK umgewandelten Farben, eingebetteten Schriften und auf die Seite gezeichneten Anmerkungen; bei PDF/X-1a wird die Transparenz reduziert. Am Ende prüft die App die wichtigsten Anforderungen der Kopie; bei einer formalen Anforderung prüfen Sie das Ergebnis mit dem Preflight der Druckerei.</p>
+</section>
+
+<section id="ocr">
+  <h2>Scannen und OCR</h2>
+  <p>OCR erkennt den Text gescannter Seiten (Bilder) und macht sie durchsuchbar, auswählbar und bearbeitbar.</p>
+  <ol>
+    <li>Klicken Sie in der Registerkarte <strong>Konvertieren</strong> auf <strong>Text erkennen (OCR)</strong>.</li>
+    <li>Wählen Sie <em>Alle Seiten</em> oder nur die aktuelle Seite. Der Text wird auf Portugiesisch und Englisch gelesen; Seiten, die bereits Text enthalten, werden übersprungen.</li>
+    <li>Klicken Sie auf <strong>Erkennen</strong>. Speichern Sie danach das Dokument.</li>
+  </ol>
+  <figure><img src="img/de/ocr.webp" alt="Scannen und OCR"><figcaption>Scannen und OCR.</figcaption></figure>
+</section>
+
+<section id="compactar">
+  <h2>Komprimieren</h2>
+  <p>Klicken Sie in der Registerkarte <strong>Konvertieren</strong> auf <strong>Komprimieren</strong> und wählen Sie die Qualität: <em>Bildschirm</em> (kleinste Datei), <em>Lesen</em> (ausgewogen) oder <em>Druck</em> (beste Qualität). Die App zeigt die Größe vorher und nachher; speichern Sie, um das Ergebnis zu behalten.</p>
+  <figure><img src="img/de/compactar.webp" alt="Komprimieren"><figcaption>Das Dokument komprimieren.</figcaption></figure>
+</section>
+
+<section id="criar">
+  <h2>PDFs erstellen und zusammenführen</h2>
+  <ol>
+    <li>Klicken Sie auf <strong>PDF erstellen</strong> (Registerkarte <strong>Konvertieren</strong> oder Schaltfläche <kbd>+</kbd> auf dem Startbildschirm).</li>
+    <li>Klicken Sie auf <strong>Dateien hinzufügen</strong> und wählen Sie Bilder (JPG, PNG, TIFF), Fotos von Dokumenten, Texte, Word-, Excel- und PowerPoint-Dateien oder andere PDFs. Die Reihenfolge der Liste ist die Reihenfolge der Seiten; ziehen Sie zum Umsortieren.</li>
+    <li>Sind Bilder in der Liste, aktivieren Sie bei Fotos von Dokumenten <em>Bilder als gescannte Dokumente behandeln</em>: Die App schneidet die Ränder zu, korrigiert die Perspektive und verbessert die Farben (Farbe oder Graustufen).</li>
+    <li>Klicken Sie auf <strong>Aus den Dateien erstellen</strong> und wählen Sie den Speicherort.</li>
+    <li>Um eine Webseite in ein PDF umzuwandeln, geben Sie die Adresse unter <em>Adresse einer Webseite</em> ein und klicken Sie auf <strong>Seite konvertieren</strong>. <strong>Leeres PDF</strong> erstellt ein leeres Dokument.</li>
+  </ol>
+  <figure><img src="img/de/criar.webp" alt="PDF erstellen"><figcaption>Ein PDF aus mehreren Dateien erstellen.</figcaption></figure>
+  <p>Zum <strong>Zusammenführen von PDFs</strong> verwenden Sie das Schnellwerkzeug <em>PDFs kombinieren</em> auf dem Startbildschirm. Die Konvertierung von Office-Dateien nutzt LibreOffice oder unter Windows Microsoft Office, falls eines davon installiert ist.</p>
+</section>
+
+<section id="proteger">
+  <h2>Passwort und Berechtigungen</h2>
+  <ol>
+    <li>Klicken Sie in der Registerkarte <strong>Schützen</strong> auf <strong>Passwort</strong>.</li>
+    <li>Legen Sie bei Bedarf ein <strong>Passwort zum Öffnen</strong> und das <strong>Besitzerpasswort</strong> fest.</li>
+    <li>Markieren Sie, was erlaubt ist: drucken, kopieren, ändern, kommentieren und Formulare ausfüllen.</li>
+    <li>Klicken Sie auf <strong>Schützen</strong> und speichern Sie. Die Verschlüsselung ist AES-256.</li>
+  </ol>
+  <figure><img src="img/de/proteger.webp" alt="Mit Passwort schützen"><figcaption>Mit Passwort schützen.</figcaption></figure>
+  <p>Um den Schutz von Ihrem Dokument zu entfernen, öffnen Sie es mit dem Passwort, klicken Sie auf <strong>Passwort</strong> und verwenden Sie <strong>Ohne Schutz speichern</strong>.</p>
+  <div class="aviso">Bewahren Sie Ihre Passwörter gut auf: Sie können nicht wiederhergestellt werden.</div>
+</section>
+
+<section id="tarja">
+  <h2>Informationen schwärzen</h2>
+  <p>Das Schwärzen löscht den markierten Inhalt tatsächlich: Text und Bilder unter der Schwärzung werden aus der Datei entfernt, nicht nur abgedeckt.</p>
+  <ol>
+    <li>Klicken Sie in der Registerkarte <strong>Schützen</strong> auf <strong>Schwärzen</strong>.</li>
+    <li>Ziehen Sie über die zu löschenden Bereiche. Um alle Vorkommen eines Wortes auf einmal zu markieren, geben Sie es in das Feld <em>Alle Vorkommen markieren von…</em> ein und klicken Sie auf <strong>Markieren</strong>. <em>Markierungen löschen</em> beginnt von vorn.</li>
+    <li>Wählen Sie, wie gelöscht wird (mit der Hintergrundfarbe oder mit einem schwarzen Balken), klicken Sie auf <strong>Anwenden</strong> und speichern Sie.</li>
+  </ol>
+  <figure><img src="img/de/tarja.webp" alt="Informationen schwärzen"><figcaption>Schwärzungsleiste.</figcaption></figure>
+</section>
+
+<section id="higienizar">
+  <h2>Verborgene Informationen entfernen</h2>
+  <p>Bevor Sie ein Dokument weitergeben, klicken Sie auf <strong>Bereinigen</strong> (Registerkarte <strong>Schützen</strong>), um Metadaten (Autor, Programm, Datumsangaben), Anhänge, Skripte, verborgene Ebenen, Miniaturansichten und in der Datei gespeicherte frühere Versionen zu entfernen. Das Fenster listet auf, was gefunden wurde. Aktivieren Sie bei Bedarf <em>Auch Kommentare, Markierungen und Lesezeichen entfernen</em> und klicken Sie auf <strong>Jetzt entfernen</strong>. Normale Links bleiben erhalten.</p>
+  <figure><img src="img/de/higienizar.webp" alt="Verborgene Informationen entfernen"><figcaption>Verborgene Informationen entfernen.</figcaption></figure>
+</section>
+
+<section id="assinar">
+  <h2>Einfache Unterschrift</h2>
+  <ol>
+    <li>Klicken Sie in der Registerkarte <strong>Schützen</strong> auf <strong>Unterschreiben</strong>.</li>
+    <li>Wählen Sie <strong>Zeichnen</strong> (mit Maus oder Stift), <strong>Eintippen</strong> des Namens oder ein <strong>Bild</strong> Ihrer Unterschrift.</li>
+    <li>Speichern Sie sie bei Bedarf als Vorlage, um sie erneut zu verwenden.</li>
+    <li>Klicken Sie auf <strong>Verwenden</strong> und dann auf die Seite (oder ziehen Sie), um die Unterschrift zu platzieren. Speichern Sie.</li>
+  </ol>
+  <figure><img src="img/de/assinatura.webp" alt="Einfache Unterschrift"><figcaption>Einfache elektronische Unterschrift.</figcaption></figure>
+  <div class="dica">Die einfache Unterschrift ist ein Bild auf der Seite. Für rechtliche Gültigkeit mit einem qualifizierten Zertifikat verwenden Sie die <a href="#certificado">Signatur mit digitalem Zertifikat</a>.</div>
+</section>
+
+<section id="certificado">
+  <h2>Signatur mit digitalem Zertifikat</h2>
+  <ol>
+    <li>Klicken Sie in der Registerkarte <strong>Schützen</strong> auf <strong>Digitales Zertifikat</strong>.</li>
+    <li>Wählen Sie die Herkunft des Zertifikats: <strong>A1-Datei (.pfx oder .p12)</strong> mit Passwort, <strong>Windows-Zertifikatspeicher</strong> oder <strong>A3-Token/Smartcard</strong> (PKCS#11, mit PIN).</li>
+    <li>Geben Sie optional Grund, Ort und die Adresse eines <strong>Zeitstempel</strong>-Dienstes an (gesendet wird nur ein Hashwert der Signatur, nie das Dokument) und aktivieren Sie <em>Daten für die Langzeitvalidierung speichern</em>.</li>
+    <li>Legen Sie fest, wo das Signaturfeld auf der Seite liegt, klicken Sie auf <strong>Signieren…</strong> und wählen Sie, wo die signierte Kopie gespeichert wird.</li>
+  </ol>
+  <figure><img src="img/de/certificado.webp" alt="Mit digitalem Zertifikat signieren"><figcaption>Mit digitalem Zertifikat signieren (PAdES).</figcaption></figure>
+</section>
+
+<section id="validar">
+  <h2>Signaturen prüfen</h2>
+  <p>Klicken Sie auf <strong>Signaturen prüfen</strong> (Registerkarte <strong>Schützen</strong>). Für jede Signatur zeigt die App, wer wann unterschrieben hat, ob das Dokument danach geändert wurde und ob die Zertifikatskette vom System als vertrauenswürdig eingestuft wird.</p>
+  <figure><img src="img/de/validar.webp" alt="Signaturen prüfen"><figcaption>Digitale Signaturen prüfen.</figcaption></figure>
+</section>
+
+<section id="comparar">
+  <h2>Dateien vergleichen</h2>
+  <ol>
+    <li>Klicken Sie bei geöffnetem Dokument auf <strong>Vergleichen</strong> (Registerkarte <strong>Schützen</strong>).</li>
+    <li>Wählen Sie das andere PDF.</li>
+    <li>Die App listet hinzugefügten und entfernten Text sowie Unterschiede bei Bildern und Formatierung auf, Seite für Seite, auf den Seiten hervorgehoben.</li>
+  </ol>
+  <figure><img src="img/de/comparar.webp" alt="Dateien vergleichen"><figcaption>Zwei PDFs vergleichen.</figcaption></figure>
+</section>
+
+<section id="ia">
+  <h2>KI-Assistent</h2>
+  <p>Der KI-Assistent fasst Dokumente zusammen, findet wichtige Informationen und beantwortet Fragen zum Inhalt. Er ist optional und verwendet Ihren eigenen Schlüssel für einen dieser Dienste: <strong>Claude</strong> (Anthropic), <strong>ChatGPT</strong> (OpenAI) oder <strong>DeepSeek</strong>.</p>
+  <ol>
+    <li>Klicken Sie in der Registerkarte <strong>Werkzeuge</strong> auf <strong>KI-Assistent</strong>. Der KI-Bereich öffnet sich im Seitenfenster.</li>
+    <li>Wählen Sie beim ersten Mal den Dienst und fügen Sie Ihren API-Schlüssel ein. Der Schlüssel wird im Passworttresor des Systems gespeichert.</li>
+    <li>Klicken Sie auf <strong>Dokument zusammenfassen</strong> oder <strong>Wichtige Informationen</strong>, oder geben Sie eine Frage in das Feld <em>Frage zum Dokument</em> ein.</li>
+    <li>Zitate wie <em>[p. 3]</em> sind anklickbar: Sie führen zur Seite und heben die zitierte Stelle hervor.</li>
+  </ol>
+  <figure><img src="img/de/ia.webp" alt="KI-Assistent im Seitenfenster"><figcaption>KI-Assistent.</figcaption></figure>
+  <div class="aviso">Bei einem Online-Dienst wird der Text des Dokuments an den gewählten KI-Dienst gesendet. Verwenden Sie ihn nicht mit Dokumenten, die Ihren Computer nicht verlassen dürfen.</div>
+  <p><strong>Lokales Modell:</strong> Wählen Sie <strong>Local</strong> als Dienst, um ein Modell zu verwenden, das auf Ihrem Computer läuft – ohne Internet und ohne Schlüssel. Ist <a href="https://ollama.com/">Ollama</a> nicht installiert, klicken Sie auf <strong>Ollama installieren</strong>: Die App schlägt ein für den Arbeitsspeicher des Computers passendes Modell vor, zeigt die Downloadgröße und installiert nach Ihrer Bestätigung Ollama und lädt das Modell herunter (unter Linux öffnet sie ein Terminal, das nach Ihrem Passwort fragt). Ist Ollama geschlossen, verwenden Sie <strong>Ollama öffnen</strong>; fehlt das Modell, <strong>Modell herunterladen</strong>. Beim Speichern der Einstellungen wird die Verbindung getestet. Nur Adressen dieses Computers werden akzeptiert.</p>
+  <p>Das vorgeschlagene Modell hängt vom Arbeitsspeicher ab: <code>llama3.2:1b</code> unter 8 GB, <code>llama3.2:3b</code> von 8 bis 15 GB und <code>llama3.1:8b</code> ab 16 GB (oder mit einer Grafikkarte mit 8 GB). Bei weniger als 4 GB warnt die App, dass die lokale KI sehr langsam sein kann. Unter Windows wird das offizielle Installationsprogramm von ollama.com heruntergeladen und nur verwendet, wenn es die digitale Signatur von Ollama trägt.</p>
+  <figure><img src="img/de/ia-local.webp" alt="Einstellungen des lokalen Modells (Ollama)"><figcaption>Lokales Modell (Ollama).</figcaption></figure>
+  <p>Die Antworten kommen in der Sprache der Oberfläche.</p>
+</section>
+
+<section id="relatorios">
+  <h2>KI-Berichte</h2>
+  <p>Erstellt einen Bericht über mehrere PDFs auf einmal, wobei jede Aussage mit der Textstelle verknüpft ist, aus der sie stammt. Das Fenster nimmt fast den ganzen Bildschirm ein, damit sich der Bericht bequem lesen lässt.</p>
+  <ol>
+    <li>Klicken Sie auf <strong>Berichte</strong> (Registerkarte <strong>Werkzeuge</strong> oder Schnellwerkzeuge des Startbildschirms).</li>
+    <li>Erstellen Sie eine <strong>Sammlung</strong>, fügen Sie die PDFs hinzu und klicken Sie auf <strong>Indizieren</strong>. Der Index bleibt auf Ihrem Computer; gescannte Seiten durchlaufen die OCR.</li>
+    <li>Wählen Sie die <strong>Berichtsart</strong> (Zusammenfassung, Chronologie, Vergleich, Risiken, offene Punkte und Fristen, Beträge, Personen und Unternehmen, Empfehlungen oder frei) und schreiben Sie, was er behandeln soll.</li>
+    <li>Klicken Sie auf <strong>Abschnitte auswählen</strong>. Die App zeigt, wie viele Abschnitte und Zeichen aus welchen Dokumenten gesendet werden; nur diese Abschnitte werden gesendet, nie ganze Dokumente.</li>
+    <li>Klicken Sie auf <strong>Senden und erstellen</strong>. Die Zitate <em>[T1]</em>, <em>[T2]</em>… zeigen den Abschnitt und öffnen das Dokument auf der Seite.</li>
+    <li>Während die App indiziert, Abschnitte auswählt, erstellt oder speichert, zeigt ein sich drehendes Symbol, was gerade läuft.</li>
+    <li>Speichern Sie den Bericht als Markdown, HTML, <strong>Word (DOCX)</strong> oder <strong>PDF</strong>.</li>
+  </ol>
+  <figure><img src="img/de/relatorios.webp" alt="Fenster KI-Berichte mit den Sammlungen links"><figcaption>KI-Berichte.</figcaption></figure>
+  <div class="aviso">Prüfen Sie die Zitate, bevor Sie den Bericht verwenden. Zitate, die keinen gesendeten Abschnitten entsprechen, werden entfernt und gemeldet.</div>
+</section>
+
+<section id="traducao">
+  <h2>Intelligente Übersetzung</h2>
+  <p>Übersetzt das geöffnete Dokument und erzeugt ein <strong>neues PDF</strong>, mit jedem Text an der Stelle des Originals. Die Originaldatei bleibt unverändert.</p>
+  <ol>
+    <li>Klicken Sie in der Registerkarte <strong>Werkzeuge</strong> auf <strong>Übersetzen</strong>.</li>
+    <li>Wählen Sie die Ausgangssprache (oder <em>Automatisch erkennen</em>) und die Zielsprache.</li>
+    <li>Tragen Sie im <strong>Glossar</strong> die Begriffe ein, die immer gleich übersetzt werden sollen (gilt für das Sprachpaar).</li>
+    <li>Klicken Sie auf <strong>Übersetzen</strong>. Bereits freigegebene Blöcke kommen aus dem <strong>Übersetzungsspeicher</strong>, ohne erneutes Senden.</li>
+    <li>Prüfen Sie: Blöcke mit Warnungen (Zahlen, Adressen oder Glossarbegriffe, die vom Original abweichen) sind markiert. Korrigieren Sie den Text und klicken Sie auf <strong>Freigeben</strong>.</li>
+    <li>Klicken Sie auf <strong>Übersetztes PDF erstellen</strong> und wählen Sie den Speicherort. Passt die Übersetzung in einen Bereich nicht hinein, nennt die App die zu prüfenden Seiten.</li>
+  </ol>
+  <div class="aviso">Dies ist eine maschinelle Übersetzung zur Überprüfung; sie ersetzt keine beglaubigte Übersetzung.</div>
+</section>
+
+<section id="confidenciais">
+  <h2>Vertrauliche Daten</h2>
+  <p>Klicken Sie auf <strong>Vertrauliche Daten</strong> (Registerkarte <strong>Schützen</strong> oder KI-Bereich des Seitenfensters). Brasilianische CPF-, CNPJ- und RG-Nummern, Karten, E-Mail-Adressen, Telefonnummern, Postleitzahlen und Bankdaten werden auf dem Computer selbst gefunden; Namen und Adressen können mit der KI gesucht werden. Jeder Eintrag führt zur hervorgehobenen Stelle im Dokument, und die Liste kann auf einmal an die <a href="#tarja">Schwärzung</a> übergeben werden.</p>
+</section>
+
+<section id="voz">
+  <h2>Vorlesen</h2>
+  <p>Klicken Sie auf <strong>Vorlesen</strong> (Registerkarte <strong>Werkzeuge</strong>). Das Vorlesen beginnt auf der aktuellen Seite (oder beim ausgewählten Text) mit einer in der App enthaltenen neuronalen portugiesischen Stimme; die gelesene Stelle wird hervorgehoben. Mit der erscheinenden Leiste können Sie pausieren, vorspringen, die Geschwindigkeit ändern oder stoppen.</p>
+</section>
+
+<section id="acessibilidade">
+  <h2>Barrierefreiheit</h2>
+  <p>Klicken Sie auf <strong>Barrierefreiheit</strong> (Registerkarte <strong>Werkzeuge</strong>), um das Dokument nach der Norm PDF/UA zu prüfen: Sprache, Titel, Alternativtext der Bilder, Struktur (Tags) und Lesereihenfolge. Die App behebt häufige Probleme, versieht die Struktur automatisch mit Tags und ermöglicht das Bearbeiten der Tags und der Lesereihenfolge.</p>
+  <figure><img src="img/de/acessibilidade.webp" alt="Prüfung der Barrierefreiheit"><figcaption>Prüfung der Barrierefreiheit.</figcaption></figure>
+  <p>Die Oberfläche der App selbst lässt sich allein mit der Tastatur (<kbd>Tab</kbd>, Pfeiltasten, <kbd>Eingabe</kbd> und <kbd>Esc</kbd>) und mit Bildschirmlesern bedienen.</p>
+</section>
+
+<section id="padroes">
+  <h2>PDF/A und PDF/X prüfen</h2>
+  <p>Klicken Sie auf <strong>PDF/A und PDF/X</strong> (Registerkarte <strong>Werkzeuge</strong>), um zu prüfen, ob das Dokument die Normen für die Archivierung (PDF/A) oder die Druckproduktion (PDF/X) erfüllt, mit einer Liste der gefundenen Probleme.</p>
+  <figure><img src="img/de/padroes.webp" alt="Normen prüfen"><figcaption>PDF/A und PDF/X prüfen.</figcaption></figure>
+</section>
+
+<section id="atalhos">
+  <h2>Tastenkombinationen</h2>
+  <table>
+    <thead><tr><th>Tastenkombination</th><th>Aktion</th></tr></thead>
+    <tbody>
+      <tr><td><kbd>Strg</kbd>+<kbd>O</kbd></td><td>Datei öffnen</td></tr>
+      <tr><td><kbd>Strg</kbd>+<kbd>S</kbd></td><td>Speichern</td></tr>
+      <tr><td><kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>S</kbd></td><td>Speichern unter</td></tr>
+      <tr><td><kbd>Strg</kbd>+<kbd>P</kbd></td><td>Drucken</td></tr>
+      <tr><td><kbd>Strg</kbd>+<kbd>Z</kbd> / <kbd>Strg</kbd>+<kbd>Y</kbd></td><td>Rückgängig / Wiederholen</td></tr>
+      <tr><td><kbd>Strg</kbd>+<kbd>F</kbd></td><td>Suchen</td></tr>
+      <tr><td><kbd>F3</kbd></td><td>Nächster Suchtreffer</td></tr>
+      <tr><td><kbd>Strg</kbd>+<kbd>+</kbd> / <kbd>Strg</kbd>+<kbd>-</kbd> / <kbd>Strg</kbd>+<kbd>0</kbd></td><td>Vergrößern / verkleinern / Originalgröße</td></tr>
+      <tr><td><kbd>←</kbd> <kbd>→</kbd>, <kbd>Bild auf</kbd> <kbd>Bild ab</kbd></td><td>Vorherige / nächste Seite</td></tr>
+      <tr><td><kbd>Pos1</kbd> / <kbd>Ende</kbd></td><td>Erste / letzte Seite</td></tr>
+      <tr><td><kbd>F11</kbd></td><td>Vollbild</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Schließt Fenster, beendet Lesemodus und Vollbild</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="atualizacoes">
+  <h2>Updates</h2>
+  <p>Die App sucht beim Start nach neuen Versionen und meldet sich, wenn es eine gibt. Klicken Sie auf <strong>Installieren</strong>, um sie herunterzuladen, und danach auf <strong>Neu starten</strong>. Auf dem Startbildschirm sucht <em>Nach Updates suchen</em> sofort, und das Kästchen <em>Automatisch suchen</em> schaltet die Suche beim Start ein oder aus. Unter Windows können Sie auch mit <code>winget upgrade DiegoMendesRodrigues.MeuLeitorEditorPDF</code> aktualisieren.</p>
+</section>
+
+<section id="problemas">
+  <h2>Fehlerbehebung</h2>
+  <dl>
+    <dt>Ein Dokument wurde mit einer Warnung von selbst geschlossen.</dt>
+    <dd>Jedes Dokument läuft in einem eigenen Prozess. Bringt eine fehlerhafte Datei die PDF-Engine zum Absturz, wird nur dieses Dokument geschlossen; die anderen bleiben offen. Öffnen Sie die Datei erneut; besteht das Problem weiter, ist die Datei wahrscheinlich beschädigt.</dd>
+    <dt>Die Konvertierung von Word, Excel oder PowerPoint funktioniert nicht.</dt>
+    <dd>Installieren Sie LibreOffice (kostenlos) oder unter Windows Microsoft Office.</dd>
+    <dt>OCR ist unter Linux nicht verfügbar.</dt>
+    <dd>Installieren Sie Tesseract mit den portugiesischen Daten (Pakete <code>tesseract-ocr</code> und <code>tesseract-ocr-por</code>, oder <code>tesseract</code> und <code>tesseract-langpack-por</code> unter Fedora).</dd>
+    <dt>Der KI-Assistent zeigt einen Fehler.</dt>
+    <dd>Prüfen Sie die Internetverbindung, den API-Schlüssel und das Guthaben Ihres Kontos beim gewählten Dienst.</dd>
+    <dt>Das lokale Modell (Ollama) antwortet nicht.</dt>
+    <dd>Wählen Sie im KI-Bereich <strong>Local</strong> und öffnen Sie die Modelleinstellungen: Die App zeigt je nachdem, was fehlt, die Schaltfläche <strong>Ollama installieren</strong>, <strong>Ollama öffnen</strong> oder <strong>Modell herunterladen</strong>.</dd>
+  </dl>
+</section>
+
+<section id="suporte">
+  <h2>Support</h2>
+  <p>Fragen, Vorschläge oder Probleme: Schreiben Sie an <a href="mailto:suporte@meuleitoreeditordepdf.aplicativoia.online">suporte@meuleitoreeditordepdf.aplicativoia.online</a> oder besuchen Sie <a href="https://meuleitoreeditordepdf.aplicativoia.online/" target="_blank" rel="noopener">meuleitoreeditordepdf.aplicativoia.online</a>.</p>
+  <p class="rodape">Meu Leitor e Editor de Arquivos PDF — freie Software unter der Lizenz GPL-3.0-or-later. Entwickelt von Diego Mendes Rodrigues.</p>
+</section>
+
+</main>
+<script src="manual.js"></script>
+</body>
+</html>

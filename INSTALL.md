@@ -225,7 +225,9 @@ pnpm tauri build --debug --no-bundle
 APP=../../target/debug/meu-leitor-pdf pnpm test:e2e
 
 # Em apps/desktop: refazer as capturas de tela do Manual do usuário
-# (public/manual/img/, convertidas para WebP; requer o Pillow do Python)
+# nos seis idiomas (pt-BR em public/manual/img/, os demais em img/<idioma>/,
+# convertidas para WebP; requer o Pillow do Python). IDIOMAS=en,de limita a lista.
+# No Windows, NATIVE_DRIVER aponta para o msedgedriver da mesma versão do WebView2.
 APP=../../target/debug/meu-leitor-pdf pnpm manual:capturas
 ```
 

@@ -27,7 +27,7 @@ Oferecer, de graça e com código aberto, as funções que o dia a dia exige de 
 - Abrir PDF, FDF e XFDF; várias abas de documentos. Os arquivos abrem também por dois cliques no explorador de arquivos (associação de arquivos no Windows e no Linux); com o aplicativo já aberto, eles chegam como novas abas da mesma janela.
 - Tela inicial em duas colunas: os 20 arquivos recentes à esquerda (os que não existem mais saem da lista sozinhos) e as ferramentas rápidas à direita.
 - **Faixa de opções** com abas (Início, Comentar, Editar, Páginas, Converter, Proteger e Ferramentas), botões agrupados por assunto, acesso rápido a Salvar/Desfazer/Refazer e opção de recolher.
-- **Manual do usuário** com capturas de tela de cada recurso, aberto numa janela separada pelo botão "?" ou pelo link na tela inicial.
+- **Manual do usuário** nos seis idiomas da interface, com capturas de tela de cada recurso em cada idioma, aberto numa janela separada pelo botão "?" ou pelo link na tela inicial.
 - Navegação entre páginas, modos contínuo, página única e duas páginas, zoom com ajuste à largura ou à página.
 - Rodapé com navegação, ferramentas de seleção e mão, Lupa, Ampliar, zoom, modo de exibição, modo de leitura e tela cheia.
 - **Lupa:** janela flutuante com a região sob o cursor ampliada (até 800%), com bloqueio da região por clique.
@@ -90,7 +90,7 @@ Oferecer, de graça e com código aberto, as funções que o dia a dia exige de 
 - Respostas formatadas, com citações de página clicáveis que levam à página e destacam o trecho citado.
 - **Modelo local:** Ollama ou outro servidor compatível com a API de chat da OpenAI, nesta máquina; nada é enviado pela internet.
 - **Idioma das respostas:** a IA responde no idioma da interface.
-- **Relatórios por IA:** coleções de vários PDFs indexadas localmente (busca de texto completo, com OCR quando necessário); o relatório (resumo executivo, cronologia, riscos, pendências, valores, entidades, comparação, recomendações ou livre) é gerado a partir dos trechos escolhidos, que você vê antes do envio, e cada afirmação cita o trecho de origem. Exporta em Markdown, HTML e PDF.
+- **Relatórios por IA:** coleções de vários PDFs indexadas localmente (busca de texto completo, com OCR quando necessário); o relatório (resumo executivo, cronologia, riscos, pendências, valores, entidades, comparação, recomendações ou livre) é gerado a partir dos trechos escolhidos, que você vê antes do envio, e cada afirmação cita o trecho de origem. A janela ocupa 90% da tela, um ícone mostra a tarefa em andamento e o relatório é salvo em Markdown, HTML, Word (DOCX) ou PDF.
 - **Tradução inteligente:** traduz o documento por blocos, mantendo o lugar de cada texto na página, com glossário por par de idiomas, memória de tradução (blocos aprovados não são reenviados), avisos de números, endereços e termos divergentes e revisão antes de gerar o PDF traduzido como arquivo novo.
 - **Dados confidenciais:** CPF, CNPJ, RG, cartões, e-mails, telefones, CEP e dados bancários são achados localmente; nomes e endereços, com a IA. Cada item leva ao trecho destacado no documento e a lista pode ser tarjada de uma vez.
 

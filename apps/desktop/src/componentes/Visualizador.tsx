@@ -42,7 +42,6 @@ import Traducao from "../ia/Traducao";
 import { DialogoEnviarNuvem } from "../nuvem/Nuvem";
 import FaixaOpcoes, { type Dialogo } from "../edicao/FaixaOpcoes";
 import { abrirManual } from "../manual/abrirManual";
-import PainelFerramentas from "./PainelFerramentas";
 import ResultadosIA, { type VistaIA } from "../ia/ResultadosIA";
 import LeituraVoz, { type Selecao } from "./LeituraVoz";
 import Lupa, { type ModoLupa } from "./Lupa";
@@ -980,17 +979,6 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
             </div>
           )}
         </div>
-        {!leitura && (
-          <PainelFerramentas
-            aoIA={() => abrirIA("assistente")}
-            aoVoz={lerEmVozAlta}
-            bloqueado={doc.protected}
-            aoCriar={aoCriar}
-            aoFerramenta={escolherFerramenta}
-            aoDialogo={setDialogo}
-            aoComentarios={() => setAba("comentarios")}
-          />
-        )}
       </div>
 
       {/* Navegação, ferramentas de seleção, zoom e modo de exibição ficam no rodapé. */}

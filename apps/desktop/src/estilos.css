@@ -2246,56 +2246,13 @@ button.acao.ligado {
   border-bottom: 1px solid var(--borda);
 }
 
-.ferramentas-seta {
-  align-self: center;
-  flex: none;
-  padding: 10px 1px;
-  border-radius: 0;
-}
 
-.ferramentas {
-  width: 260px;
-  flex: none;
-  overflow: auto;
-  padding: 12px;
-  background: var(--superficie);
-  border-left: 1px solid var(--borda);
-}
 
-.ferramentas .busca-caixa {
-  margin-bottom: 8px;
-  padding: 2px 10px;
-}
 
-.ferramentas ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
 
-.ferramentas > ul > li {
-  border-bottom: 1px solid var(--superficie-2);
-}
 
-.ferramentas button {
-  width: 100%;
-  border: 0;
-  background: transparent;
-  text-align: left;
-  gap: 14px;
-  padding: 11px 8px;
-}
 
-.ferramentas button svg {
-  flex: none;
-  color: var(--destaque);
-}
 
-.ferramentas ul ul button {
-  padding: 6px 8px 6px 43px;
-  font-size: 13px;
-  color: var(--texto-2);
-}
 
 .area.mao,
 .area.mao * {
@@ -2303,7 +2260,7 @@ button.acao.ligado {
   user-select: none !important;
 }
 
-/* Janelas estreitas: o painel de ferramentas não aperta o documento. */
+/* Janelas estreitas: botões da faixa mais compactos. */
 @media (max-width: 1000px) {
   .faixa-botao {
     min-width: 50px;
@@ -2315,9 +2272,6 @@ button.acao.ligado {
     padding: 6px 8px 5px;
   }
 
-  .ferramentas {
-    width: 210px;
-  }
 }
 
 /* ---- Barras compactas ------------------------------------------------ */
@@ -2376,32 +2330,10 @@ button.acao.ligado {
   font-size: 13px;
 }
 
-.ferramentas {
-  width: 200px;
-  padding: 8px;
-}
 
-.ferramentas button {
-  gap: 9px;
-  padding: 7px 6px;
-  font-size: 12.5px;
-}
 
-.ferramentas button svg {
-  width: 16px;
-  height: 16px;
-}
 
-.ferramentas ul ul button {
-  padding: 4px 6px 4px 31px;
-  font-size: 12px;
-}
 
-@media (max-width: 1000px) {
-  .ferramentas {
-    width: 180px;
-  }
-}
 
 /* ---- Assistente de IA, voz e acessibilidade --------------------------- */
 
@@ -2903,7 +2835,32 @@ textarea {
   font-size: 12px;
 }
 
+/* Relatórios: 90% da janela nas duas direções. */
+.modal.largo:has(.relatorios) {
+  width: 90vw;
+  height: 90vh;
+  max-height: 90vh;
+}
+
+.modal.largo:has(.relatorios) .modal-corpo {
+  flex: 1;
+}
+
+.rel-andamento {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  color: var(--destaque);
+  font-weight: 500;
+}
+
+.rel-andamento svg {
+  animation: girar 1s linear infinite;
+}
+
 .relatorios {
+  min-height: 100%;
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);
   gap: 16px;

@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { ask, open, save } from "@tauri-apps/plugin-dialog";
 import { renderToStaticMarkup } from "react-dom/server";
-import { FilePlus, FolderPlus, ListChecks, RefreshCw, Send, Square, Trash2, X } from "lucide-react";
+import { FilePlus, FolderPlus, ListChecks, LoaderCircle, RefreshCw, Send, Square, Trash2, X } from "lucide-react";
 import Aviso from "../componentes/Aviso";
 import { formatarData, idioma, t, type Chave } from "../i18n";
 import { mensagemErro } from "../edicao/acoes";
@@ -85,7 +85,7 @@ const rel = {
   preparar: (colecao: string, modelo: ModeloRelatorio, instrucao: string) => invoke<Preparo>("rel_preparar", { colecao, modelo, instrucao }),
   gerar: (colecao: string, modelo: ModeloRelatorio, instrucao: string, evidencias: Evidencia[], provedor: Provedor, canal: Channel<string>) =>
     invoke<Relatorio>("rel_gerar", { colecao, modelo, instrucao, evidencias, provedor, idioma: idioma(), canal }),
-  exportar: (conteudo: string, formato: "md" | "html" | "pdf", destino: string) => invoke<void>("rel_exportar", { conteudo, formato, destino }),
+  exportar: (conteudo: string, formato: "md" | "html" | "pdf" | "docx", destino: string) => invoke<void>("rel_exportar", { conteudo, formato, destino }),
 };
 
 /** Texto do relatório com as citações trocadas por "documento, p. N". */
@@ -114,6 +114,8 @@ export default function Relatorios({ aoFechar, aoAbrirNaPagina }: Props) {
   const [texto, setTexto] = useState("");
   const [relatorio, setRelatorio] = useState<Relatorio | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  /** Texto mostrado ao lado do ícone girando enquanto uma tarefa roda. */
+  const [etapa, setEtapa] = useState<Chave | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [falhas, setFalhas] = useState<string[]>([]);
 
@@ -126,15 +128,17 @@ export default function Relatorios({ aoFechar, aoAbrirNaPagina }: Props) {
   useEffect(() => void carregar(), []);
   useEffect(() => () => void invoke("ia_cancelar"), []);
 
-  const rodar = async (f: () => Promise<void>) => {
+  const rodar = async (f: () => Promise<void>, emAndamento: Chave | null = null) => {
     setErro(null);
     setOcupado(true);
+    setEtapa(emAndamento);
     try {
       await f();
     } catch (e) {
       setErro(mensagemErro(e));
     } finally {
       setOcupado(false);
+      setEtapa(null);
       setProgresso(null);
     }
   };
@@ -166,7 +170,7 @@ export default function Relatorios({ aoFechar, aoAbrirNaPagina }: Props) {
       const r = await rel.indexar(colecao.id, canal);
       setFalhas(r.map((f) => `${f.nome}: ${mensagemErro(f.erro)}`));
       await carregar();
-    });
+    }, "rel.indexandoAndamento");
 
   const preparar = () =>
     rodar(async () => {
@@ -174,7 +178,7 @@ export default function Relatorios({ aoFechar, aoAbrirNaPagina }: Props) {
       setRelatorio(null);
       setTexto("");
       setPreparo(await rel.preparar(colecao.id, modelo, instrucao));
-    });
+    }, "rel.preparando");
 
   const gerar = () =>
     rodar(async () => {
@@ -190,12 +194,13 @@ export default function Relatorios({ aoFechar, aoAbrirNaPagina }: Props) {
       setRelatorio(r);
       setTexto(r.texto);
       setPreparo(null);
-    });
+    }, "rel.gerando");
 
-  const exportar = (formato: "md" | "html" | "pdf") =>
+  const exportar = (formato: "md" | "html" | "pdf" | "docx") =>
     rodar(async () => {
       if (!relatorio || !colecao) return;
-      const destino = await save({ defaultPath: `${colecao.nome}.${formato}`, filters: [{ name: formato.toUpperCase(), extensions: [formato] }] });
+      const nomeFormato = formato === "docx" ? "Microsoft Word" : formato.toUpperCase();
+      const destino = await save({ defaultPath: `${colecao.nome}.${formato}`, filters: [{ name: nomeFormato, extensions: [formato] }] });
       if (!destino) return;
       const fontes = relatorio.citacoes.map((c) => `- [${c.id}] ${c.nome}, ${t("rel.paginaCurta", { n: c.pagina + 1 })}: "${c.texto.slice(0, 160)}…"`).join("\n");
       const md = `# ${colecao.nome}\n\n${relatorio.texto}\n\n## ${t("rel.fontes")}\n\n${fontes}\n\n${t("rel.aviso")}\n`;
@@ -206,7 +211,7 @@ export default function Relatorios({ aoFechar, aoAbrirNaPagina }: Props) {
       } else {
         await rel.exportar(formato === "pdf" ? textoComFontes(md, relatorio.citacoes) : md, formato, destino);
       }
-    });
+    }, "rel.salvando");
 
   const trechos = useMemo(() => {
     const lista = relatorio?.citacoes ?? preparo?.evidencias ?? [];
@@ -343,6 +348,12 @@ export default function Relatorios({ aoFechar, aoAbrirNaPagina }: Props) {
                   )}
                 </div>
                 {!indexada && colecao.fontes.length > 0 && <p className="dica">{t("rel.indexeAntes")}</p>}
+                {etapa && (
+                  <p className="rel-andamento" role="status">
+                    <LoaderCircle size={18} aria-hidden />
+                    {t(etapa)}
+                  </p>
+                )}
               </div>
 
               {preparo && (
@@ -401,6 +412,7 @@ export default function Relatorios({ aoFechar, aoAbrirNaPagina }: Props) {
                       <div className="acoes">
                         <button type="button" onClick={() => void exportar("md")}>{t("rel.exportarMd")}</button>
                         <button type="button" onClick={() => void exportar("html")}>{t("rel.exportarHtml")}</button>
+                        <button type="button" onClick={() => void exportar("docx")}>{t("rel.exportarDocx")}</button>
                         <button type="button" onClick={() => void exportar("pdf")}>{t("rel.exportarPdf")}</button>
                       </div>
                     </>

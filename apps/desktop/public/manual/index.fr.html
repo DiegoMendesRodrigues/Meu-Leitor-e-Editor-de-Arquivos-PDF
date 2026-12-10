@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manuel d'utilisation — Meu Leitor e Editor de Arquivos PDF</title>
+<link rel="stylesheet" href="manual.css">
+</head>
+<body>
+<nav class="sumario" aria-label="Sommaire">
+  <div class="marca">
+    <img src="logo.png" alt="" width="32" height="32">
+    <strong>Manuel d'utilisation</strong>
+  </div>
+  <label class="busca"><span class="sr">Rechercher dans le manuel</span>
+    <input id="procurar" type="search" placeholder="Rechercher dans le manuel…" autocomplete="off">
+  </label>
+  <ol id="lista-sumario">
+    <li><a href="#comecar">Premiers pas</a></li>
+    <li><a href="#inicio">Écran d'accueil</a></li>
+    <li><a href="#abrir">Ouvrir des fichiers</a></li>
+    <li><a href="#faixa">Ruban</a></li>
+    <li><a href="#visualizar">Lire et naviguer</a></li>
+    <li><a href="#pesquisar">Rechercher</a></li>
+    <li><a href="#propriedades">Propriétés du document</a></li>
+    <li><a href="#salvar">Enregistrer, annuler et imprimer</a></li>
+    <li><a href="#versoes">Historique des versions</a></li>
+    <li><a href="#nuvem">Cloud</a></li>
+    <li><a href="#comentar">Commenter et annoter</a></li>
+    <li><a href="#editar">Modifier le texte et les images</a></li>
+    <li><a href="#inserir">Liens, en-tête et filigrane</a></li>
+    <li><a href="#formularios">Formulaires</a></li>
+    <li><a href="#paginas">Pages</a></li>
+    <li><a href="#exportar">Exporter et convertir</a></li>
+    <li><a href="#pdfa">PDF/A et PDF/X</a></li>
+    <li><a href="#ocr">Numérisation et OCR</a></li>
+    <li><a href="#compactar">Compresser</a></li>
+    <li><a href="#criar">Créer et combiner des PDF</a></li>
+    <li><a href="#proteger">Mot de passe et autorisations</a></li>
+    <li><a href="#tarja">Caviarder des informations</a></li>
+    <li><a href="#higienizar">Supprimer les informations cachées</a></li>
+    <li><a href="#assinar">Signature simple</a></li>
+    <li><a href="#certificado">Signature avec certificat numérique</a></li>
+    <li><a href="#validar">Valider les signatures</a></li>
+    <li><a href="#comparar">Comparer des fichiers</a></li>
+    <li><a href="#ia">Assistant IA</a></li>
+    <li><a href="#relatorios">Rapports par IA</a></li>
+    <li><a href="#traducao">Traduction intelligente</a></li>
+    <li><a href="#confidenciais">Données confidentielles</a></li>
+    <li><a href="#voz">Lire à voix haute</a></li>
+    <li><a href="#acessibilidade">Accessibilité</a></li>
+    <li><a href="#padroes">Vérifier PDF/A et PDF/X</a></li>
+    <li><a href="#atalhos">Raccourcis clavier</a></li>
+    <li><a href="#atualizacoes">Mises à jour</a></li>
+    <li><a href="#problemas">Résolution de problèmes</a></li>
+    <li><a href="#suporte">Assistance</a></li>
+  </ol>
+</nav>
+
+<main id="conteudo">
+<section id="comecar">
+  <h1>Meu Leitor e Editor de Arquivos PDF</h1>
+  <p class="lead">Ce manuel montre, pas à pas, comment utiliser chaque fonction de l'application. Utilisez le sommaire à gauche ou la zone <em>Rechercher dans le manuel</em> pour trouver un sujet.</p>
+  <p>L'application ouvre, lit, modifie, convertit, protège et signe des fichiers <strong>PDF</strong>, <strong>FDF</strong> et <strong>XFDF</strong>, y compris les documents <strong>PDF/A-1b, PDF/A-2b et PDF/A-3b</strong>. Elle fonctionne sous Windows 11 et Linux (Debian, Ubuntu, Mint et Fedora). Tout se passe sur votre ordinateur ; seule l'IA d'un service externe, si vous décidez de l'utiliser, reçoit du texte du document, et le cloud n'est utilisé que lorsque vous y ouvrez ou enregistrez un fichier.</p>
+  <p>L'interface est disponible en <strong>portugais du Brésil, portugais du Portugal, anglais, espagnol, français et allemand</strong>. Elle s'ouvre dans la langue du système (ou en anglais si ce n'est pas l'une d'elles) et suit le thème clair ou sombre du système.</p>
+  <div class="dica"><strong>Astuce :</strong> survolez n'importe quel bouton pour voir ce qu'il fait et son raccourci clavier, s'il en a un.</div>
+</section>
+
+<section id="inicio">
+  <h2>Écran d'accueil</h2>
+  <p>Lorsque l'application s'ouvre sans document, l'écran d'accueil apparaît.</p>
+  <figure><img src="img/fr/inicio.webp" alt="Écran d'accueil avec les fichiers récents à gauche et les outils rapides à droite"><figcaption>Écran d'accueil : récents à gauche, outils rapides à droite.</figcaption></figure>
+  <ul>
+    <li><strong>Récents (à gauche) :</strong> les 20 derniers fichiers ouverts. Cliquez sur le nom pour l'ouvrir. Les fichiers supprimés ou déplacés quittent la liste d'eux-mêmes. La <kbd>×</kbd> retire un fichier de la liste (le fichier n'est pas supprimé). La zone <em>Rechercher</em> filtre la liste par nom.</li>
+    <li><strong>Outils rapides (à droite) :</strong> raccourcis vers les tâches les plus courantes. Quand vous choisissez un outil, l'application demande le fichier et ouvre directement l'outil.</li>
+    <li><strong>Barre latérale :</strong> <em>Ouvrir un fichier</em>, <em>Créer un PDF</em> (bouton <kbd>+</kbd>), version, site web, <em>Assistance</em>, ce <em>Manuel d'utilisation</em> et les options de mise à jour.</li>
+    <li><strong>Langue et thème :</strong> également dans la barre latérale. Choisissez la langue de l'interface et le thème <em>Clair</em> ou <em>Sombre</em> ; le choix est mémorisé.</li>
+    <li>Parmi les outils rapides figurent <a href="#nuvem">Ouvrir depuis le cloud</a> et <a href="#relatorios">Rapports par IA</a>.</li>
+  </ul>
+</section>
+
+<section id="abrir">
+  <h2>Ouvrir des fichiers</h2>
+  <ol>
+    <li>Cliquez sur <strong>Ouvrir un fichier</strong> (ou appuyez sur <kbd>Ctrl</kbd>+<kbd>O</kbd>) et choisissez un ou plusieurs fichiers.</li>
+    <li>Vous pouvez aussi <strong>glisser</strong> les fichiers dans la fenêtre.</li>
+    <li>Dans l'Explorateur de fichiers (Windows) ou le gestionnaire de fichiers (Linux), <strong>double-cliquez</strong> sur un PDF ou utilisez <em>Ouvrir avec → Meu Leitor e Editor de Arquivos PDF</em>. Si l'application est déjà ouverte, le fichier s'ouvre dans un nouvel onglet de la même fenêtre.</li>
+  </ol>
+  <p>Chaque document s'ouvre dans un <strong>onglet</strong> en haut de la fenêtre. L'onglet <em>Accueil</em> revient à l'écran d'accueil. Si le PDF a un mot de passe, l'application le demande.</p>
+  <div class="dica"><strong>Fichier endommagé ?</strong> Si le PDF est corrompu, l'application essaie de le réparer automatiquement et l'ouvre comme une modification à enregistrer. Enregistrez-le sous un autre nom pour garder la version réparée.</div>
+</section>
+
+<section id="faixa">
+  <h2>Ruban</h2>
+  <p>Les outils se trouvent sur le <strong>Ruban</strong>, en haut de la fenêtre, organisés en onglets. Cliquez sur le nom d'un onglet pour voir ses boutons, regroupés par sujet.</p>
+  <figure><img src="img/fr/visualizador.webp" alt="Document ouvert avec l'onglet Accueil du ruban"><figcaption>Onglet <em>Accueil</em> : fichier, historique, outils de sélection et document.</figcaption></figure>
+  <table>
+    <thead><tr><th>Onglet</th><th>Contenu</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Accueil</strong></td><td>Ouvrir, Enregistrer, Enregistrer sous, Cloud, Imprimer, Annuler, Rétablir, Sélectionner, Modifier le texte et les images, Dessiner, Propriétés du document et Rechercher.</td></tr>
+      <tr><td><strong>Commenter</strong></td><td>Surligner, Souligner, Barrer, couleur des annotations (huit couleurs courantes et <em>Plus de couleurs</em>), Commentaire, Liste des commentaires, Dessiner, Rectangle et Ellipse.</td></tr>
+      <tr><td><strong>Modifier</strong></td><td>Modifier le texte et les images, Ajouter du texte, Image, Lien, En-tête et pied de page, Filigrane, Signet, Créer un champ, Remplir et Exporter les données.</td></tr>
+      <tr><td><strong>Pages</strong></td><td>Pivoter à gauche et à droite, Organiser, Rogner et Supprimer la page.</td></tr>
+      <tr><td><strong>Convertir</strong></td><td>Exporter, Reconnaître le texte (OCR), PDF/X-4, PDF/X-1a, PDF/A-1b, PDF/A-2b, PDF/A-3b, Compresser et Créer un PDF.</td></tr>
+      <tr><td><strong>Protéger</strong></td><td>Mot de passe, Caviarder, Nettoyer, Données confidentielles, Signer, Certificat numérique, Valider les signatures et Comparer.</td></tr>
+      <tr><td><strong>Outils</strong></td><td>Assistant IA, Rapports, Traduire, Lire à voix haute, Accessibilité et PDF/A et PDF/X.</td></tr>
+    </tbody>
+  </table>
+  <div class="galeria">
+    <figure><img src="img/fr/aba-comentar.webp" alt="Onglet Commenter"><figcaption>Onglet Commenter</figcaption></figure>
+    <figure><img src="img/fr/aba-editar.webp" alt="Onglet Modifier"><figcaption>Onglet Modifier</figcaption></figure>
+    <figure><img src="img/fr/aba-paginas.webp" alt="Onglet Pages"><figcaption>Onglet Pages</figcaption></figure>
+    <figure><img src="img/fr/aba-converter.webp" alt="Onglet Convertir"><figcaption>Onglet Convertir</figcaption></figure>
+    <figure><img src="img/fr/aba-proteger.webp" alt="Onglet Protéger"><figcaption>Onglet Protéger</figcaption></figure>
+    <figure><img src="img/fr/aba-ferramentas.webp" alt="Onglet Outils"><figcaption>Onglet Outils</figcaption></figure>
+  </div>
+  <ul>
+    <li>Les boutons <strong>Enregistrer, Annuler et Rétablir</strong> restent toujours à portée de main, à gauche des onglets.</li>
+    <li>Pour gagner de la place, <strong>réduisez le ruban</strong> avec la flèche <kbd>˄</kbd> à droite ou par un double-clic sur un onglet. Ruban réduit, un clic sur un onglet l'affiche à nouveau.</li>
+    <li>Le bouton <strong>?</strong>, dans le coin droit, ouvre ce manuel.</li>
+  </ul>
+</section>
+
+<section id="visualizar">
+  <h2>Lire et naviguer</h2>
+  <p>Le <strong>pied de fenêtre</strong> regroupe la navigation et l'affichage :</p>
+  <ul>
+    <li><strong>Page précédente / suivante</strong> et le champ du numéro de page (tapez le numéro et appuyez sur <kbd>Entrée</kbd>).</li>
+    <li><strong>Sélectionner</strong> (sélectionne et copie du texte) et <strong>Main</strong> (fait glisser la page).</li>
+    <li><strong>Loupe :</strong> fenêtre flottante avec la zone sous le curseur agrandie (jusqu'à 800 %) ; un clic fige la zone.</li>
+    <li><strong>Agrandir :</strong> lentille ronde qui suit le curseur ; <kbd>Ctrl</kbd> + molette de la souris change le grossissement.</li>
+    <li><strong>Zoom :</strong> réduire, agrandir, ajuster à la largeur ou à la page.</li>
+    <li><strong>Mode d'affichage :</strong> défilement continu, une page ou deux pages.</li>
+    <li><strong>Mode lecture</strong> (masque les barres) et <strong>plein écran</strong> (<kbd>F11</kbd>). Appuyez sur <kbd>Échap</kbd> pour quitter.</li>
+  </ul>
+  <figure><img src="img/fr/leitura.webp" alt="Document en mode lecture"><figcaption>Mode lecture : seul le document à l'écran.</figcaption></figure>
+  <p>Le <strong>panneau latéral</strong>, à gauche, affiche les miniatures des pages, les signets (sommaire), les pièces jointes, les commentaires, les <a href="#versoes">versions</a> et la zone IA. Faites glisser son bord pour changer sa largeur.</p>
+  <p><strong>Signets :</strong> cliquez sur un signet pour aller à sa page. Pour en créer un, allez à la page voulue et cliquez sur <strong>Signet</strong> (onglet <strong>Modifier</strong>) ou sur <strong>Ajouter un signet</strong> dans le panneau. Les boutons à côté de chaque signet le renomment, le font pointer vers la page actuelle, le montent, le descendent et le suppriment. Enregistrez le document pour conserver les signets.</p>
+</section>
+
+<section id="pesquisar">
+  <h2>Rechercher</h2>
+  <ol>
+    <li>Dans l'onglet <strong>Accueil</strong>, cliquez sur <strong>Rechercher</strong> (à droite de <em>Propriétés du document</em>) ou appuyez sur <kbd>Ctrl</kbd>+<kbd>F</kbd>.</li>
+    <li>Tapez le mot ou l'expression. La recherche ne tient compte ni des accents ni des majuscules.</li>
+    <li>Utilisez les flèches de la barre de recherche, <kbd>Entrée</kbd> ou <kbd>F3</kbd> pour passer d'un résultat à l'autre.</li>
+  </ol>
+  <figure><img src="img/fr/pesquisar.webp" alt="Barre de recherche avec les résultats surlignés"><figcaption>Les résultats sont surlignés sur les pages.</figcaption></figure>
+</section>
+
+<section id="propriedades">
+  <h2>Propriétés du document</h2>
+  <p>Dans l'onglet <strong>Accueil</strong>, cliquez sur <strong>Propriétés du document</strong> pour voir le titre, l'auteur, le sujet, les mots-clés, les dates, la version PDF, le nombre de pages, la taille du fichier, la sécurité et la conformité PDF/A.</p>
+  <figure><img src="img/fr/propriedades.webp" alt="Fenêtre des propriétés du document"><figcaption>Propriétés du document.</figcaption></figure>
+</section>
+
+<section id="salvar">
+  <h2>Enregistrer, annuler et imprimer</h2>
+  <ul>
+    <li><strong>Enregistrer</strong> (<kbd>Ctrl</kbd>+<kbd>S</kbd>) écrit les modifications dans le fichier lui-même. <strong>Enregistrer sous</strong> (<kbd>Ctrl</kbd>+<kbd>Maj</kbd>+<kbd>S</kbd>) crée un nouveau fichier.</li>
+    <li><strong>Annuler</strong> (<kbd>Ctrl</kbd>+<kbd>Z</kbd>) et <strong>Rétablir</strong> (<kbd>Ctrl</kbd>+<kbd>Y</kbd>) valent pour toutes les modifications non encore enregistrées.</li>
+    <li>À la fermeture d'un document modifié, l'application demande si vous voulez enregistrer.</li>
+  </ul>
+  <h3>Imprimer</h3>
+  <ol>
+    <li>Cliquez sur <strong>Imprimer</strong> (<kbd>Ctrl</kbd>+<kbd>P</kbd>).</li>
+    <li>Choisissez les pages (toutes, la page actuelle ou une plage comme <code>1-3, 5</code>), le nombre de pages par feuille et si les commentaires et annotations doivent être imprimés.</li>
+    <li>Cliquez sur <strong>Imprimer</strong> : dans la fenêtre d'impression du système, choisissez l'imprimante, le nombre de copies et l'impression recto verso.</li>
+  </ol>
+  <figure><img src="img/fr/imprimir.webp" alt="Options d'impression"><figcaption>Options d'impression.</figcaption></figure>
+</section>
+
+<section id="versoes">
+  <h2>Historique des versions</h2>
+  <p>L'application peut garder des copies du document pour que vous reveniez à une version antérieure.</p>
+  <ul>
+    <li>Ouvrez le panneau latéral sur l'onglet <strong>Versions</strong>. Cochez <em>Créer une version à chaque enregistrement</em> ou cliquez sur <strong>Créer une version</strong>, avec une description facultative.</li>
+    <li>Pour chaque version, vous pouvez <strong>ouvrir une copie</strong>, la <strong>comparer</strong> au document actuel, <strong>enregistrer une copie</strong> ailleurs, la <strong>restaurer</strong> ou la <strong>supprimer</strong>.</li>
+    <li>Restaurer ne supprime jamais rien : le contenu actuel reste dans l'historique et la restauration devient une nouvelle version.</li>
+    <li>Chaque version est vérifiée par un code de contrôle (SHA-256) ; une copie endommagée est signalée sans affecter les autres.</li>
+  </ul>
+</section>
+
+<section id="nuvem">
+  <h2>Cloud : OneDrive, Google Drive et Dropbox</h2>
+  <ol>
+    <li>Sur l'écran d'accueil, cliquez sur <strong>Ouvrir depuis le cloud</strong>. Pour enregistrer un document ouvert, utilisez <strong>Cloud</strong> dans l'onglet <strong>Accueil</strong>.</li>
+    <li>Cliquez sur <strong>Connecter</strong> pour le service voulu. Le site du service s'ouvre dans le navigateur pour que vous autorisiez l'accès ; l'application ne voit jamais votre mot de passe. Ensuite, revenez à l'application.</li>
+    <li>Parcourez les dossiers et cliquez sur le PDF pour l'ouvrir, ou choisissez le dossier et cliquez sur <strong>Envoyer</strong> pour enregistrer.</li>
+  </ol>
+  <p>Le fichier ouvert depuis le cloud y reste <strong>lié</strong> : après l'enregistrement, <strong>Envoyer les modifications</strong> met à jour le fichier dans le cloud. Si quelqu'un d'autre a modifié le fichier dans le cloud entre-temps, <strong>rien n'est écrasé</strong> : choisissez <em>Enregistrer ma version comme copie</em>, <em>Comparer avec la version du cloud</em> ou <em>Ouvrir la version du cloud</em>.</p>
+  <div class="dica">Dans Google Drive, l'application ne voit que les fichiers qu'elle a elle-même créés ou ouverts. <strong>Déconnecter</strong> supprime l'accès de cet ordinateur.</div>
+</section>
+
+<section id="comentar">
+  <h2>Commenter et annoter</h2>
+  <figure><img src="img/fr/aba-comentar.webp" alt="Onglet Commenter"><figcaption>Onglet <em>Commenter</em>.</figcaption></figure>
+  <h3>Surligner, souligner et barrer</h3>
+  <ol>
+    <li>Sélectionnez un passage du document avec l'outil <strong>Sélectionner</strong>.</li>
+    <li>Dans l'onglet <strong>Commenter</strong>, cliquez sur <strong>Surligner</strong>, <strong>Souligner</strong> ou <strong>Barrer</strong>.</li>
+    <li>Pour changer la couleur, utilisez <strong>Couleur</strong> avant d'annoter.</li>
+  </ol>
+  <h3>Commentaires (notes)</h3>
+  <ol>
+    <li>Cliquez sur <strong>Commentaire</strong> puis sur l'endroit de la page où placer la note.</li>
+    <li>Écrivez le texte et confirmez.</li>
+    <li><strong>Liste des commentaires</strong> ouvre, dans le panneau latéral, tous les commentaires du document ; cliquez sur l'un d'eux pour y aller ou supprimez ceux dont vous ne voulez plus.</li>
+  </ol>
+  <figure><img src="img/fr/comentarios.webp" alt="Liste des commentaires dans le panneau latéral"><figcaption>Liste des commentaires.</figcaption></figure>
+  <h3>Dessins et formes</h3>
+  <p><strong>Dessiner</strong> trace à main levée. <strong>Rectangle</strong> et <strong>Ellipse</strong> dessinent des formes : cliquez et faites glisser sur la page. Cliquez à nouveau sur le bouton pour revenir à la sélection.</p>
+</section>
+
+<section id="editar">
+  <h2>Modifier le texte et les images</h2>
+  <ol>
+    <li>Dans l'onglet <strong>Modifier</strong> (ou <strong>Accueil</strong>), cliquez sur <strong>Modifier le texte et les images</strong>. Les textes et images de la page sont encadrés.</li>
+    <li>Cliquez sur un texte pour le modifier. Dans la barre qui apparaît, changez la police, la taille et la couleur.</li>
+    <li>Cliquez sur une image pour la déplacer, la redimensionner, la remplacer ou la supprimer.</li>
+    <li><strong>Ajouter du texte</strong> crée une nouvelle zone de texte là où vous cliquez.</li>
+    <li><strong>Image</strong> insère une image : cliquez (ou faites glisser) sur la page et choisissez le fichier.</li>
+  </ol>
+  <figure><img src="img/fr/editar-texto.webp" alt="Modification du texte et des images"><figcaption>Modification du texte et des images.</figcaption></figure>
+  <div class="dica">Si le document est protégé contre les modifications, les boutons d'édition sont désactivés. Retirez la protection sous <a href="#proteger">Mot de passe</a> (le mot de passe du propriétaire est nécessaire).</div>
+</section>
+
+<section id="inserir">
+  <h2>Liens, en-tête et filigrane</h2>
+  <h3>Lien</h3>
+  <p>Sélectionnez un texte (facultatif) et cliquez sur <strong>Lien</strong> dans l'onglet <strong>Modifier</strong>. Ensuite, dessinez la zone du lien sur la page et indiquez l'adresse (<code>https://</code> ou <code>mailto:</code>) ou le numéro de la page de destination.</p>
+  <h3>En-tête, pied de page et numérotation</h3>
+  <ol>
+    <li>Cliquez sur <strong>En-tête et pied de page</strong>.</li>
+    <li>Remplissez les positions voulues (haut ou bas, à gauche, au centre ou à droite). Utilisez <code>{n}</code> pour le numéro de page, <code>{total}</code> pour le total et <code>{data}</code> pour la date.</li>
+    <li>Réglez la marge, la police, la taille et le premier numéro, puis appliquez.</li>
+  </ol>
+  <figure><img src="img/fr/cabecalho.webp" alt="En-tête, pied de page et numérotation"><figcaption>En-tête, pied de page et numérotation des pages.</figcaption></figure>
+  <h3>Filigrane</h3>
+  <p>Cliquez sur <strong>Filigrane</strong>, tapez le texte (par exemple <em>BROUILLON</em> ou <em>CONFIDENTIEL</em>), choisissez l'opacité, l'angle, la position et les pages, puis appliquez.</p>
+  <figure><img src="img/fr/marca.webp" alt="Filigrane"><figcaption>Filigrane.</figcaption></figure>
+</section>
+
+<section id="formularios">
+  <h2>Formulaires</h2>
+  <h3>Remplir</h3>
+  <p>Dans les formulaires PDF, cliquez sur <strong>Remplir</strong> (onglet <strong>Modifier</strong>) et tapez dans les champs. Enregistrez pour conserver les réponses. <strong>Exporter les données</strong> écrit les réponses dans un fichier XFDF ; ouvrir un fichier FDF ou XFDF remplit le PDF correspondant.</p>
+  <h3>Créer des champs</h3>
+  <ol>
+    <li>Cliquez sur <strong>Créer un champ</strong> et dessinez le champ sur la page.</li>
+    <li>Choisissez le type : texte, case à cocher, bouton radio, liste déroulante ou signature.</li>
+    <li>Donnez un nom et une valeur initiale, et indiquez s'il est obligatoire. Les champs texte peuvent avoir plusieurs lignes ou un calcul automatique (somme, moyenne, etc.).</li>
+  </ol>
+</section>
+
+<section id="paginas">
+  <h2>Pages</h2>
+  <figure><img src="img/fr/aba-paginas.webp" alt="Onglet Pages"><figcaption>Onglet <em>Pages</em>.</figcaption></figure>
+  <ul>
+    <li><strong>Pivoter à gauche / à droite :</strong> fait pivoter la page actuelle.</li>
+    <li><strong>Supprimer la page :</strong> retire la page actuelle (demande une confirmation).</li>
+    <li><strong>Rogner :</strong> masque les marges d'une page ou de toutes, en millimètres.</li>
+  </ul>
+  <figure><img src="img/fr/cortar.webp" alt="Rogner les marges"><figcaption>Rogner les marges.</figcaption></figure>
+  <h3>Organiser les pages</h3>
+  <ol>
+    <li>Cliquez sur <strong>Organiser</strong>. Les miniatures de toutes les pages apparaissent.</li>
+    <li>Cliquez pour sélectionner des pages (<kbd>Ctrl</kbd> ou <kbd>Maj</kbd> pour en sélectionner plusieurs) et <strong>faites-les glisser</strong> pour changer l'ordre (ou <kbd>Alt</kbd>+flèches).</li>
+    <li>Utilisez les boutons pour pivoter, supprimer, dupliquer, insérer une page blanche, insérer des pages d'un autre PDF, remplacer, <strong>extraire</strong> les pages sélectionnées dans un nouveau fichier ou <strong>diviser</strong> le document en plusieurs fichiers.</li>
+    <li>Cliquez sur <strong>Appliquer</strong>.</li>
+  </ol>
+  <figure><img src="img/fr/organizar.webp" alt="Organiser les pages"><figcaption>Organiser les pages.</figcaption></figure>
+</section>
+
+<section id="exportar">
+  <h2>Exporter et convertir</h2>
+  <ol>
+    <li>Dans l'onglet <strong>Convertir</strong>, cliquez sur <strong>Exporter</strong>.</li>
+    <li>Choisissez le format : Word (.docx ou .doc), Excel (.xlsx), PowerPoint (.pptx), texte enrichi (.rtf), page HTML, texte brut, ou images PNG, JPEG et TIFF.</li>
+    <li>Pour les images, choisissez la résolution et les pages. Confirmez et choisissez où enregistrer.</li>
+  </ol>
+  <figure><img src="img/fr/exportar.webp" alt="Exporter"><figcaption>Exporter vers d'autres formats.</figcaption></figure>
+  <p>L'export vers Word analyse la mise en page avec un modèle d'IA qui s'exécute sur l'ordinateur lui-même, sans rien envoyer sur Internet.</p>
+</section>
+
+<section id="pdfa">
+  <h2>PDF/A et PDF/X</h2>
+  <p>Le PDF/A est le format pour conserver des documents pendant de nombreuses années. Dans l'onglet <strong>Convertir</strong>, cliquez sur le niveau voulu (<strong>PDF/A-1b</strong>, <strong>PDF/A-2b</strong> ou <strong>PDF/A-3b</strong>), cliquez sur <strong>Enregistrer une copie</strong> et choisissez où enregistrer. Les polices sont incorporées, les scripts et actions automatiques sont supprimés et le fichier est ajusté à la norme. Si <a href="https://verapdf.org/">veraPDF</a> est installé sur l'ordinateur, la copie est validée à la fin et l'application indique si elle est conforme ou liste les règles non respectées. Sans veraPDF, l'application signale que la copie n'a pas été validée.</p>
+  <figure><img src="img/fr/pdfa.webp" alt="Enregistrer en PDF/A"><figcaption>Enregistrer en PDF/A.</figcaption></figure>
+  <p>Le <strong>PDF/X</strong> est le format demandé par les imprimeurs. Les boutons <strong>PDF/X-4</strong> et <strong>PDF/X-1a</strong>, dans le même onglet, enregistrent une copie avec les couleurs converties en CMJN, les polices incorporées et les annotations dessinées sur la page ; en PDF/X-1a, la transparence est aplatie. À la fin, l'application vérifie les exigences principales de la copie ; pour une exigence formelle, contrôlez le résultat avec le contrôle en amont de l'imprimeur.</p>
+</section>
+
+<section id="ocr">
+  <h2>Numérisation et OCR</h2>
+  <p>L'OCR reconnaît le texte des pages numérisées (images) pour les rendre consultables, sélectionnables et modifiables.</p>
+  <ol>
+    <li>Dans l'onglet <strong>Convertir</strong>, cliquez sur <strong>Reconnaître le texte (OCR)</strong>.</li>
+    <li>Choisissez <em>Toutes les pages</em> ou seulement la page actuelle. Le texte est lu en portugais et en anglais ; les pages qui ont déjà du texte sont ignorées.</li>
+    <li>Cliquez sur <strong>Reconnaître</strong>. À la fin, enregistrez le document.</li>
+  </ol>
+  <figure><img src="img/fr/ocr.webp" alt="Numérisation et OCR"><figcaption>Numérisation et OCR.</figcaption></figure>
+</section>
+
+<section id="compactar">
+  <h2>Compresser</h2>
+  <p>Dans l'onglet <strong>Convertir</strong>, cliquez sur <strong>Compresser</strong> et choisissez la qualité : <em>Écran</em> (fichier le plus petit), <em>Lecture</em> (équilibré) ou <em>Impression</em> (meilleure qualité). L'application montre la taille avant et après ; enregistrez pour garder le résultat.</p>
+  <figure><img src="img/fr/compactar.webp" alt="Compresser"><figcaption>Compresser le document.</figcaption></figure>
+</section>
+
+<section id="criar">
+  <h2>Créer et combiner des PDF</h2>
+  <ol>
+    <li>Cliquez sur <strong>Créer un PDF</strong> (onglet <strong>Convertir</strong> ou bouton <kbd>+</kbd> de l'écran d'accueil).</li>
+    <li>Cliquez sur <strong>Ajouter des fichiers</strong> et choisissez des images (JPG, PNG, TIFF), des photos de documents, des textes, des fichiers Word, Excel et PowerPoint ou d'autres PDF. L'ordre de la liste est l'ordre des pages ; faites glisser pour réordonner.</li>
+    <li>Avec des images dans la liste, cochez <em>Traiter les images comme des documents numérisés</em> pour les photos de documents : l'application recadre les bords, corrige la perspective et améliore les couleurs (couleur ou niveaux de gris).</li>
+    <li>Cliquez sur <strong>Créer à partir des fichiers</strong> et choisissez où enregistrer.</li>
+    <li>Pour transformer une page web en PDF, tapez l'adresse dans <em>Adresse d'une page web</em> et cliquez sur <strong>Convertir la page</strong>. <strong>PDF vierge</strong> crée un document vide.</li>
+  </ol>
+  <figure><img src="img/fr/criar.webp" alt="Créer un PDF"><figcaption>Créer un PDF à partir de plusieurs fichiers.</figcaption></figure>
+  <p>Pour <strong>combiner des PDF</strong>, utilisez l'outil rapide <em>Combiner des PDF</em> de l'écran d'accueil. La conversion des fichiers Office utilise LibreOffice ou, sous Windows, Microsoft Office, si l'un d'eux est installé.</p>
+</section>
+
+<section id="proteger">
+  <h2>Mot de passe et autorisations</h2>
+  <ol>
+    <li>Dans l'onglet <strong>Protéger</strong>, cliquez sur <strong>Mot de passe</strong>.</li>
+    <li>Définissez, si vous le souhaitez, un <strong>mot de passe d'ouverture</strong> et le <strong>mot de passe du propriétaire</strong>.</li>
+    <li>Cochez ce qui est permis : imprimer, copier, modifier, commenter et remplir des formulaires.</li>
+    <li>Cliquez sur <strong>Protéger</strong> et enregistrez. Le chiffrement utilisé est AES-256.</li>
+  </ol>
+  <figure><img src="img/fr/proteger.webp" alt="Protéger par mot de passe"><figcaption>Protéger par mot de passe.</figcaption></figure>
+  <p>Pour retirer la protection d'un de vos documents, ouvrez-le avec le mot de passe, cliquez sur <strong>Mot de passe</strong> et utilisez <strong>Enregistrer sans protection</strong>.</p>
+  <div class="aviso">Conservez vos mots de passe : ils ne peuvent pas être récupérés.</div>
+</section>
+
+<section id="tarja">
+  <h2>Caviarder des informations</h2>
+  <p>Le caviardage efface réellement le contenu marqué : le texte et les images sous le caviardage sont supprimés du fichier, pas seulement masqués.</p>
+  <ol>
+    <li>Dans l'onglet <strong>Protéger</strong>, cliquez sur <strong>Caviarder</strong>.</li>
+    <li>Faites glisser sur les zones à effacer. Pour marquer d'un coup toutes les occurrences d'un mot, tapez-le dans la zone <em>Marquer toutes les occurrences de…</em> et cliquez sur <strong>Marquer</strong>. <em>Effacer les marques</em> recommence.</li>
+    <li>Choisissez comment effacer (avec la couleur du fond ou avec une bande noire), cliquez sur <strong>Appliquer</strong> et enregistrez.</li>
+  </ol>
+  <figure><img src="img/fr/tarja.webp" alt="Caviarder des informations"><figcaption>Barre de caviardage.</figcaption></figure>
+</section>
+
+<section id="higienizar">
+  <h2>Supprimer les informations cachées</h2>
+  <p>Avant de partager un document, cliquez sur <strong>Nettoyer</strong> (onglet <strong>Protéger</strong>) pour supprimer les métadonnées (auteur, programme, dates), les pièces jointes, les scripts, les calques cachés, les miniatures et les versions antérieures conservées dans le fichier. La fenêtre liste ce qui a été trouvé. Cochez <em>Supprimer aussi les commentaires, annotations et signets</em> si vous le souhaitez, puis cliquez sur <strong>Supprimer maintenant</strong>. Les liens ordinaires sont conservés.</p>
+  <figure><img src="img/fr/higienizar.webp" alt="Supprimer les informations cachées"><figcaption>Supprimer les informations cachées.</figcaption></figure>
+</section>
+
+<section id="assinar">
+  <h2>Signature simple</h2>
+  <ol>
+    <li>Dans l'onglet <strong>Protéger</strong>, cliquez sur <strong>Signer</strong>.</li>
+    <li>Choisissez <strong>Dessiner</strong> (à la souris ou au stylet), <strong>Taper</strong> votre nom ou utiliser une <strong>Image</strong> de votre signature.</li>
+    <li>Si vous le souhaitez, enregistrez-la comme modèle pour la réutiliser.</li>
+    <li>Cliquez sur <strong>Utiliser</strong>, puis cliquez ou faites glisser sur la page pour placer la signature. Enregistrez.</li>
+  </ol>
+  <figure><img src="img/fr/assinatura.webp" alt="Signature simple"><figcaption>Signature électronique simple.</figcaption></figure>
+  <div class="dica">La signature simple est une image sur la page. Pour une valeur juridique avec un certificat qualifié, utilisez la <a href="#certificado">signature avec certificat numérique</a>.</div>
+</section>
+
+<section id="certificado">
+  <h2>Signature avec certificat numérique</h2>
+  <ol>
+    <li>Dans l'onglet <strong>Protéger</strong>, cliquez sur <strong>Certificat numérique</strong>.</li>
+    <li>Choisissez l'origine du certificat : fichier <strong>A1 (.pfx ou .p12)</strong> avec son mot de passe, <strong>magasin de certificats de Windows</strong> ou <strong>jeton/carte A3</strong> (PKCS#11, avec le code PIN).</li>
+    <li>Si vous le souhaitez, indiquez le motif, le lieu et l'adresse d'une autorité d'<strong>horodatage</strong> (seule une empreinte de la signature est envoyée, jamais le document), et cochez <em>Conserver les données pour la validation à long terme</em>.</li>
+    <li>Choisissez l'emplacement du cadre de signature sur la page, cliquez sur <strong>Signer…</strong> et choisissez où enregistrer la copie signée.</li>
+  </ol>
+  <figure><img src="img/fr/certificado.webp" alt="Signer avec un certificat numérique"><figcaption>Signer avec un certificat numérique (PAdES).</figcaption></figure>
+</section>
+
+<section id="validar">
+  <h2>Valider les signatures</h2>
+  <p>Cliquez sur <strong>Valider les signatures</strong> (onglet <strong>Protéger</strong>). Pour chaque signature, l'application montre qui a signé, quand, si le document a été modifié ensuite et si la chaîne du certificat est approuvée par le système.</p>
+  <figure><img src="img/fr/validar.webp" alt="Valider les signatures"><figcaption>Valider les signatures numériques.</figcaption></figure>
+</section>
+
+<section id="comparar">
+  <h2>Comparer des fichiers</h2>
+  <ol>
+    <li>Avec un document ouvert, cliquez sur <strong>Comparer</strong> (onglet <strong>Protéger</strong>).</li>
+    <li>Choisissez l'autre PDF.</li>
+    <li>L'application liste les textes ajoutés et supprimés ainsi que les différences d'images et de mise en forme, page par page, surlignées sur les pages.</li>
+  </ol>
+  <figure><img src="img/fr/comparar.webp" alt="Comparer des fichiers"><figcaption>Comparer deux PDF.</figcaption></figure>
+</section>
+
+<section id="ia">
+  <h2>Assistant IA</h2>
+  <p>L'assistant IA résume des documents, repère les informations importantes et répond aux questions sur le contenu. Il est facultatif et utilise votre propre clé pour l'un de ces services : <strong>Claude</strong> (Anthropic), <strong>ChatGPT</strong> (OpenAI) ou <strong>DeepSeek</strong>.</p>
+  <ol>
+    <li>Dans l'onglet <strong>Outils</strong>, cliquez sur <strong>Assistant IA</strong>. La zone IA s'ouvre dans le panneau latéral.</li>
+    <li>La première fois, choisissez le service et collez votre clé d'API. La clé est conservée dans le coffre de mots de passe du système.</li>
+    <li>Cliquez sur <strong>Résumer le document</strong> ou <strong>Informations importantes</strong>, ou tapez une question dans la zone <em>Posez une question sur le document</em>.</li>
+    <li>Les citations comme <em>[p. 3]</em> sont cliquables : elles mènent à la page et surlignent le passage cité.</li>
+  </ol>
+  <figure><img src="img/fr/ia.webp" alt="Assistant IA dans le panneau latéral"><figcaption>Assistant IA.</figcaption></figure>
+  <div class="aviso">Avec un service en ligne, le texte du document est envoyé au service d'IA choisi. Ne l'utilisez pas avec des documents qui ne doivent pas quitter votre ordinateur.</div>
+  <p><strong>Modèle local :</strong> choisissez <strong>Local</strong> comme service pour utiliser un modèle qui s'exécute sur votre ordinateur, sans Internet et sans clé. Si <a href="https://ollama.com/">Ollama</a> n'est pas installé, cliquez sur <strong>Installer Ollama</strong> : l'application propose un modèle adapté à la mémoire de l'ordinateur, affiche la taille du téléchargement et, après votre confirmation, installe Ollama et télécharge le modèle (sous Linux, elle ouvre un terminal qui demande votre mot de passe). Si Ollama est fermé, utilisez <strong>Ouvrir Ollama</strong> ; s'il manque le modèle, <strong>Télécharger le modèle</strong>. À l'enregistrement de la configuration, la connexion est testée. Seules les adresses de cet ordinateur sont acceptées.</p>
+  <p>Le modèle proposé dépend de la mémoire : <code>llama3.2:1b</code> en dessous de 8 Go, <code>llama3.2:3b</code> de 8 à 15 Go et <code>llama3.1:8b</code> à partir de 16 Go (ou avec une carte graphique de 8 Go). Avec moins de 4 Go, l'application prévient que l'IA locale peut être très lente. Sous Windows, le programme d'installation officiel est téléchargé depuis ollama.com et n'est utilisé que s'il porte la signature numérique d'Ollama.</p>
+  <figure><img src="img/fr/ia-local.webp" alt="Configuration du modèle local (Ollama)"><figcaption>Modèle local (Ollama).</figcaption></figure>
+  <p>Les réponses arrivent dans la langue de l'interface.</p>
+</section>
+
+<section id="relatorios">
+  <h2>Rapports par IA</h2>
+  <p>Génère un rapport sur plusieurs PDF à la fois, chaque affirmation étant liée au passage dont elle provient. La fenêtre occupe presque tout l'écran, pour lire le rapport confortablement.</p>
+  <ol>
+    <li>Cliquez sur <strong>Rapports</strong> (onglet <strong>Outils</strong> ou outils rapides de l'écran d'accueil).</li>
+    <li>Créez une <strong>collection</strong>, ajoutez les PDF et cliquez sur <strong>Indexer</strong>. L'index reste sur votre ordinateur ; les pages numérisées passent par l'OCR.</li>
+    <li>Choisissez le <strong>type de rapport</strong> (résumé, chronologie, comparaison, risques, points en suspens et délais, montants, personnes et entreprises, recommandations ou libre) et écrivez ce qu'il doit traiter.</li>
+    <li>Cliquez sur <strong>Choisir les extraits</strong>. L'application montre combien d'extraits et de caractères seront envoyés et de quels documents ; seuls ces extraits sont envoyés, jamais les documents entiers.</li>
+    <li>Cliquez sur <strong>Envoyer et générer</strong>. Les citations <em>[T1]</em>, <em>[T2]</em>… montrent l'extrait et ouvrent le document à la page.</li>
+    <li>Pendant que l'application indexe, choisit les extraits, génère ou enregistre, une icône qui tourne indique ce qui est en cours.</li>
+    <li>Enregistrez le rapport en Markdown, HTML, <strong>Word (DOCX)</strong> ou <strong>PDF</strong>.</li>
+  </ol>
+  <figure><img src="img/fr/relatorios.webp" alt="Fenêtre Rapports par IA avec les collections à gauche"><figcaption>Rapports par IA.</figcaption></figure>
+  <div class="aviso">Vérifiez les citations avant d'utiliser le rapport. Les citations qui ne correspondent pas aux extraits envoyés sont retirées et signalées.</div>
+</section>
+
+<section id="traducao">
+  <h2>Traduction intelligente</h2>
+  <p>Traduit le document ouvert et génère un <strong>nouveau PDF</strong>, chaque texte à la place de l'original. Le fichier d'origine ne change pas.</p>
+  <ol>
+    <li>Dans l'onglet <strong>Outils</strong>, cliquez sur <strong>Traduire</strong>.</li>
+    <li>Choisissez la langue source (ou <em>Détecter automatiquement</em>) et la langue cible.</li>
+    <li>Dans le <strong>Glossaire</strong>, enregistrez les termes qui doivent toujours être traduits de la même façon (valable pour la paire de langues).</li>
+    <li>Cliquez sur <strong>Traduire</strong>. Les blocs déjà approuvés viennent de la <strong>mémoire de traduction</strong>, sans nouvel envoi.</li>
+    <li>Relisez : les blocs avec des avertissements (nombres, adresses ou termes du glossaire différents de l'original) sont signalés. Corrigez le texte et cliquez sur <strong>Approuver</strong>.</li>
+    <li>Cliquez sur <strong>Générer le PDF traduit</strong> et choisissez où enregistrer. Si la traduction ne tient pas dans une zone, l'application indique les pages à vérifier.</li>
+  </ol>
+  <div class="aviso">Il s'agit d'une traduction automatique, à relire ; elle ne remplace pas une traduction assermentée.</div>
+</section>
+
+<section id="confidenciais">
+  <h2>Données confidentielles</h2>
+  <p>Cliquez sur <strong>Données confidentielles</strong> (onglet <strong>Protéger</strong> ou zone IA du panneau latéral). Les numéros brésiliens CPF, CNPJ et RG, les cartes, e-mails, téléphones, codes postaux et coordonnées bancaires sont trouvés sur l'ordinateur lui-même ; les noms et adresses peuvent être recherchés avec l'IA. Chaque élément mène au passage surligné dans le document, et la liste peut être envoyée au <a href="#tarja">caviardage</a> en une fois.</p>
+</section>
+
+<section id="voz">
+  <h2>Lire à voix haute</h2>
+  <p>Cliquez sur <strong>Lire à voix haute</strong> (onglet <strong>Outils</strong>). La lecture commence à la page actuelle (ou au texte sélectionné) avec une voix neuronale en portugais incluse dans l'application ; le passage lu est surligné. Utilisez la barre qui apparaît pour mettre en pause, avancer, changer la vitesse ou arrêter.</p>
+</section>
+
+<section id="acessibilidade">
+  <h2>Accessibilité</h2>
+  <p>Cliquez sur <strong>Accessibilité</strong> (onglet <strong>Outils</strong>) pour vérifier le document selon la norme PDF/UA : langue, titre, texte alternatif des images, structure (balises) et ordre de lecture. L'application corrige les problèmes courants, balise la structure automatiquement et permet de modifier les balises et l'ordre de lecture.</p>
+  <figure><img src="img/fr/acessibilidade.webp" alt="Vérification de l'accessibilité"><figcaption>Vérification de l'accessibilité.</figcaption></figure>
+  <p>L'interface de l'application peut s'utiliser uniquement au clavier (<kbd>Tab</kbd>, flèches, <kbd>Entrée</kbd> et <kbd>Échap</kbd>) et avec des lecteurs d'écran.</p>
+</section>
+
+<section id="padroes">
+  <h2>Vérifier PDF/A et PDF/X</h2>
+  <p>Cliquez sur <strong>PDF/A et PDF/X</strong> (onglet <strong>Outils</strong>) pour vérifier si le document respecte les normes d'archivage (PDF/A) ou de production graphique (PDF/X), avec la liste des problèmes trouvés.</p>
+  <figure><img src="img/fr/padroes.webp" alt="Vérifier les normes"><figcaption>Vérifier PDF/A et PDF/X.</figcaption></figure>
+</section>
+
+<section id="atalhos">
+  <h2>Raccourcis clavier</h2>
+  <table>
+    <thead><tr><th>Raccourci</th><th>Action</th></tr></thead>
+    <tbody>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Ouvrir un fichier</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Enregistrer</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>Maj</kbd>+<kbd>S</kbd></td><td>Enregistrer sous</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>P</kbd></td><td>Imprimer</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Annuler / Rétablir</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd></td><td>Rechercher</td></tr>
+      <tr><td><kbd>F3</kbd></td><td>Résultat de recherche suivant</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>Ctrl</kbd>+<kbd>-</kbd> / <kbd>Ctrl</kbd>+<kbd>0</kbd></td><td>Agrandir / réduire / taille réelle</td></tr>
+      <tr><td><kbd>←</kbd> <kbd>→</kbd>, <kbd>Page préc.</kbd> <kbd>Page suiv.</kbd></td><td>Page précédente / suivante</td></tr>
+      <tr><td><kbd>Début</kbd> / <kbd>Fin</kbd></td><td>Première / dernière page</td></tr>
+      <tr><td><kbd>F11</kbd></td><td>Plein écran</td></tr>
+      <tr><td><kbd>Échap</kbd></td><td>Ferme les fenêtres, quitte le mode lecture et le plein écran</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="atualizacoes">
+  <h2>Mises à jour</h2>
+  <p>L'application cherche les nouvelles versions au démarrage et vous prévient quand il y en a une. Cliquez sur <strong>Installer</strong> pour la télécharger, puis sur <strong>Redémarrer</strong>. Sur l'écran d'accueil, <em>Rechercher des mises à jour</em> lance la recherche immédiatement, et la case <em>Rechercher automatiquement</em> active ou désactive la recherche au démarrage. Sous Windows, vous pouvez aussi mettre à jour avec <code>winget upgrade DiegoMendesRodrigues.MeuLeitorEditorPDF</code>.</p>
+</section>
+
+<section id="problemas">
+  <h2>Résolution de problèmes</h2>
+  <dl>
+    <dt>Un document s'est fermé tout seul avec un avertissement.</dt>
+    <dd>Chaque document s'exécute dans un processus séparé. Si un fichier mal formé bloque le moteur PDF, seul ce document est fermé ; les autres restent ouverts. Essayez de rouvrir le fichier ; si le problème persiste, le fichier est probablement endommagé.</dd>
+    <dt>La conversion de Word, Excel ou PowerPoint ne fonctionne pas.</dt>
+    <dd>Installez LibreOffice (gratuit) ou, sous Windows, Microsoft Office.</dd>
+    <dt>L'OCR n'est pas disponible sous Linux.</dt>
+    <dd>Installez Tesseract avec les données portugaises (paquets <code>tesseract-ocr</code> et <code>tesseract-ocr-por</code>, ou <code>tesseract</code> et <code>tesseract-langpack-por</code> sous Fedora).</dd>
+    <dt>L'assistant IA affiche une erreur.</dt>
+    <dd>Vérifiez la connexion Internet, la clé d'API et le solde de votre compte auprès du service choisi.</dd>
+    <dt>Le modèle local (Ollama) ne répond pas.</dt>
+    <dd>Dans la zone IA, choisissez <strong>Local</strong> et ouvrez la configuration du modèle : l'application affiche le bouton <strong>Installer Ollama</strong>, <strong>Ouvrir Ollama</strong> ou <strong>Télécharger le modèle</strong>, selon ce qui manque.</dd>
+  </dl>
+</section>
+
+<section id="suporte">
+  <h2>Assistance</h2>
+  <p>Questions, suggestions ou problèmes : écrivez à <a href="mailto:suporte@meuleitoreeditordepdf.aplicativoia.online">suporte@meuleitoreeditordepdf.aplicativoia.online</a> ou consultez <a href="https://meuleitoreeditordepdf.aplicativoia.online/" target="_blank" rel="noopener">meuleitoreeditordepdf.aplicativoia.online</a>.</p>
+  <p class="rodape">Meu Leitor e Editor de Arquivos PDF — logiciel libre sous licence GPL-3.0-or-later. Développé par Diego Mendes Rodrigues.</p>
+</section>
+
+</main>
+<script src="manual.js"></script>
+</body>
+</html>

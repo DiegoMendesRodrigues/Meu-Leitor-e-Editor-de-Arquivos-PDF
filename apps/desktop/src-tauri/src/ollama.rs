@@ -114,6 +114,32 @@ pub fn situacao(endereco: &str, modelo: &str) -> Situacao {
 
 // ------------------------------------------------------------ recomendação
 
+/// Windows PowerShell pelo caminho completo e sem o `PSModulePath` herdado
+/// (aberto a partir do PowerShell 7, ele não carregaria os próprios módulos).
+#[cfg(windows)]
+fn powershell(script: &str) -> Command {
+    let raiz = std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into());
+    let exe = PathBuf::from(raiz).join("System32").join("WindowsPowerShell").join("v1.0").join("powershell.exe");
+    let mut c = Command::new(if exe.is_file() { exe } else { PathBuf::from("powershell") });
+    c.args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script]).env_remove("PSModulePath");
+    c
+}
+
+/// Como `saida`, mas devolve também o erro, para mostrar ao usuário.
+#[cfg(windows)]
+fn saida_ou_erro(mut c: Command) -> Result<String, String> {
+    use std::os::windows::process::CommandExt;
+    c.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    let o = c.stdin(Stdio::null()).output().map_err(|e| e.to_string())?;
+    let texto = String::from_utf8_lossy(&o.stdout).trim().to_string();
+    if o.status.success() && !texto.is_empty() {
+        Ok(texto)
+    } else {
+        let erro = String::from_utf8_lossy(&o.stderr);
+        Err(format!("{} {}", o.status, erro.lines().find(|l| !l.trim().is_empty()).unwrap_or("").trim()))
+    }
+}
+
 fn saida(mut c: Command) -> Option<String> {
     #[cfg(windows)]
     {
@@ -126,8 +152,10 @@ fn saida(mut c: Command) -> Option<String> {
 
 fn memoria_gb() -> f32 {
     let bytes: Option<f64> = if cfg!(windows) {
-        let mut c = Command::new("powershell");
-        c.args(["-NoProfile", "-NonInteractive", "-Command", "(Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory"]);
+        #[cfg(windows)]
+        let c = powershell("(Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory");
+        #[cfg(not(windows))]
+        let c = Command::new("true");
         saida(c).and_then(|s| s.trim().parse().ok())
     } else {
         std::fs::read_to_string("/proc/meminfo").ok().and_then(|m| {
@@ -211,15 +239,12 @@ pub fn instalar(progresso: &mut dyn FnMut(Progresso)) -> Result<(), Erro> {
 /// Só aceita o instalador com assinatura Authenticode válida da Ollama.
 #[cfg(windows)]
 fn conferir_assinatura(arquivo: &std::path::Path) -> Result<(), Erro> {
-    let mut c = Command::new("powershell");
-    c.args([
-        "-NoProfile",
-        "-NonInteractive",
-        "-Command",
-        "$s = Get-AuthenticodeSignature -LiteralPath $args[0]; \"$($s.Status)|$($s.SignerCertificate.Subject)\"",
-    ])
-    .arg(arquivo);
-    let texto = saida(c).unwrap_or_default();
+    // Com -Command, argumentos extras não chegam em $args: o caminho vai por variável de ambiente.
+    let mut c = powershell(
+        "$s = Get-AuthenticodeSignature -LiteralPath $env:MEU_LEITOR_ARQUIVO; \"$($s.Status)|$($s.SignerCertificate.Subject)\"",
+    );
+    c.env("MEU_LEITOR_ARQUIVO", arquivo);
+    let texto = saida_ou_erro(c).map_err(|e| erro("ollamaAssinatura", e))?;
     let (status, assunto) = texto.trim().split_once('|').unwrap_or(("", ""));
     if status == "Valid" && assunto.to_lowercase().contains("ollama") {
         Ok(())
@@ -250,13 +275,19 @@ pub fn instalar(_progresso: &mut dyn FnMut(Progresso)) -> Result<(), Erro> {
 
 /// Abre o Ollama (o aplicativo da bandeja no Windows; `ollama serve` nos demais).
 pub fn abrir() -> Result<(), Erro> {
+    if servidor_no_ar(Duration::ZERO) {
+        return Ok(());
+    }
+    // O aplicativo da bandeja nem sempre liga o servidor (por exemplo, logo
+    // após instalar); se ele não responder em alguns segundos, `ollama serve`.
     #[cfg(windows)]
     if let Some(app) = std::env::var_os("LOCALAPPDATA")
         .map(|d| PathBuf::from(d).join("Programs").join("Ollama").join("ollama app.exe"))
         .filter(|p| p.is_file())
+        && Command::new(app).spawn().is_ok()
+        && servidor_no_ar(Duration::from_secs(8))
     {
-        Command::new(app).spawn().map_err(|e| erro("ollamaAbrir", e))?;
-        return esperar_servidor();
+        return Ok(());
     }
     let programa = programa().ok_or_else(|| erro("ollamaAbrir", "ollama"))?;
     let mut c = Command::new(programa);
@@ -267,18 +298,21 @@ pub fn abrir() -> Result<(), Erro> {
         c.creation_flags(0x0800_0000 | 0x0000_0008); // sem janela, desanexado
     }
     c.spawn().map_err(|e| erro("ollamaAbrir", e))?;
-    esperar_servidor()
+    if servidor_no_ar(Duration::from_secs(30)) { Ok(()) } else { Err(erro("ollamaAbrir", "tempo esgotado")) }
 }
 
-fn esperar_servidor() -> Result<(), Erro> {
-    let prazo = Instant::now() + Duration::from_secs(30);
-    while Instant::now() < prazo {
+/// Espera até `tempo` o servidor padrão responder.
+fn servidor_no_ar(tempo: Duration) -> bool {
+    let prazo = Instant::now() + tempo;
+    loop {
         if modelos("http://127.0.0.1:11434").is_some() {
-            return Ok(());
+            return true;
+        }
+        if Instant::now() >= prazo {
+            return false;
         }
         std::thread::sleep(Duration::from_millis(500));
     }
-    Err(erro("ollamaAbrir", "tempo esgotado"))
 }
 
 /// Baixa o modelo pelo próprio Ollama (`/api/pull`), com progresso.
@@ -346,3 +380,4 @@ mod testes {
         assert_eq!(base("http://[::1]:8080/v1"), "http://[::1]:8080");
     }
 }
+

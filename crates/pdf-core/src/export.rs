@@ -419,6 +419,70 @@ pub fn docx(layout: &Layout, pages: &[PageData]) -> Result<Vec<u8>, PdfError> {
     word_package(package, &relations, &overrides)
 }
 
+/// Trechos de uma linha em Markdown simples: `**negrito**` e `*itálico*`.
+fn markdown_runs(line: &str) -> String {
+    let mut out = String::new();
+    let (mut bold, mut italic) = (false, false);
+    let mut text = String::new();
+    let flush = |text: &mut String, out: &mut String, bold: bool, italic: bool| {
+        if !text.is_empty() {
+            let props = format!("{}{}", if bold { "<w:b/>" } else { "" }, if italic { "<w:i/>" } else { "" });
+            *out += &format!("<w:r><w:rPr>{props}</w:rPr><w:t xml:space=\"preserve\">{}</w:t></w:r>", xml(text));
+            text.clear();
+        }
+    };
+    let mut chars = line.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '*' && chars.peek() == Some(&'*') {
+            chars.next();
+            flush(&mut text, &mut out, bold, italic);
+            bold = !bold;
+        } else if c == '*' {
+            flush(&mut text, &mut out, bold, italic);
+            italic = !italic;
+        } else {
+            text.push(c);
+        }
+    }
+    flush(&mut text, &mut out, bold, italic);
+    out
+}
+
+/// Documento do Word (A4) a partir de Markdown simples: títulos `#`, `##` e
+/// `###`, listas com hífen, asterisco ou número, negrito e itálico.
+pub fn docx_markdown(markdown: &str) -> Result<Vec<u8>, PdfError> {
+    let mut body = String::new();
+    for line in markdown.lines() {
+        let line = line.trim_end();
+        let trimmed = line.trim_start();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let numbered = trimmed.split_once(". ").filter(|(n, _)| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()));
+        let (props, text) = if let Some(t) = trimmed.strip_prefix("# ") {
+            ("<w:pStyle w:val=\"Heading1\"/>".to_string(), t)
+        } else if let Some(t) = trimmed.strip_prefix("## ").or_else(|| trimmed.strip_prefix("### ")) {
+            ("<w:pStyle w:val=\"Heading2\"/>".to_string(), t)
+        } else if let Some(t) = trimmed.strip_prefix("- ").or_else(|| trimmed.strip_prefix("* ")) {
+            ("<w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr>".to_string(), t)
+        } else if let Some((_, t)) = numbered {
+            ("<w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"2\"/></w:numPr>".to_string(), t)
+        } else {
+            (String::new(), trimmed)
+        };
+        body += &format!("<w:p><w:pPr>{props}</w:pPr>{}</w:p>", markdown_runs(text));
+    }
+    let section = "<w:pgSz w:w=\"11906\" w:h=\"16838\"/><w:pgMar w:top=\"1134\" w:right=\"1134\" w:bottom=\"1134\" \
+                   w:left=\"1134\" w:header=\"360\" w:footer=\"360\" w:gutter=\"0\"/>";
+    let mut package = Package::new();
+    package.part("word/document.xml", &format!("<w:document {W}><w:body>{body}<w:sectPr>{section}</w:sectPr></w:body></w:document>"))?;
+    let relations = [
+        ("rId1".to_string(), "styles", "styles.xml".to_string()),
+        ("rId2".to_string(), "numbering", "numbering.xml".to_string()),
+    ];
+    word_package(package, &relations, &word_overrides())
+}
+
 fn word_overrides() -> Vec<(String, String)> {
     ["document.main", "styles", "numbering"]
         .map(|kind| {
@@ -863,4 +927,20 @@ pub fn pptx(pages: &[PageData]) -> Result<Vec<u8>, PdfError> {
     package.part("_rels/.rels", &relationships(&[("rId1".into(), "officeDocument", "ppt/presentation.xml".into())]))?;
     package.part("[Content_Types].xml", &content_types(&overrides))?;
     package.finish()
+}
+
+#[cfg(test)]
+mod testes_markdown {
+    use std::io::Read;
+
+    #[test]
+    fn docx_de_markdown() {
+        let bytes = super::docx_markdown("# Relatório\n\nTexto com **negrito** e *itálico* & <tag>.\n\n- item\n1. primeiro\n").unwrap();
+        let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
+        let mut doc = String::new();
+        zip.by_name("word/document.xml").unwrap().read_to_string(&mut doc).unwrap();
+        assert!(doc.contains("Heading1") && doc.contains("<w:b/>") && doc.contains("<w:i/>"));
+        assert!(doc.contains("&amp; &lt;tag&gt;") && doc.contains("w:numId w:val=\"2\""));
+        assert!(zip.by_name("word/styles.xml").is_ok() && zip.by_name("[Content_Types].xml").is_ok());
+    }
 }

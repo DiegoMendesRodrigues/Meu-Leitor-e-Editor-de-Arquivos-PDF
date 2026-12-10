@@ -96,6 +96,8 @@ export function ConfigModeloLocal() {
     } finally {
       setTrabalhando(false);
       setProgresso(null);
+      // Mesmo após uma falha no meio, os botões refletem o que já foi feito.
+      void conferir();
     }
   };
 

@@ -430,12 +430,16 @@ async fn rel_gerar(
     .map_err(|e| erro::erro("outro", e))?
 }
 
-/// Grava o relatório em Markdown, HTML (montado pela interface) ou PDF.
+/// Grava o relatório em Markdown, HTML (montado pela interface), Word ou PDF.
 #[tauri::command]
 async fn rel_exportar(estado: State<'_, Estado>, conteudo: String, formato: String, destino: String) -> Result<(), erro::Erro> {
     let motor = estado.motor()?;
     tauri::async_runtime::spawn_blocking(move || match formato.as_str() {
         "md" | "html" => versoes::gravar_atomico(std::path::Path::new(&destino), conteudo.as_bytes()).map_err(|e| erro::erro("relatorioArquivo", e)),
+        "docx" => {
+            let bytes = pdf_core::export::docx_markdown(&conteudo)?;
+            versoes::gravar_atomico(std::path::Path::new(&destino), &bytes).map_err(|e| erro::erro("relatorioArquivo", e))
+        }
         "pdf" => {
             let pasta = pdf_core::import::TempDir::new()?;
             let texto = pdf_core::import::write_temp(&pasta, "relatorio.txt", conteudo.as_bytes())?;

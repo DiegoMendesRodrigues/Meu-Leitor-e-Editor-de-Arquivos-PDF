@@ -120,7 +120,6 @@
     <li>Os botões <strong>Salvar, Desfazer e Refazer</strong> também ficam sempre à mão, à esquerda das abas.</li>
     <li>Para ganhar espaço, <strong>recolha a faixa</strong> com a seta <kbd>˄</kbd> à direita ou com dois cliques numa aba. Com a faixa recolhida, um clique numa aba a mostra de novo.</li>
     <li>O botão <strong>?</strong>, no canto direito, abre este manual.</li>
-    <li>À direita do documento há também o painel <strong>Ferramentas</strong>, com uma busca por nome de ferramenta. A seta na borda dele o esconde ou mostra.</li>
   </ul>
 </section>
 
@@ -288,9 +287,9 @@
 
 <section id="pdfa">
   <h2>PDF/A e PDF/X</h2>
-  <p>O PDF/A é o formato para guardar documentos por muitos anos. Na aba <strong>Converter</strong>, clique no nível desejado (<strong>PDF/A-1b</strong>, <strong>PDF/A-2b</strong> ou <strong>PDF/A-3b</strong>), clique em <strong>Salvar cópia</strong> e escolha onde salvar. As fontes são embutidas, scripts e ações automáticas são removidos e o arquivo é ajustado à norma. Se o <a href="https://verapdf.org/">veraPDF</a> estiver instalado no computador, a cópia é validada ao final e o aplicativo informa se está em conformidade ou lista as regras não atendidas. Nos PDF/X, o aplicativo confere os requisitos principais da cópia gravada; para certificar, use o preflight da gráfica.</p>
+  <p>O PDF/A é o formato para guardar documentos por muitos anos. Na aba <strong>Converter</strong>, clique no nível desejado (<strong>PDF/A-1b</strong>, <strong>PDF/A-2b</strong> ou <strong>PDF/A-3b</strong>), clique em <strong>Salvar cópia</strong> e escolha onde salvar. As fontes são embutidas, scripts e ações automáticas são removidos e o arquivo é ajustado à norma. Se o <a href="https://verapdf.org/">veraPDF</a> estiver instalado no computador, a cópia é validada ao final e o aplicativo informa se está em conformidade ou lista as regras não atendidas. Sem o veraPDF, o aplicativo avisa que a cópia não foi validada.</p>
   <figure><img src="img/pdfa.webp" alt="Salvar como PDF/A"><figcaption>Salvar como PDF/A.</figcaption></figure>
-  <p>O <strong>PDF/X</strong> é o formato pedido pelas gráficas. Os botões <strong>PDF/X-4</strong> e <strong>PDF/X-1a</strong>, na mesma aba, gravam uma cópia com as cores convertidas para CMYK, as fontes embutidas e as anotações desenhadas na página; no PDF/X-1a a transparência é achatada. Esse recurso usa o Ghostscript. Para uma exigência formal, confira o resultado com o preflight da gráfica.</p>
+  <p>O <strong>PDF/X</strong> é o formato pedido pelas gráficas. Os botões <strong>PDF/X-4</strong> e <strong>PDF/X-1a</strong>, na mesma aba, gravam uma cópia com as cores convertidas para CMYK, as fontes embutidas e as anotações desenhadas na página; no PDF/X-1a a transparência é achatada. Ao final, o aplicativo confere os requisitos principais da cópia; para uma exigência formal, confira o resultado com o preflight da gráfica.</p>
 </section>
 
 <section id="ocr">
@@ -404,20 +403,24 @@
   <figure><img src="img/ia.webp" alt="Assistente de IA no painel lateral"><figcaption>Assistente de IA.</figcaption></figure>
   <div class="aviso">Ao usar o Assistente com um serviço na internet, o texto do documento é enviado ao serviço de IA escolhido. Não use com documentos que não podem sair do seu computador.</div>
   <p><strong>Modelo local:</strong> escolha <strong>Local</strong> como serviço para usar um modelo que roda no seu computador, sem internet e sem chave. Se o <a href="https://ollama.com/">Ollama</a> não estiver instalado, clique em <strong>Instalar o Ollama</strong>: o aplicativo indica um modelo adequado à memória do computador, mostra o tamanho do download e, após a sua confirmação, instala o Ollama e baixa o modelo (no Linux, abre um terminal que pede a sua senha). Se o Ollama estiver fechado, use <strong>Abrir o Ollama</strong>; se faltar o modelo, <strong>Baixar o modelo</strong>. Ao salvar a configuração, a conexão é testada. Só são aceitos endereços do próprio computador.</p>
+  <p>O modelo indicado depende da memória: <code>llama3.2:1b</code> abaixo de 8 GB, <code>llama3.2:3b</code> de 8 a 15 GB e <code>llama3.1:8b</code> com 16 GB ou mais (ou placa de vídeo com 8 GB). Com menos de 4 GB, o aplicativo avisa que a IA local pode ficar muito lenta. No Windows, o instalador oficial é baixado de ollama.com e só é usado se tiver a assinatura digital da Ollama.</p>
+  <figure><img src="img/ia-local.webp" alt="Configuração do modelo local (Ollama)"><figcaption>Modelo local (Ollama).</figcaption></figure>
   <p>As respostas vêm no idioma da interface.</p>
 </section>
 
 <section id="relatorios">
   <h2>Relatórios por IA</h2>
-  <p>Gera um relatório sobre vários PDFs de uma vez, com cada afirmação ligada ao trecho de onde saiu.</p>
+  <p>Gera um relatório sobre vários PDFs de uma vez, com cada afirmação ligada ao trecho de onde saiu. A janela ocupa quase toda a tela, para ler o relatório com folga.</p>
   <ol>
     <li>Clique em <strong>Relatórios</strong> (aba <strong>Ferramentas</strong> ou ferramentas rápidas da tela inicial).</li>
     <li>Crie uma <strong>coleção</strong>, adicione os PDFs e clique em <strong>Indexar</strong>. O índice fica no seu computador; páginas digitalizadas passam pelo OCR.</li>
     <li>Escolha o <strong>tipo de relatório</strong> (resumo executivo, cronologia, comparação, riscos, pendências e prazos, valores, pessoas e empresas, recomendações ou livre) e escreva o que ele deve abordar.</li>
     <li>Clique em <strong>Escolher trechos</strong>. O aplicativo mostra quantos trechos e caracteres serão enviados e de quais documentos; só esses trechos são enviados, nunca os documentos inteiros.</li>
     <li>Clique em <strong>Enviar e gerar</strong>. As citações <em>[T1]</em>, <em>[T2]</em>… mostram o trecho e abrem o documento na página.</li>
-    <li>Salve o relatório em Markdown, HTML ou PDF.</li>
+    <li>Enquanto o aplicativo indexa, escolhe os trechos, gera ou salva, um ícone girando mostra o que está em andamento.</li>
+    <li>Salve o relatório em Markdown, HTML, <strong>Word (DOCX)</strong> ou <strong>PDF</strong>.</li>
   </ol>
+  <figure><img src="img/relatorios.webp" alt="Janela de Relatórios por IA com coleções à esquerda"><figcaption>Relatórios por IA.</figcaption></figure>
   <div class="aviso">Confira as citações antes de usar o relatório. Citações que não correspondem a trechos enviados são removidas e avisadas.</div>
 </section>
 
@@ -495,6 +498,8 @@
     <dd>Instale o Tesseract com os dados de português (pacotes <code>tesseract-ocr</code> e <code>tesseract-ocr-por</code>, ou <code>tesseract</code> e <code>tesseract-langpack-por</code> no Fedora).</dd>
     <dt>O Assistente de IA mostra erro.</dt>
     <dd>Confira a conexão com a internet, a chave de API e o saldo da sua conta no serviço escolhido.</dd>
+    <dt>O modelo local (Ollama) não responde.</dt>
+    <dd>Na área de IA, escolha <strong>Local</strong> e abra a configuração do modelo: o aplicativo mostra o botão <strong>Instalar o Ollama</strong>, <strong>Abrir o Ollama</strong> ou <strong>Baixar o modelo</strong>, conforme o que estiver faltando.</dd>
   </dl>
 </section>
 

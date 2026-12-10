@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>User manual — Meu Leitor e Editor de Arquivos PDF</title>
+<link rel="stylesheet" href="manual.css">
+</head>
+<body>
+<nav class="sumario" aria-label="Contents">
+  <div class="marca">
+    <img src="logo.png" alt="" width="32" height="32">
+    <strong>User manual</strong>
+  </div>
+  <label class="busca"><span class="sr">Search the manual</span>
+    <input id="procurar" type="search" placeholder="Search the manual…" autocomplete="off">
+  </label>
+  <ol id="lista-sumario">
+    <li><a href="#comecar">Getting started</a></li>
+    <li><a href="#inicio">Home screen</a></li>
+    <li><a href="#abrir">Opening files</a></li>
+    <li><a href="#faixa">Ribbon</a></li>
+    <li><a href="#visualizar">Reading and navigating</a></li>
+    <li><a href="#pesquisar">Search</a></li>
+    <li><a href="#propriedades">Document properties</a></li>
+    <li><a href="#salvar">Save, undo and print</a></li>
+    <li><a href="#versoes">Version history</a></li>
+    <li><a href="#nuvem">Cloud</a></li>
+    <li><a href="#comentar">Comment and mark up</a></li>
+    <li><a href="#editar">Edit text and images</a></li>
+    <li><a href="#inserir">Links, header and watermark</a></li>
+    <li><a href="#formularios">Forms</a></li>
+    <li><a href="#paginas">Pages</a></li>
+    <li><a href="#exportar">Export and convert</a></li>
+    <li><a href="#pdfa">PDF/A and PDF/X</a></li>
+    <li><a href="#ocr">Scanning and OCR</a></li>
+    <li><a href="#compactar">Compress</a></li>
+    <li><a href="#criar">Create and combine PDFs</a></li>
+    <li><a href="#proteger">Password and permissions</a></li>
+    <li><a href="#tarja">Redact information</a></li>
+    <li><a href="#higienizar">Remove hidden information</a></li>
+    <li><a href="#assinar">Simple signature</a></li>
+    <li><a href="#certificado">Digital certificate signature</a></li>
+    <li><a href="#validar">Validate signatures</a></li>
+    <li><a href="#comparar">Compare files</a></li>
+    <li><a href="#ia">AI assistant</a></li>
+    <li><a href="#relatorios">AI reports</a></li>
+    <li><a href="#traducao">Smart translation</a></li>
+    <li><a href="#confidenciais">Confidential data</a></li>
+    <li><a href="#voz">Read aloud</a></li>
+    <li><a href="#acessibilidade">Accessibility</a></li>
+    <li><a href="#padroes">Check PDF/A and PDF/X</a></li>
+    <li><a href="#atalhos">Keyboard shortcuts</a></li>
+    <li><a href="#atualizacoes">Updates</a></li>
+    <li><a href="#problemas">Troubleshooting</a></li>
+    <li><a href="#suporte">Support</a></li>
+  </ol>
+</nav>
+
+<main id="conteudo">
+<section id="comecar">
+  <h1>Meu Leitor e Editor de Arquivos PDF</h1>
+  <p class="lead">This manual shows, step by step, how to use each feature of the app. Use the contents on the left or the <em>Search the manual</em> box to find a topic.</p>
+  <p>The app opens, reads, edits, converts, protects and signs <strong>PDF</strong>, <strong>FDF</strong> and <strong>XFDF</strong> files, including <strong>PDF/A-1b, PDF/A-2b and PDF/A-3b</strong> documents. It runs on Windows 11 and Linux (Debian, Ubuntu, Mint and Fedora). Everything happens on your computer; only an external AI service, if you choose to use it, receives text from the document, and the cloud is only used when you open or save a file there.</p>
+  <p>The interface is available in <strong>Brazilian Portuguese, European Portuguese, English, Spanish, French and German</strong>. It opens in the system language (or in English if it is not one of these) and follows the system's light or dark theme.</p>
+  <div class="dica"><strong>Tip:</strong> hover over any button to see what it does and its keyboard shortcut, if it has one.</div>
+</section>
+
+<section id="inicio">
+  <h2>Home screen</h2>
+  <p>When the app opens without a document, the home screen appears.</p>
+  <figure><img src="img/en/inicio.webp" alt="Home screen with recent files on the left and quick tools on the right"><figcaption>Home screen: recent files on the left, quick tools on the right.</figcaption></figure>
+  <ul>
+    <li><strong>Recent (left):</strong> the last 20 files opened. Click a name to open it. Files that were deleted or moved leave the list on their own. The <kbd>×</kbd> removes a file from the list (the file itself is not deleted). The <em>Search</em> box filters the list by name.</li>
+    <li><strong>Quick tools (right):</strong> shortcuts to the most common tasks. When you choose a tool, the app asks for the file and opens the tool right away.</li>
+    <li><strong>Sidebar:</strong> <em>Open file</em>, <em>Create PDF</em> (<kbd>+</kbd> button), version, website, <em>Support</em>, this <em>User manual</em> and the update options.</li>
+    <li><strong>Language and theme:</strong> also in the sidebar. Choose the interface language and the <em>Light</em> or <em>Dark</em> theme; your choice is remembered.</li>
+    <li>The quick tools include <a href="#nuvem">Open from the cloud</a> and <a href="#relatorios">AI reports</a>.</li>
+  </ul>
+</section>
+
+<section id="abrir">
+  <h2>Opening files</h2>
+  <ol>
+    <li>Click <strong>Open file</strong> (or press <kbd>Ctrl</kbd>+<kbd>O</kbd>) and choose one or more files.</li>
+    <li>You can also <strong>drag</strong> files onto the window.</li>
+    <li>In File Explorer (Windows) or the file manager (Linux), <strong>double-click</strong> a PDF or use <em>Open with → Meu Leitor e Editor de Arquivos PDF</em>. If the app is already open, the file opens in a new tab of the same window.</li>
+  </ol>
+  <p>Each document opens in a <strong>tab</strong> at the top of the window. The <em>Home</em> tab returns to the home screen. If the PDF has a password, the app asks for it.</p>
+  <div class="dica"><strong>Damaged file?</strong> If the PDF is corrupted, the app tries to repair it automatically and opens it as a change to be saved. Save it under another name to keep the repaired version.</div>
+</section>
+
+<section id="faixa">
+  <h2>Ribbon</h2>
+  <p>The tools are on the <strong>Ribbon</strong>, at the top of the window, organized in tabs. Click a tab name to see its buttons, grouped by subject.</p>
+  <figure><img src="img/en/visualizador.webp" alt="Open document with the Home tab of the ribbon"><figcaption><em>Home</em> tab: file, history, selection tools and document.</figcaption></figure>
+  <table>
+    <thead><tr><th>Tab</th><th>What it has</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Home</strong></td><td>Open, Save, Save as, Cloud, Print, Undo, Redo, Select, Edit text and images, Draw, Document properties and Search.</td></tr>
+      <tr><td><strong>Comment</strong></td><td>Highlight, Underline, Strikethrough, markup color (eight common colors and <em>More colors</em>), Comment, Comment list, Draw, Rectangle and Ellipse.</td></tr>
+      <tr><td><strong>Edit</strong></td><td>Edit text and images, Add text, Image, Link, Header and footer, Watermark, Bookmark, Create field, Fill in and Export data.</td></tr>
+      <tr><td><strong>Pages</strong></td><td>Rotate left and right, Organize, Crop and Delete page.</td></tr>
+      <tr><td><strong>Convert</strong></td><td>Export, Recognize text (OCR), PDF/X-4, PDF/X-1a, PDF/A-1b, PDF/A-2b, PDF/A-3b, Compress and Create PDF.</td></tr>
+      <tr><td><strong>Protect</strong></td><td>Password, Redact, Sanitize, Confidential data, Sign, Digital certificate, Validate signatures and Compare.</td></tr>
+      <tr><td><strong>Tools</strong></td><td>AI assistant, Reports, Translate, Read aloud, Accessibility and PDF/A and PDF/X.</td></tr>
+    </tbody>
+  </table>
+  <div class="galeria">
+    <figure><img src="img/en/aba-comentar.webp" alt="Comment tab"><figcaption>Comment tab</figcaption></figure>
+    <figure><img src="img/en/aba-editar.webp" alt="Edit tab"><figcaption>Edit tab</figcaption></figure>
+    <figure><img src="img/en/aba-paginas.webp" alt="Pages tab"><figcaption>Pages tab</figcaption></figure>
+    <figure><img src="img/en/aba-converter.webp" alt="Convert tab"><figcaption>Convert tab</figcaption></figure>
+    <figure><img src="img/en/aba-proteger.webp" alt="Protect tab"><figcaption>Protect tab</figcaption></figure>
+    <figure><img src="img/en/aba-ferramentas.webp" alt="Tools tab"><figcaption>Tools tab</figcaption></figure>
+  </div>
+  <ul>
+    <li>The <strong>Save, Undo and Redo</strong> buttons are always at hand, to the left of the tabs.</li>
+    <li>To gain space, <strong>collapse the ribbon</strong> with the <kbd>˄</kbd> arrow on the right or by double-clicking a tab. With the ribbon collapsed, clicking a tab shows it again.</li>
+    <li>The <strong>?</strong> button, in the right corner, opens this manual.</li>
+  </ul>
+</section>
+
+<section id="visualizar">
+  <h2>Reading and navigating</h2>
+  <p>The <strong>footer</strong> brings together navigation and display:</p>
+  <ul>
+    <li><strong>Previous / next page</strong> and the page number field (type the number and press <kbd>Enter</kbd>).</li>
+    <li><strong>Select</strong> (selects and copies text) and <strong>Hand</strong> (drags the page).</li>
+    <li><strong>Magnifier:</strong> floating window with the area under the cursor enlarged (up to 800%); a click locks the area.</li>
+    <li><strong>Zoom lens:</strong> round lens that follows the cursor; <kbd>Ctrl</kbd> + mouse wheel changes the magnification.</li>
+    <li><strong>Zoom:</strong> zoom out, zoom in, fit to width or to page.</li>
+    <li><strong>Display mode:</strong> continuous scrolling, single page or two pages.</li>
+    <li><strong>Reading mode</strong> (hides the bars) and <strong>full screen</strong> (<kbd>F11</kbd>). Press <kbd>Esc</kbd> to exit.</li>
+  </ul>
+  <figure><img src="img/en/leitura.webp" alt="Document in reading mode"><figcaption>Reading mode: only the document on the screen.</figcaption></figure>
+  <p>The <strong>side panel</strong>, on the left, shows page thumbnails, bookmarks (outline), attachments, comments, <a href="#versoes">versions</a> and the AI area. Drag its edge to change its width.</p>
+  <p><strong>Bookmarks:</strong> click a bookmark to go to its page. To create one, go to the page you want and click <strong>Bookmark</strong> (<strong>Edit</strong> tab) or <strong>Add bookmark</strong> in the panel. The buttons next to each bookmark rename it, point it to the current page, move it up or down and delete it. Save the document to keep the bookmarks.</p>
+</section>
+
+<section id="pesquisar">
+  <h2>Search</h2>
+  <ol>
+    <li>On the <strong>Home</strong> tab, click <strong>Search</strong> (to the right of <em>Document properties</em>) or press <kbd>Ctrl</kbd>+<kbd>F</kbd>.</li>
+    <li>Type the word or phrase. The search ignores accents and letter case.</li>
+    <li>Use the arrows on the search bar, <kbd>Enter</kbd> or <kbd>F3</kbd> to move from one result to another.</li>
+  </ol>
+  <figure><img src="img/en/pesquisar.webp" alt="Search bar with highlighted results"><figcaption>Results are highlighted on the pages.</figcaption></figure>
+</section>
+
+<section id="propriedades">
+  <h2>Document properties</h2>
+  <p>On the <strong>Home</strong> tab, click <strong>Document properties</strong> to see title, author, subject, keywords, dates, PDF version, number of pages, file size, security and PDF/A conformance.</p>
+  <figure><img src="img/en/propriedades.webp" alt="Document properties window"><figcaption>Document properties.</figcaption></figure>
+</section>
+
+<section id="salvar">
+  <h2>Save, undo and print</h2>
+  <ul>
+    <li><strong>Save</strong> (<kbd>Ctrl</kbd>+<kbd>S</kbd>) writes the changes to the file itself. <strong>Save as</strong> (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>) creates a new file.</li>
+    <li><strong>Undo</strong> (<kbd>Ctrl</kbd>+<kbd>Z</kbd>) and <strong>Redo</strong> (<kbd>Ctrl</kbd>+<kbd>Y</kbd>) work for all edits not yet saved.</li>
+    <li>When you close a document with changes, the app asks whether you want to save.</li>
+  </ul>
+  <h3>Print</h3>
+  <ol>
+    <li>Click <strong>Print</strong> (<kbd>Ctrl</kbd>+<kbd>P</kbd>).</li>
+    <li>Choose the pages (all, the current one or a range such as <code>1-3, 5</code>), how many pages per sheet and whether comments and markups should be printed.</li>
+    <li>Click <strong>Print</strong>: in the system print window, choose the printer, the number of copies and double-sided printing.</li>
+  </ol>
+  <figure><img src="img/en/imprimir.webp" alt="Print options"><figcaption>Print options.</figcaption></figure>
+</section>
+
+<section id="versoes">
+  <h2>Version history</h2>
+  <p>The app can keep copies of the document so you can go back to an earlier version.</p>
+  <ul>
+    <li>Open the side panel on the <strong>Versions</strong> tab. Check <em>Create a version every time I save</em> or click <strong>Create version</strong>, with an optional description.</li>
+    <li>For each version you can <strong>open a copy</strong>, <strong>compare</strong> it with the current document, <strong>save a copy</strong> elsewhere, <strong>restore</strong> or <strong>delete</strong> it.</li>
+    <li>Restoring never deletes anything: the current content stays in the history and the restore becomes a new version.</li>
+    <li>Each version is checked by a verification code (SHA-256); a damaged copy is reported without affecting the others.</li>
+  </ul>
+</section>
+
+<section id="nuvem">
+  <h2>Cloud: OneDrive, Google Drive and Dropbox</h2>
+  <ol>
+    <li>On the home screen, click <strong>Open from the cloud</strong>. To save an open document, use <strong>Cloud</strong> on the <strong>Home</strong> tab.</li>
+    <li>Click <strong>Connect</strong> on the service you want. The service's website opens in the browser for you to authorize; the app never sees your password. When you are done, return to the app.</li>
+    <li>Browse the folders and click the PDF to open it, or choose the folder and click <strong>Upload</strong> to save.</li>
+  </ol>
+  <p>A file opened from the cloud stays <strong>linked</strong> to it: after saving, <strong>Upload changes</strong> updates the file in the cloud. If someone else changed the file in the cloud in the meantime, <strong>nothing is overwritten</strong>: choose <em>Save my version as a copy</em>, <em>Compare with the cloud version</em> or <em>Open the cloud version</em>.</p>
+  <div class="dica">On Google Drive, the app only sees the files it created or opened itself. <strong>Disconnect</strong> removes this computer's access.</div>
+</section>
+
+<section id="comentar">
+  <h2>Comment and mark up</h2>
+  <figure><img src="img/en/aba-comentar.webp" alt="Comment tab"><figcaption><em>Comment</em> tab.</figcaption></figure>
+  <h3>Highlight, underline and strikethrough</h3>
+  <ol>
+    <li>Select a passage of text in the document with the <strong>Select</strong> tool.</li>
+    <li>On the <strong>Comment</strong> tab, click <strong>Highlight</strong>, <strong>Underline</strong> or <strong>Strikethrough</strong>.</li>
+    <li>To change the color, use <strong>Color</strong> before marking.</li>
+  </ol>
+  <h3>Comments (notes)</h3>
+  <ol>
+    <li>Click <strong>Comment</strong> and then the spot on the page where the note should go.</li>
+    <li>Write the text and confirm.</li>
+    <li><strong>Comment list</strong> opens all the document's comments in the side panel; click one to go to it or delete the ones you don't want.</li>
+  </ol>
+  <figure><img src="img/en/comentarios.webp" alt="Comment list in the side panel"><figcaption>Comment list.</figcaption></figure>
+  <h3>Drawings and shapes</h3>
+  <p><strong>Draw</strong> makes freehand strokes. <strong>Rectangle</strong> and <strong>Ellipse</strong> draw shapes: click and drag on the page. Click the button again to return to selection.</p>
+</section>
+
+<section id="editar">
+  <h2>Edit text and images</h2>
+  <ol>
+    <li>On the <strong>Edit</strong> (or <strong>Home</strong>) tab, click <strong>Edit text and images</strong>. Texts and images on the page get a frame.</li>
+    <li>Click a text to change it. In the bar that appears, change font, size and color.</li>
+    <li>Click an image to move, resize, replace or delete it.</li>
+    <li><strong>Add text</strong> creates a new text box where you click.</li>
+    <li><strong>Image</strong> inserts an image: click (or drag) on the page and choose the file.</li>
+  </ol>
+  <figure><img src="img/en/editar-texto.webp" alt="Editing text and images"><figcaption>Editing text and images.</figcaption></figure>
+  <div class="dica">If the document is protected against changes, the editing buttons are disabled. Remove the protection under <a href="#proteger">Password</a> (the owner password is required).</div>
+</section>
+
+<section id="inserir">
+  <h2>Links, header and watermark</h2>
+  <h3>Link</h3>
+  <p>Select a text (optional) and click <strong>Link</strong> on the <strong>Edit</strong> tab. Then draw the link area on the page and enter the address (<code>https://</code> or <code>mailto:</code>) or the destination page number.</p>
+  <h3>Header, footer and page numbers</h3>
+  <ol>
+    <li>Click <strong>Header and footer</strong>.</li>
+    <li>Fill in the positions you want (top or bottom, left, center or right). Use <code>{n}</code> for the page number, <code>{total}</code> for the total and <code>{data}</code> for the date.</li>
+    <li>Adjust margin, font, size and first number, and apply.</li>
+  </ol>
+  <figure><img src="img/en/cabecalho.webp" alt="Header, footer and page numbers"><figcaption>Header, footer and page numbers.</figcaption></figure>
+  <h3>Watermark</h3>
+  <p>Click <strong>Watermark</strong>, type the text (for example, <em>DRAFT</em> or <em>CONFIDENTIAL</em>), choose opacity, angle, position and pages, and apply.</p>
+  <figure><img src="img/en/marca.webp" alt="Watermark"><figcaption>Watermark.</figcaption></figure>
+</section>
+
+<section id="formularios">
+  <h2>Forms</h2>
+  <h3>Fill in</h3>
+  <p>In PDF forms, click <strong>Fill in</strong> (<strong>Edit</strong> tab) and type in the fields. Save to keep the answers. <strong>Export data</strong> writes the answers to an XFDF file; opening an FDF or XFDF file fills in the matching PDF.</p>
+  <h3>Create fields</h3>
+  <ol>
+    <li>Click <strong>Create field</strong> and draw the field on the page.</li>
+    <li>Choose the type: text, check box, radio button, drop-down list or signature.</li>
+    <li>Give it a name and an initial value, and check whether it is required. Text fields can have several lines or an automatic calculation (sum, average etc.).</li>
+  </ol>
+</section>
+
+<section id="paginas">
+  <h2>Pages</h2>
+  <figure><img src="img/en/aba-paginas.webp" alt="Pages tab"><figcaption><em>Pages</em> tab.</figcaption></figure>
+  <ul>
+    <li><strong>Rotate left / right:</strong> rotates the current page.</li>
+    <li><strong>Delete page:</strong> removes the current page (asks for confirmation).</li>
+    <li><strong>Crop:</strong> hides the margins of one page or all of them, in millimeters.</li>
+  </ul>
+  <figure><img src="img/en/cortar.webp" alt="Crop margins"><figcaption>Crop margins.</figcaption></figure>
+  <h3>Organize pages</h3>
+  <ol>
+    <li>Click <strong>Organize</strong>. Thumbnails of all pages appear.</li>
+    <li>Click to select pages (use <kbd>Ctrl</kbd> or <kbd>Shift</kbd> to select several) and <strong>drag</strong> to change the order (or <kbd>Alt</kbd>+arrows).</li>
+    <li>Use the buttons to rotate, delete, duplicate, insert a blank page, insert pages from another PDF, replace, <strong>extract</strong> the selected pages to a new file or <strong>split</strong> the document into several files.</li>
+    <li>Click <strong>Apply</strong>.</li>
+  </ol>
+  <figure><img src="img/en/organizar.webp" alt="Organize pages"><figcaption>Organize pages.</figcaption></figure>
+</section>
+
+<section id="exportar">
+  <h2>Export and convert</h2>
+  <ol>
+    <li>On the <strong>Convert</strong> tab, click <strong>Export</strong>.</li>
+    <li>Choose the format: Word (.docx or .doc), Excel (.xlsx), PowerPoint (.pptx), Rich Text (.rtf), HTML page, plain text, or PNG, JPEG and TIFF images.</li>
+    <li>For images, choose the resolution and the pages. Confirm and choose where to save.</li>
+  </ol>
+  <figure><img src="img/en/exportar.webp" alt="Export"><figcaption>Export to other formats.</figcaption></figure>
+  <p>Export to Word analyzes the page layout with an AI model that runs on the computer itself, without sending anything to the internet.</p>
+</section>
+
+<section id="pdfa">
+  <h2>PDF/A and PDF/X</h2>
+  <p>PDF/A is the format for keeping documents for many years. On the <strong>Convert</strong> tab, click the level you want (<strong>PDF/A-1b</strong>, <strong>PDF/A-2b</strong> or <strong>PDF/A-3b</strong>), click <strong>Save copy</strong> and choose where to save. Fonts are embedded, scripts and automatic actions are removed and the file is adjusted to the standard. If <a href="https://verapdf.org/">veraPDF</a> is installed on the computer, the copy is validated at the end and the app reports whether it complies or lists the rules that are not met. Without veraPDF, the app warns that the copy was not validated.</p>
+  <figure><img src="img/en/pdfa.webp" alt="Save as PDF/A"><figcaption>Save as PDF/A.</figcaption></figure>
+  <p><strong>PDF/X</strong> is the format print shops ask for. The <strong>PDF/X-4</strong> and <strong>PDF/X-1a</strong> buttons, on the same tab, save a copy with colors converted to CMYK, fonts embedded and annotations drawn on the page; in PDF/X-1a, transparency is flattened. At the end, the app checks the main requirements of the copy; for a formal requirement, check the result with the print shop's preflight.</p>
+</section>
+
+<section id="ocr">
+  <h2>Scanning and OCR</h2>
+  <p>OCR recognizes the text of scanned pages (images), making them searchable, selectable and editable.</p>
+  <ol>
+    <li>On the <strong>Convert</strong> tab, click <strong>Recognize text (OCR)</strong>.</li>
+    <li>Choose <em>All pages</em> or just the current page. Text is read in Portuguese and English; pages that already have text are skipped.</li>
+    <li>Click <strong>Recognize</strong>. When it finishes, save the document.</li>
+  </ol>
+  <figure><img src="img/en/ocr.webp" alt="Scanning and OCR"><figcaption>Scanning and OCR.</figcaption></figure>
+</section>
+
+<section id="compactar">
+  <h2>Compress</h2>
+  <p>On the <strong>Convert</strong> tab, click <strong>Compress</strong> and choose the quality: <em>Screen</em> (smallest file), <em>Reading</em> (balanced) or <em>Print</em> (best quality). The app shows the size before and after; save to keep the result.</p>
+  <figure><img src="img/en/compactar.webp" alt="Compress"><figcaption>Compress the document.</figcaption></figure>
+</section>
+
+<section id="criar">
+  <h2>Create and combine PDFs</h2>
+  <ol>
+    <li>Click <strong>Create PDF</strong> (<strong>Convert</strong> tab or the <kbd>+</kbd> button on the home screen).</li>
+    <li>Click <strong>Add files</strong> and choose images (JPG, PNG, TIFF), photos of documents, text files, Word, Excel and PowerPoint files or other PDFs. The order of the list is the order of the pages; drag to reorder.</li>
+    <li>With images in the list, check <em>Treat images as scanned documents</em> for photos of documents: the app crops the edges, corrects the perspective and improves the colors (color or grayscale).</li>
+    <li>Click <strong>Create from files</strong> and choose where to save.</li>
+    <li>To turn a web page into a PDF, type the address in <em>Web page address</em> and click <strong>Convert page</strong>. <strong>Blank PDF</strong> creates an empty document.</li>
+  </ol>
+  <figure><img src="img/en/criar.webp" alt="Create PDF"><figcaption>Create a PDF from several files.</figcaption></figure>
+  <p>To <strong>combine PDFs</strong>, use the <em>Combine PDFs</em> quick tool on the home screen. Converting Office files uses LibreOffice or, on Windows, Microsoft Office, if one of them is installed.</p>
+</section>
+
+<section id="proteger">
+  <h2>Password and permissions</h2>
+  <ol>
+    <li>On the <strong>Protect</strong> tab, click <strong>Password</strong>.</li>
+    <li>Set, if you want, a <strong>password to open</strong> and the <strong>owner password</strong>.</li>
+    <li>Check what is allowed: print, copy, change, comment and fill in forms.</li>
+    <li>Click <strong>Protect</strong> and save. The encryption used is AES-256.</li>
+  </ol>
+  <figure><img src="img/en/proteger.webp" alt="Protect with password"><figcaption>Protect with password.</figcaption></figure>
+  <p>To remove the protection from your document, open it with the password, click <strong>Password</strong> and use <strong>Save without protection</strong>.</p>
+  <div class="aviso">Keep your passwords safe: they cannot be recovered.</div>
+</section>
+
+<section id="tarja">
+  <h2>Redact information</h2>
+  <p>Redaction truly erases the marked content: the text and images under the redaction are removed from the file, not just covered.</p>
+  <ol>
+    <li>On the <strong>Protect</strong> tab, click <strong>Redact</strong>.</li>
+    <li>Drag over the areas to erase. To mark every occurrence of a word at once, type it in the <em>Mark all occurrences of…</em> box and click <strong>Mark</strong>. <em>Clear marks</em> starts over.</li>
+    <li>Choose how to erase (with the background color or with a black bar), click <strong>Apply</strong> and save.</li>
+  </ol>
+  <figure><img src="img/en/tarja.webp" alt="Redact information"><figcaption>Redaction bar.</figcaption></figure>
+</section>
+
+<section id="higienizar">
+  <h2>Remove hidden information</h2>
+  <p>Before sharing a document, click <strong>Sanitize</strong> (<strong>Protect</strong> tab) to remove metadata (author, program, dates), attachments, scripts, hidden layers, thumbnails and earlier versions kept in the file. The window lists what was found. Check <em>Also remove comments, markups and bookmarks</em> if you want, and click <strong>Remove now</strong>. Ordinary links are kept.</p>
+  <figure><img src="img/en/higienizar.webp" alt="Remove hidden information"><figcaption>Remove hidden information.</figcaption></figure>
+</section>
+
+<section id="assinar">
+  <h2>Simple signature</h2>
+  <ol>
+    <li>On the <strong>Protect</strong> tab, click <strong>Sign</strong>.</li>
+    <li>Choose <strong>Draw</strong> (with the mouse or a pen), <strong>Type</strong> your name or use an <strong>Image</strong> of your signature.</li>
+    <li>If you want, save it as a template to use again.</li>
+    <li>Click <strong>Use</strong> and then click or drag on the page to place the signature. Save.</li>
+  </ol>
+  <figure><img src="img/en/assinatura.webp" alt="Simple signature"><figcaption>Simple electronic signature.</figcaption></figure>
+  <div class="dica">The simple signature is an image on the page. For legal validity with a qualified certificate, use the <a href="#certificado">digital certificate signature</a>.</div>
+</section>
+
+<section id="certificado">
+  <h2>Digital certificate signature</h2>
+  <ol>
+    <li>On the <strong>Protect</strong> tab, click <strong>Digital certificate</strong>.</li>
+    <li>Choose where the certificate comes from: an <strong>A1 file (.pfx or .p12)</strong> with its password, the <strong>Windows certificate store</strong> or an <strong>A3 token/smart card</strong> (PKCS#11, with the PIN).</li>
+    <li>Optionally, enter the reason, location and the address of a <strong>timestamp</strong> authority (only a digest of the signature is sent, never the document), and check <em>Keep data for long-term validation</em>.</li>
+    <li>Choose where the signature box goes on the page, click <strong>Sign…</strong> and choose where to save the signed copy.</li>
+  </ol>
+  <figure><img src="img/en/certificado.webp" alt="Sign with digital certificate"><figcaption>Sign with a digital certificate (PAdES).</figcaption></figure>
+</section>
+
+<section id="validar">
+  <h2>Validate signatures</h2>
+  <p>Click <strong>Validate signatures</strong> (<strong>Protect</strong> tab). For each signature, the app shows who signed, when, whether the document was changed afterwards and whether the certificate chain is trusted by the system.</p>
+  <figure><img src="img/en/validar.webp" alt="Validate signatures"><figcaption>Validate digital signatures.</figcaption></figure>
+</section>
+
+<section id="comparar">
+  <h2>Compare files</h2>
+  <ol>
+    <li>With a document open, click <strong>Compare</strong> (<strong>Protect</strong> tab).</li>
+    <li>Choose the other PDF.</li>
+    <li>The app lists added and removed text and differences in images and formatting, page by page, highlighted on the pages.</li>
+  </ol>
+  <figure><img src="img/en/comparar.webp" alt="Compare files"><figcaption>Compare two PDFs.</figcaption></figure>
+</section>
+
+<section id="ia">
+  <h2>AI assistant</h2>
+  <p>The AI assistant summarizes documents, identifies key information and answers questions about the content. It is optional and uses your own key for one of these services: <strong>Claude</strong> (Anthropic), <strong>ChatGPT</strong> (OpenAI) or <strong>DeepSeek</strong>.</p>
+  <ol>
+    <li>On the <strong>Tools</strong> tab, click <strong>AI assistant</strong>. The AI area opens in the side panel.</li>
+    <li>The first time, choose the service and paste your API key. The key is kept in the system's password vault.</li>
+    <li>Click <strong>Summarize the document</strong> or <strong>Key information</strong>, or type a question in the <em>Ask about the document</em> box.</li>
+    <li>Citations such as <em>[p. 3]</em> are clickable: they go to the page and highlight the quoted passage.</li>
+  </ol>
+  <figure><img src="img/en/ia.webp" alt="AI assistant in the side panel"><figcaption>AI assistant.</figcaption></figure>
+  <div class="aviso">When you use the assistant with an online service, the document's text is sent to the chosen AI service. Do not use it with documents that cannot leave your computer.</div>
+  <p><strong>Local model:</strong> choose <strong>Local</strong> as the service to use a model that runs on your computer, without internet and without a key. If <a href="https://ollama.com/">Ollama</a> is not installed, click <strong>Install Ollama</strong>: the app suggests a model suited to the computer's memory, shows the download size and, after you confirm, installs Ollama and downloads the model (on Linux, it opens a terminal that asks for your password). If Ollama is closed, use <strong>Open Ollama</strong>; if the model is missing, <strong>Download the model</strong>. When you save the settings, the connection is tested. Only addresses on this computer are accepted.</p>
+  <p>The suggested model depends on the memory: <code>llama3.2:1b</code> below 8 GB, <code>llama3.2:3b</code> from 8 to 15 GB and <code>llama3.1:8b</code> with 16 GB or more (or a graphics card with 8 GB). With less than 4 GB, the app warns that local AI may be very slow. On Windows, the official installer is downloaded from ollama.com and only used if it has Ollama's digital signature.</p>
+  <figure><img src="img/en/ia-local.webp" alt="Local model settings (Ollama)"><figcaption>Local model (Ollama).</figcaption></figure>
+  <p>Answers come in the interface language.</p>
+</section>
+
+<section id="relatorios">
+  <h2>AI reports</h2>
+  <p>Generates a report on several PDFs at once, with each statement linked to the passage it came from. The window takes up almost the whole screen, so the report is comfortable to read.</p>
+  <ol>
+    <li>Click <strong>Reports</strong> (<strong>Tools</strong> tab or quick tools on the home screen).</li>
+    <li>Create a <strong>collection</strong>, add the PDFs and click <strong>Index</strong>. The index stays on your computer; scanned pages go through OCR.</li>
+    <li>Choose the <strong>report type</strong> (executive summary, timeline, comparison, risks, pending items and deadlines, amounts, people and companies, recommendations or free-form) and write what it should cover.</li>
+    <li>Click <strong>Choose passages</strong>. The app shows how many passages and characters will be sent and from which documents; only those passages are sent, never whole documents.</li>
+    <li>Click <strong>Send and generate</strong>. Citations <em>[T1]</em>, <em>[T2]</em>… show the passage and open the document on its page.</li>
+    <li>While the app indexes, chooses passages, generates or saves, a spinning icon shows what is in progress.</li>
+    <li>Save the report as Markdown, HTML, <strong>Word (DOCX)</strong> or <strong>PDF</strong>.</li>
+  </ol>
+  <figure><img src="img/en/relatorios.webp" alt="AI reports window with collections on the left"><figcaption>AI reports.</figcaption></figure>
+  <div class="aviso">Check the citations before using the report. Citations that do not match passages that were sent are removed and reported.</div>
+</section>
+
+<section id="traducao">
+  <h2>Smart translation</h2>
+  <p>Translates the open document and generates a <strong>new PDF</strong>, with each text in place of the original. The original file does not change.</p>
+  <ol>
+    <li>On the <strong>Tools</strong> tab, click <strong>Translate</strong>.</li>
+    <li>Choose the source language (or <em>Detect automatically</em>) and the target language.</li>
+    <li>In the <strong>Glossary</strong>, add the terms that must always be translated the same way (it applies to the language pair).</li>
+    <li>Click <strong>Translate</strong>. Blocks approved before come from the <strong>translation memory</strong>, without being sent again.</li>
+    <li>Review: blocks with warnings (numbers, addresses or glossary terms different from the original) are marked. Correct the text and click <strong>Approve</strong>.</li>
+    <li>Click <strong>Generate translated PDF</strong> and choose where to save. If the translation does not fit in some area, the app lists the pages to check.</li>
+  </ol>
+  <div class="aviso">This is a machine translation, for review; it does not replace a sworn translation.</div>
+</section>
+
+<section id="confidenciais">
+  <h2>Confidential data</h2>
+  <p>Click <strong>Confidential data</strong> (<strong>Protect</strong> tab or the AI area of the side panel). Brazilian CPF, CNPJ and RG numbers, cards, e-mails, phone numbers, postal codes and bank details are found on the computer itself; names and addresses can be searched with AI. Each item leads to the highlighted passage in the document, and the list can be sent to <a href="#tarja">redaction</a> all at once.</p>
+</section>
+
+<section id="voz">
+  <h2>Read aloud</h2>
+  <p>Click <strong>Read aloud</strong> (<strong>Tools</strong> tab). Reading starts at the current page (or the selected text) with a Portuguese neural voice included in the app; the passage being read is highlighted. Use the bar that appears to pause, skip ahead, change the speed or stop.</p>
+</section>
+
+<section id="acessibilidade">
+  <h2>Accessibility</h2>
+  <p>Click <strong>Accessibility</strong> (<strong>Tools</strong> tab) to check the document against the PDF/UA standard: language, title, alternative text for images, structure (tags) and reading order. The app fixes common problems, tags the structure automatically and lets you edit the tags and the reading order.</p>
+  <figure><img src="img/en/acessibilidade.webp" alt="Accessibility check"><figcaption>Accessibility check.</figcaption></figure>
+  <p>The app's own interface can be used with the keyboard alone (<kbd>Tab</kbd>, arrows, <kbd>Enter</kbd> and <kbd>Esc</kbd>) and with screen readers.</p>
+</section>
+
+<section id="padroes">
+  <h2>Check PDF/A and PDF/X</h2>
+  <p>Click <strong>PDF/A and PDF/X</strong> (<strong>Tools</strong> tab) to check whether the document follows the archiving (PDF/A) or print production (PDF/X) standards, with the list of problems found.</p>
+  <figure><img src="img/en/padroes.webp" alt="Check standards"><figcaption>Check PDF/A and PDF/X.</figcaption></figure>
+</section>
+
+<section id="atalhos">
+  <h2>Keyboard shortcuts</h2>
+  <table>
+    <thead><tr><th>Shortcut</th><th>Action</th></tr></thead>
+    <tbody>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Open file</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></td><td>Save as</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>P</kbd></td><td>Print</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Undo / Redo</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd></td><td>Search</td></tr>
+      <tr><td><kbd>F3</kbd></td><td>Next search result</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>Ctrl</kbd>+<kbd>-</kbd> / <kbd>Ctrl</kbd>+<kbd>0</kbd></td><td>Zoom in / zoom out / actual size</td></tr>
+      <tr><td><kbd>←</kbd> <kbd>→</kbd>, <kbd>Page Up</kbd> <kbd>Page Down</kbd></td><td>Previous / next page</td></tr>
+      <tr><td><kbd>Home</kbd> / <kbd>End</kbd></td><td>First / last page</td></tr>
+      <tr><td><kbd>F11</kbd></td><td>Full screen</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Closes windows, exits reading mode and full screen</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="atualizacoes">
+  <h2>Updates</h2>
+  <p>The app checks for new versions at startup and tells you when there is one. Click <strong>Install</strong> to download it and then <strong>Restart</strong>. On the home screen, <em>Check for updates</em> checks right away, and the <em>Check automatically</em> box turns the check at startup on or off. On Windows, you can also update with <code>winget upgrade DiegoMendesRodrigues.MeuLeitorEditorPDF</code>.</p>
+</section>
+
+<section id="problemas">
+  <h2>Troubleshooting</h2>
+  <dl>
+    <dt>A document closed by itself with a warning.</dt>
+    <dd>Each document runs in a separate process. If a malformed file crashes the PDF engine, only that document is closed; the others stay open. Try opening the file again; if the problem continues, the file is probably damaged.</dd>
+    <dt>Converting Word, Excel or PowerPoint does not work.</dt>
+    <dd>Install LibreOffice (free) or, on Windows, Microsoft Office.</dd>
+    <dt>OCR is not available on Linux.</dt>
+    <dd>Install Tesseract with the Portuguese data (packages <code>tesseract-ocr</code> and <code>tesseract-ocr-por</code>, or <code>tesseract</code> and <code>tesseract-langpack-por</code> on Fedora).</dd>
+    <dt>The AI assistant shows an error.</dt>
+    <dd>Check your internet connection, the API key and your account balance with the chosen service.</dd>
+    <dt>The local model (Ollama) does not respond.</dt>
+    <dd>In the AI area, choose <strong>Local</strong> and open the model settings: the app shows the <strong>Install Ollama</strong>, <strong>Open Ollama</strong> or <strong>Download the model</strong> button, depending on what is missing.</dd>
+  </dl>
+</section>
+
+<section id="suporte">
+  <h2>Support</h2>
+  <p>Questions, suggestions or problems: write to <a href="mailto:suporte@meuleitoreeditordepdf.aplicativoia.online">suporte@meuleitoreeditordepdf.aplicativoia.online</a> or visit <a href="https://meuleitoreeditordepdf.aplicativoia.online/" target="_blank" rel="noopener">meuleitoreeditordepdf.aplicativoia.online</a>.</p>
+  <p class="rodape">Meu Leitor e Editor de Arquivos PDF — free software under the GPL-3.0-or-later license. Developed by Diego Mendes Rodrigues.</p>
+</section>
+
+</main>
+<script src="manual.js"></script>
+</body>
+</html>
