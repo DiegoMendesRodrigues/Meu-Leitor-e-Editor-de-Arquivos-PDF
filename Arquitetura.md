@@ -333,7 +333,7 @@ Nenhum documento sai do computador, exceto quando o usuário usa a IA de um serv
 
 | Sistema | Pacote |
 |---|---|
-| Windows 11 | Instalador MSI e NSIS, assinado pela **SignPath Foundation** (gratuito para código aberto, quando aprovado) e winget |
+| Windows 11 | Microsoft Store (a preparar) e, no GitHub Releases e winget, instaladores MSI e NSIS |
 | Debian, Ubuntu, Mint | `.deb` (depende de `tesseract-ocr`, `tesseract-ocr-por`, `ghostscript` e `qpdf`) |
 | Fedora | `.rpm` (depende de `tesseract`, `tesseract-langpack-por`, `ghostscript` e `qpdf`) |
 | Qualquer Linux | AppImage (o Flatpak/Flathub ficou de fora em 08/12/2026) |
@@ -378,12 +378,10 @@ Nenhum documento sai do computador, exceto quando o usuário usa a IA de um serv
 
 1. ~~Licença do produto~~ — **decidido em 07/12/2026: código aberto**, GPL-3.0-or-later (seção 1).
 2. ~~Acesso à IA~~ — **decidido em 07/12/2026: chave do próprio usuário**, sem servidor intermediário (seção 13).
-3. ~~Assinatura de código no Windows~~ — **decidido em 07/12/2026: SignPath Foundation.** Consequências para o projeto (conferir os requisitos atuais em signpath.org antes de solicitar):
-   - o editor exibido pelo Windows nos instaladores será "SignPath Foundation", não o nome do desenvolvedor;
-   - os binários assinados precisam ser compilados na integração contínua (GitHub Actions) a partir do repositório público, com a etapa de assinatura da SignPath no fluxo de publicação; nada é assinado a partir de compilação local;
-   - o site precisa de uma página de **política de assinatura de código** (quem pode aprovar versões, como relatar problemas);
-   - os membros com permissão de publicar versões devem usar autenticação em dois fatores no GitHub;
-   - a solicitação costuma exigir que o projeto já tenha versão publicada e documentação; até a aprovação, as primeiras versões saem sem assinatura, com aviso no site sobre o alerta do SmartScreen.
+3. ~~Assinatura de código no Windows~~ — **decidido em 11/12/2026: publicar na Microsoft Store.** Consequências para o projeto (conferir os requisitos atuais no Partner Center):
+   - a Store assina de graça os pacotes **MSIX**; instaladores MSI/EXE enviados a ela precisam de certificado próprio, comprado;
+   - o empacotamento MSIX ainda precisa ser feito;
+   - os instaladores do GitHub Releases e do winget continuam sem assinatura, e o Windows SmartScreen pode pedir confirmação.
 4. ~~Licença dos modelos Docling~~ — **resolvido em 07/12/2026:** pesos `docling-models` (layout e TableFormer) sob CDLA-Permissive-2.0, código MIT, modelos Granite Docling sob Apache-2.0. Todas permitem redistribuição no instalador, exigindo só manter os avisos de direitos autorais e o texto da licença em `THIRD_PARTY_LICENSES`. **Regra:** não incluir modelos de terceiros com restrição de uso (ex.: variantes do Surya OCR sob OpenRAIL-M modificada).
 5. ~~Hospedagem do repositório~~ — GitHub, `DiegoMendesRodrigues/Meu-Leitor-e-Editor-de-Arquivos-PDF`.
 6. ~~qpdf e OpenCV~~ — **decidido em 08/12/2026:** o qpdf entra como programa separado, só para reparar arquivos que o PDFium recusa (a criptografia AES-256, a compactação e a reorganização já são feitas com lopdf e PDFium). O OpenCV não foi adotado: o módulo `scan` já faz detecção do papel, perspectiva, contraste e binarização em Rust puro, e o crate `opencv` exigiria a biblioteca C++ e o libclang em cada sistema de compilação, além de dezenas de MB no instalador.
