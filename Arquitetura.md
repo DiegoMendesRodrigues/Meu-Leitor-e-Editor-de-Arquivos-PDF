@@ -338,7 +338,7 @@ Nenhum documento sai do computador, exceto quando o usuário usa a IA de um serv
 | Fedora | `.rpm` (depende de `tesseract`, `tesseract-langpack-por`, `ghostscript` e `qpdf`) |
 | Qualquer Linux | AppImage (o Flatpak/Flathub ficou de fora em 08/12/2026) |
 
-- **Versão pública 1.0.0** (08/12/2026). Código e versões publicados no GitHub: uma tag `v*` dispara `.github/workflows/release.yml`, que publica os instaladores no **GitHub Releases** — a página de download (o site não tem página própria de download). O winget recebe os manifestos de `winget/` por `.github/workflows/winget.yml`.
+- **Versão pública 1.0.1** (11/12/2026; a 1.0.0 é de 08/12/2026). Código e versões publicados no GitHub: uma tag `v*` dispara `.github/workflows/release.yml`, que publica os instaladores no **GitHub Releases** — a página de download (o site não tem página própria de download). O winget recebe os manifestos de `winget/` por `.github/workflows/winget.yml`.
 - Compilações reproduzíveis na integração contínua, para que qualquer pessoa confira que o instalador corresponde ao código.
 - Atualização automática pelo atualizador do Tauri: o `latest.json` e os pacotes vão assinados (chave nos segredos do GitHub; a pública em `tauri.conf.json`). O aplicativo pergunta antes de instalar; a procura ao abrir pode ser desligada na tela inicial.
 - **Componentes incluídos (decidido em 08/12/2026):** no Windows, o instalador traz o Tesseract (com `por`, `eng` e `osd`), o Ghostscript, o qpdf e a voz Piper; no Linux, Tesseract, Ghostscript e qpdf vêm como dependências dos pacotes, e a voz vai no pacote. O LibreOffice continua opcional.

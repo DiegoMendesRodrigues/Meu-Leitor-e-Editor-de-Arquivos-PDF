@@ -3021,7 +3021,7 @@ dependencies = [
 
 [[package]]
 name = "meu-leitor-pdf"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "getrandom 0.4.4",
  "keyring",
@@ -3800,7 +3800,7 @@ dependencies = [
 
 [[package]]
 name = "pdf-core"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "cms 0.2.3",
  "cryptoki",

@@ -25,7 +25,7 @@ Leitor e editor de PDF para computador, de código aberto, em seis idiomas (port
 - **Suporte:** <suporte@meuleitoreditordepdf.aplicativoia.online>
 - **Desenvolvedor:** [Diego Mendes Rodrigues](https://www.linkedin.com/in/diegomendesrodrigues/)
 - **Licença:** [GPL-3.0-or-later](LICENSE)
-- **Versão atual:** 1.0.0 — baixe em [GitHub Releases](https://github.com/DiegoMendesRodrigues/Meu-Leitor-e-Editor-de-Arquivos-PDF/releases/latest) (Windows: também `winget install DiegoMendesRodrigues.MeuLeitorEditorPDF`)
+- **Versão atual:** 1.0.1 — baixe em [GitHub Releases](https://github.com/DiegoMendesRodrigues/Meu-Leitor-e-Editor-de-Arquivos-PDF/releases/latest) (Windows: também `winget install DiegoMendesRodrigues.MeuLeitorEditorPDF`)
 
 ## Propósito
 
