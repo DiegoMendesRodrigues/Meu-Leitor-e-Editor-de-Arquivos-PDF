@@ -39,6 +39,15 @@ const DESENVOLVEDOR = "Diego Mendes Rodrigues";
 const LINKEDIN = "https://www.linkedin.com/in/diegomendesrodrigues/";
 const SITE = "https://meuleitoreditordepdf.aplicativoia.online/";
 const SUPORTE = "suporte@meuleitoreditordepdf.aplicativoia.online";
+// Endereço da Política de Privacidade do site, no idioma da interface.
+const PRIVACIDADE: Record<Idioma, string> = {
+  "pt-BR": "politica-de-privacidade/",
+  "pt-PT": "pt-pt/politica-de-privacidade/",
+  en: "en/privacy-policy/",
+  es: "es/politica-de-privacidad/",
+  fr: "fr/politique-de-confidentialite/",
+  de: "de/datenschutzerklaerung/",
+};
 
 interface Props {
   versao: string;
@@ -154,6 +163,7 @@ export default function Inicio({ versao, aoEscolher, aoAbrirCaminho, aoFerrament
           </span>
           <span>{link(SITE, t("inicio.site"))}</span>
           <span title={SUPORTE}>{link(`mailto:${SUPORTE}`, t("inicio.suporte"))}</span>
+          <span>{link(SITE + PRIVACIDADE[idioma()], t("inicio.privacidade"))}</span>
           <button className="inicio-atualizar inicio-manual" onClick={() => void abrirManual()}>
             <BookOpen size={13} aria-hidden />
             {t("inicio.manual")}

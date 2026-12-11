@@ -8,6 +8,7 @@ import Aviso from "../componentes/Aviso";
 import Espera from "../componentes/Espera";
 import { tamanhoExibido } from "../componentes/geometria";
 import { mensagemErro } from "./acoes";
+import InstalarTesseract from "../componentes/InstalarTesseract";
 import type { Conteudo } from "./tipos";
 
 const FORMATOS: { valor: Formato; extensao: string; rotulo: Chave }[] = [
@@ -48,6 +49,7 @@ function useTarefa(mensagem?: string) {
           {erro}
         </p>
       )}
+      {erro && <InstalarTesseract erro={erro} />}
     </>
   );
   return { ocupado, rodar, estado };

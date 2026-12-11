@@ -14,6 +14,7 @@ import {
   Download,
   Eraser,
   FileArchive,
+  CloudDownload,
   CloudUpload,
   FileChartColumn,
   Languages,
@@ -88,6 +89,7 @@ interface Props {
   aoMarcador: () => void;
   aoRelatorios: () => void;
   aoAbrir: () => void;
+  aoAbrirNuvem: () => void;
   aoSalvar: (comoNovo: boolean) => void;
   aoImprimir: () => void;
   aoExportarDados: () => void;
@@ -198,6 +200,7 @@ export default function FaixaOpcoes(p: Props) {
       grupo(
         "faixa.g.arquivo",
         botao("ferr.abrir", FolderOpen, p.aoAbrir, { ...livre, dica: "barra.abrir" }),
+        botao("nuvem.abrirTitulo", CloudDownload, p.aoAbrirNuvem, livre),
         botao("ferr.salvar", Save, () => p.aoSalvar(false), { desabilitado: !p.doc.modified && !p.pendentes, dica: "barra.salvar" }),
         botao("faixa.salvarComo", SaveAll, () => p.aoSalvar(true), { dica: "barra.salvarComo" }),
         dialogo("nuvem", "faixa.nuvem", CloudUpload, "nuvem.enviarTitulo"),

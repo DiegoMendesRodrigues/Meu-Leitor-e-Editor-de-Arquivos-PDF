@@ -94,6 +94,7 @@ interface Props {
   doc: DocumentInfo;
   paginaInicial: number;
   aoAbrir: () => void;
+  aoAbrirNuvem: () => void;
   aoFechar: () => void;
   aoDocumento: (doc: DocumentInfo) => void;
   aoAbrirCaminho: (caminho: string) => void;
@@ -111,7 +112,7 @@ function digitando(e: KeyboardEvent): boolean {
   return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
 }
 
-export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, aoDocumento, aoAbrirCaminho, ativa, pedido, aoCriar, aoRecarregar, aoRelatorios }: Props) {
+export default function Visualizador({ doc, paginaInicial, aoAbrir, aoAbrirNuvem, aoFechar, aoDocumento, aoAbrirCaminho, ativa, pedido, aoCriar, aoRecarregar, aoRelatorios }: Props) {
   const total = doc.pages.length;
   const [zoom, setZoom] = useState(1);
   const [modoZoom, setModoZoom] = useState<ModoZoom>("largura");
@@ -784,6 +785,7 @@ export default function Visualizador({ doc, paginaInicial, aoAbrir, aoFechar, ao
             setDialogo("pdfa");
           }}
           aoAbrir={aoAbrir}
+          aoAbrirNuvem={aoAbrirNuvem}
           aoSalvar={aoSalvar}
           aoImprimir={() => setImpressao(true)}
           aoExportarDados={() => void exportarDados()}

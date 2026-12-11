@@ -11,6 +11,7 @@ mod relatorios;
 mod traducao;
 mod nuvem;
 mod validacao;
+mod instalar_ocr;
 mod ollama;
 
 use std::path::PathBuf;
@@ -1037,6 +1038,11 @@ async fn ia_local_recomendar() -> Result<ollama::Recomendacao, ia::Erro> {
 }
 
 #[tauri::command]
+fn ocr_instalar() -> Result<(), erro::Erro> {
+    instalar_ocr::instalar()
+}
+
+#[tauri::command]
 async fn ia_local_instalar(canal: Channel<ollama::Progresso>) -> Result<(), ia::Erro> {
     ollama_em_segundo_plano(move || ollama::instalar(&mut |p| drop(canal.send(p)))).await
 }
@@ -1450,6 +1456,7 @@ pub fn run() {
             ia_local_situacao,
             ia_local_recomendar,
             ia_local_instalar,
+            ocr_instalar,
             ia_local_abrir,
             ia_local_baixar,
             ia_local_cancelar,
