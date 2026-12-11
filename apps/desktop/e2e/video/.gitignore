@@ -1,0 +1,8 @@
+# Gerados pelos scripts (narração custa chamadas à API: o cache fica só local).
+audio/
+cap/
+saida/
+docs/
+.sessao
+__pycache__/
+.idioma-original

@@ -1,0 +1,129 @@
+{
+  "idioma": "en",
+  "voz": "coral",
+  "instrucoes": "You are the presenter of a product video, speaking natural American English. Upbeat, friendly and confident, with a slight smile in your voice and a conversational pace, neither fast nor slow. Not robotic and not an exaggerated radio announcer. The product name 'Meu Leitor e Editor de Arquivos PDF' is Brazilian Portuguese: say it with a light, natural Brazilian Portuguese pronunciation (meh-oo lay-TOR ee eh-dee-TOR djee ar-KEE-voos pee-dee-EF), then continue in English. Say PDF as P-D-F, OCR as O-C-R and PDF/A as P-D-F A.",
+  "titulo": "Meu Leitor e Editor de Arquivos PDF",
+  "slogan": "Your PDF. Your tools. Your freedom.",
+  "site": "meuleitoreditordepdf.aplicativoia.online",
+  "aviso_voz": "Narrated with a synthetic voice",
+  "cenas": [
+    {
+      "id": "abertura",
+      "frases": [
+        "You know that PDF that shows up needing a tiny fix… by yesterday?",
+        "Breathe.",
+        "Meet Meu Leitor e Editor de Arquivos PDF: free, open source and made for Windows and Linux."
+      ]
+    },
+    {
+      "id": "editar",
+      "titulo": "Edit PDFs",
+      "frases": [
+        "Spotted a wrong number in the report?",
+        "Click Edit text and images, pick the line and fix it right there, directly in the PDF.",
+        "The font and size stay put. No converting, no drama."
+      ]
+    },
+    {
+      "id": "organizar",
+      "titulo": "Organize pages",
+      "frases": [
+        "Pages out of order or upside down?",
+        "In the page organizer, you drag, rotate, duplicate, delete, insert another PDF or split the document into parts."
+      ]
+    },
+    {
+      "id": "converter",
+      "titulo": "Create and convert PDFs",
+      "frases": [
+        "Need a new PDF? Combine images, text files, Office documents and even web pages.",
+        "And there's a way back, too: export to Word, Excel, PowerPoint, images or HTML.",
+        "And to keep it safe for years to come, save it as PDF/A."
+      ]
+    },
+    {
+      "id": "ocr",
+      "titulo": "OCR and scanning",
+      "frases": [
+        "A scanned document is just a picture of text… until it goes through OCR.",
+        "The app reads the page, in English or in Portuguese.",
+        "And the PDF becomes searchable: look for tutoring and there it is!"
+      ]
+    },
+    {
+      "id": "assinar",
+      "titulo": "Digital signatures and forms",
+      "frases": [
+        "Got a form to fill in? Type straight into the form fields.",
+        "When it's time to sign, draw, type or use an image of your signature.",
+        "And when you need to prove who signed, use your digital certificate, from a file or a token, with a timestamp."
+      ]
+    },
+    {
+      "id": "seguranca",
+      "titulo": "Security and protection",
+      "frases": [
+        "A Social Security number and bank details in the middle of the document? Mark them and apply the redaction.",
+        "Here, redaction is the real thing: the content leaves the file, it isn't just hidden behind a black box.",
+        "Then add a password, limit printing and copying, and remove metadata and hidden information."
+      ]
+    },
+    {
+      "id": "ia",
+      "titulo": "Artificial intelligence",
+      "frases": [
+        "And when the report is long and the meeting starts in five minutes? Ask the AI for a summary.",
+        "Use Claude, ChatGPT or DeepSeek with your own key, or a local model that runs on your computer.",
+        "Every answer cites the page, and one click takes you straight to the passage in the PDF."
+      ]
+    },
+    {
+      "id": "nuvem",
+      "titulo": "Cloud and version history",
+      "frases": [
+        "Are your files on OneDrive or Dropbox? Open and save them right there, and if someone changed the file in the cloud, nothing gets overwritten.",
+        "And the version history keeps every step of your work, so you can go back whenever you want."
+      ]
+    },
+    {
+      "id": "fim",
+      "frases": [
+        "Meu Leitor e Editor de Arquivos PDF.",
+        "Your PDF, your tools, your freedom.",
+        "Download it for free from the official website."
+      ]
+    }
+  ],
+  "pronuncia": {},
+  "rotulos": {
+    "urgente": "DUE YESTERDAY!",
+    "respira": "Breathe.",
+    "selos": [
+      "Free",
+      "Open source",
+      "Windows",
+      "Linux"
+    ],
+    "de": "{n} of 8",
+    "corrigido": "Fixed!",
+    "removido": "Removed from the file",
+    "fichas_criar": [
+      "Images",
+      "Text",
+      "Office",
+      "Web pages"
+    ],
+    "fichas_exportar": [
+      "Word",
+      "Excel",
+      "PowerPoint",
+      "Images",
+      "HTML"
+    ],
+    "fichas_nuvem": [
+      "OneDrive",
+      "Dropbox",
+      "Nothing is overwritten"
+    ]
+  }
+}

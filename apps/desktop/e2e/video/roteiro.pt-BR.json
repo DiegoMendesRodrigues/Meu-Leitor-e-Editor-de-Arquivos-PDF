@@ -1,0 +1,132 @@
+{
+  "idioma": "pt-BR",
+  "voz": "coral",
+  "instrucoes": "Você é a apresentadora de um vídeo de produto, falando português do Brasil com sotaque brasileiro natural. Tom animado, simpático e confiante, com um leve sorriso na voz e ritmo de conversa, nem rápido nem lento. Nada de tom robótico ou de locutor de rádio exagerado. Pronuncie PDF como pê-dê-éfe, OCR como ó-cê-érre, PDF/A como pê-dê-éfe á, A1 como á um, A3 como á três, CPF como cê-pê-éfe e OneDrive e Dropbox em inglês.",
+  "titulo": "Meu Leitor e Editor de Arquivos PDF",
+  "slogan": "Seu PDF. Suas ferramentas. Sua liberdade.",
+  "site": "meuleitoreditordepdf.aplicativoia.online",
+  "aviso_voz": "Narração com voz sintética",
+  "cenas": [
+    {
+      "id": "abertura",
+      "frases": [
+        "Sabe aquele PDF que chega pedindo uma correçãozinha… pra ontem?",
+        "Respira.",
+        "Chegou o Meu Leitor e Editor de Arquivos PDF: gratuito, de código aberto e feito para Windows e Linux."
+      ]
+    },
+    {
+      "id": "editar",
+      "titulo": "Editar PDFs",
+      "frases": [
+        "Achou um número errado no relatório?",
+        "Clique em Editar texto e imagens, escolha a linha e corrija ali mesmo, direto no PDF.",
+        "A fonte e o tamanho continuam no lugar. Sem converter nada e sem drama."
+      ]
+    },
+    {
+      "id": "organizar",
+      "titulo": "Organizar páginas",
+      "frases": [
+        "Páginas fora de ordem ou de cabeça para baixo?",
+        "No organizador, você arrasta, gira, duplica, exclui, insere outro PDF ou divide o documento em partes."
+      ]
+    },
+    {
+      "id": "converter",
+      "titulo": "Criar e converter PDFs",
+      "frases": [
+        "Precisa de um PDF novo? Junte imagens, textos, arquivos do Office e até páginas da web.",
+        "E o caminho de volta também existe: exporte para Word, Excel, PowerPoint, imagens ou HTML.",
+        "E, para guardar por muitos anos, salve em PDF/A."
+      ]
+    },
+    {
+      "id": "ocr",
+      "titulo": "OCR e digitalização",
+      "frases": [
+        "Documento digitalizado é só uma foto de texto… até passar pelo OCR.",
+        "O aplicativo lê a página, em português ou em inglês.",
+        "E o PDF fica pesquisável: procure por reforço e pronto, achou!"
+      ]
+    },
+    {
+      "id": "assinar",
+      "titulo": "Assinaturas digitais e formulários",
+      "frases": [
+        "Recebeu uma ficha para preencher? Digite direto nos campos do formulário.",
+        "Na hora de assinar, desenhe, digite ou use uma imagem da sua assinatura.",
+        "E quando é preciso comprovar quem assinou, use o seu certificado digital A1 ou token A3, com carimbo de tempo."
+      ]
+    },
+    {
+      "id": "seguranca",
+      "titulo": "Segurança e proteção",
+      "frases": [
+        "Tem CPF e dados bancários no meio do documento? Marque e aplique a tarja.",
+        "Aqui ela é de verdade: o conteúdo sai do arquivo, não fica só escondido atrás de um retângulo preto.",
+        "Depois, coloque senha, limite a impressão e a cópia, e remova metadados e informações ocultas."
+      ]
+    },
+    {
+      "id": "ia",
+      "titulo": "Inteligência artificial",
+      "frases": [
+        "E quando o relatório é longo e a reunião começa em cinco minutos? Peça um resumo para a inteligência artificial.",
+        "Use Claude, ChatGPT ou DeepSeek com a sua chave, ou um modelo local, que roda no seu computador.",
+        "Cada resposta cita a página, e um clique leva você direto ao trecho no PDF."
+      ]
+    },
+    {
+      "id": "nuvem",
+      "titulo": "Nuvem e histórico de versões",
+      "frases": [
+        "Seus arquivos estão no OneDrive ou no Dropbox? Abra e salve por lá, e se alguém mudou o arquivo na nuvem, nada é sobrescrito.",
+        "E o histórico de versões guarda cada etapa do seu trabalho, para você voltar atrás quando quiser."
+      ]
+    },
+    {
+      "id": "fim",
+      "frases": [
+        "Meu Leitor e Editor de Arquivos PDF.",
+        "Seu PDF, suas ferramentas, sua liberdade.",
+        "Baixe grátis no site oficial."
+      ]
+    }
+  ],
+  "pronuncia": {
+    "HTML": "agá-tê-ême-éle",
+    "exporte para": "exporte, para"
+  },
+  "rotulos": {
+    "urgente": "PRA ONTEM!",
+    "respira": "Respira.",
+    "selos": [
+      "Gratuito",
+      "Código aberto",
+      "Windows",
+      "Linux"
+    ],
+    "de": "{n} de 8",
+    "corrigido": "Corrigido!",
+    "removido": "Removido do arquivo",
+    "fichas_criar": [
+      "Imagens",
+      "Textos",
+      "Office",
+      "Páginas da web"
+    ],
+    "fichas_exportar": [
+      "Word",
+      "Excel",
+      "PowerPoint",
+      "Imagens",
+      "HTML"
+    ],
+    "fichas_nuvem": [
+      "OneDrive",
+      "Dropbox",
+      "Nada é sobrescrito"
+    ]
+  }
+}

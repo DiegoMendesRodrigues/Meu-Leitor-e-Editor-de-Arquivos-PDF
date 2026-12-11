@@ -1,0 +1,129 @@
+{
+  "idioma": "de",
+  "voz": "coral",
+  "instrucoes": "Sie sind die Sprecherin eines Produktvideos und sprechen natürliches Hochdeutsch. Fröhlich, sympathisch und selbstsicher, mit einem leichten Lächeln in der Stimme und im Gesprächstempo, weder schnell noch langsam. Nicht roboterhaft und kein übertriebener Radiosprecher. Der Produktname 'Meu Leitor e Editor de Arquivos PDF' ist brasilianisches Portugiesisch: Sprechen Sie ihn mit einer leichten, natürlichen portugiesischen Aussprache und fahren Sie dann auf Deutsch fort. Sprechen Sie PDF als Pe-De-Ef, OCR als O-Ce-Er, PDF/A als Pe-De-Ef A und OneDrive und Dropbox englisch aus.",
+  "titulo": "Meu Leitor e Editor de Arquivos PDF",
+  "slogan": "Ihr PDF. Ihre Werkzeuge. Ihre Freiheit.",
+  "site": "meuleitoreditordepdf.aplicativoia.online",
+  "aviso_voz": "Synthetische Sprecherstimme",
+  "cenas": [
+    {
+      "id": "abertura",
+      "frases": [
+        "Kennen Sie das? Ein PDF, in dem nur eine Kleinigkeit zu ändern ist… und zwar bis gestern.",
+        "Durchatmen.",
+        "Hier kommt Meu Leitor e Editor de Arquivos PDF: kostenlos, Open Source und gemacht für Windows und Linux."
+      ]
+    },
+    {
+      "id": "editar",
+      "titulo": "PDFs bearbeiten",
+      "frases": [
+        "Eine falsche Zahl im Bericht?",
+        "Klicken Sie auf Text und Bilder bearbeiten, wählen Sie die Zeile und korrigieren Sie sie direkt im PDF.",
+        "Schrift und Größe bleiben erhalten. Ohne Konvertieren, ohne Drama."
+      ]
+    },
+    {
+      "id": "organizar",
+      "titulo": "Seiten organisieren",
+      "frases": [
+        "Seiten in der falschen Reihenfolge oder auf dem Kopf?",
+        "Beim Organisieren ziehen, drehen, duplizieren und löschen Sie Seiten, fügen ein anderes PDF ein oder teilen das Dokument auf."
+      ]
+    },
+    {
+      "id": "converter",
+      "titulo": "PDFs erstellen und konvertieren",
+      "frases": [
+        "Sie brauchen ein neues PDF? Kombinieren Sie Bilder, Texte, Office-Dateien und sogar Webseiten.",
+        "Und es geht auch umgekehrt: Exportieren Sie nach Word, Excel, PowerPoint, in Bilder oder nach HTML.",
+        "Und für die Archivierung über viele Jahre speichern Sie es als PDF/A."
+      ]
+    },
+    {
+      "id": "ocr",
+      "titulo": "OCR und Scannen",
+      "frases": [
+        "Ein gescanntes Dokument ist nur ein Foto von Text… bis es durch die OCR geht.",
+        "Die App erkennt den Text auf der Seite.",
+        "Und das PDF wird durchsuchbar: Suchen Sie nach Nachhilfe, und schon gefunden!"
+      ]
+    },
+    {
+      "id": "assinar",
+      "titulo": "Digitale Signaturen und Formulare",
+      "frases": [
+        "Ein Formular zum Ausfüllen? Tippen Sie direkt in die Formularfelder.",
+        "Zum Unterschreiben zeichnen oder tippen Sie Ihre Unterschrift, oder Sie verwenden ein Bild davon.",
+        "Und wenn nachgewiesen werden muss, wer unterschrieben hat, nutzen Sie Ihr digitales Zertifikat, als Datei oder auf einem Token, mit Zeitstempel."
+      ]
+    },
+    {
+      "id": "seguranca",
+      "titulo": "Sicherheit und Schutz",
+      "frases": [
+        "Eine Steuer-ID und Bankdaten mitten im Dokument? Markieren Sie sie und schwärzen Sie sie.",
+        "Und zwar richtig: Der Inhalt verschwindet aus der Datei, statt nur hinter einem schwarzen Rechteck versteckt zu sein.",
+        "Danach vergeben Sie ein Passwort, schränken Drucken und Kopieren ein und entfernen Metadaten und versteckte Informationen."
+      ]
+    },
+    {
+      "id": "ia",
+      "titulo": "Künstliche Intelligenz",
+      "frases": [
+        "Und wenn der Bericht lang ist und das Meeting in fünf Minuten beginnt? Lassen Sie sich von der künstlichen Intelligenz eine Zusammenfassung geben.",
+        "Nutzen Sie Claude, ChatGPT oder DeepSeek mit Ihrem eigenen Schlüssel oder ein lokales Modell, das auf Ihrem Computer läuft.",
+        "Jede Antwort nennt die Seite, und ein Klick bringt Sie direkt zur Stelle im PDF."
+      ]
+    },
+    {
+      "id": "nuvem",
+      "titulo": "Cloud und Versionsverlauf",
+      "frases": [
+        "Ihre Dateien liegen in OneDrive oder Dropbox? Öffnen und speichern Sie sie direkt dort, und wenn jemand die Datei in der Cloud geändert hat, wird nichts überschrieben.",
+        "Und der Versionsverlauf hält jeden Arbeitsschritt fest, damit Sie jederzeit zurückgehen können."
+      ]
+    },
+    {
+      "id": "fim",
+      "frases": [
+        "Meu Leitor e Editor de Arquivos PDF.",
+        "Ihr PDF, Ihre Werkzeuge, Ihre Freiheit.",
+        "Laden Sie es kostenlos von der offiziellen Website herunter."
+      ]
+    }
+  ],
+  "pronuncia": {},
+  "rotulos": {
+    "urgente": "BIS GESTERN!",
+    "respira": "Durchatmen.",
+    "selos": [
+      "Kostenlos",
+      "Open Source",
+      "Windows",
+      "Linux"
+    ],
+    "de": "{n} von 8",
+    "corrigido": "Korrigiert!",
+    "removido": "Aus der Datei entfernt",
+    "fichas_criar": [
+      "Bilder",
+      "Texte",
+      "Office",
+      "Webseiten"
+    ],
+    "fichas_exportar": [
+      "Word",
+      "Excel",
+      "PowerPoint",
+      "Bilder",
+      "HTML"
+    ],
+    "fichas_nuvem": [
+      "OneDrive",
+      "Dropbox",
+      "Nichts wird überschrieben"
+    ]
+  }
+}

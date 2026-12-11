@@ -1,0 +1,129 @@
+{
+  "idioma": "fr",
+  "voz": "coral",
+  "instrucoes": "Vous êtes la présentatrice d'une vidéo de produit et vous parlez un français de France naturel. Ton enjoué, sympathique et assuré, avec un léger sourire dans la voix et un rythme de conversation, ni rapide ni lent. Rien de robotique, et pas de voix de speaker exagérée. Le nom du produit, 'Meu Leitor e Editor de Arquivos PDF', est en portugais du Brésil : prononcez-le avec une prononciation portugaise légère et naturelle, puis continuez en français. Dites PDF « pé-dé-èf », OCR « o-cé-erre », PDF/A « pé-dé-èf a », et OneDrive et Dropbox à l'anglaise.",
+  "titulo": "Meu Leitor e Editor de Arquivos PDF",
+  "slogan": "Votre PDF. Vos outils. Votre liberté.",
+  "site": "meuleitoreditordepdf.aplicativoia.online",
+  "aviso_voz": "Narration par voix de synthèse",
+  "cenas": [
+    {
+      "id": "abertura",
+      "frases": [
+        "Vous connaissez ce PDF qui arrive avec une toute petite correction… pour hier ?",
+        "Respirez.",
+        "Voici Meu Leitor e Editor de Arquivos PDF : gratuit, open source et conçu pour Windows et Linux."
+      ]
+    },
+    {
+      "id": "editar",
+      "titulo": "Modifier des PDF",
+      "frases": [
+        "Un chiffre erroné dans le rapport ?",
+        "Cliquez sur Modifier le texte et les images, choisissez la ligne et corrigez-la sur place, directement dans le PDF.",
+        "La police et la taille restent en place. Sans rien convertir, et sans drame."
+      ]
+    },
+    {
+      "id": "organizar",
+      "titulo": "Organiser les pages",
+      "frases": [
+        "Des pages dans le désordre ou à l'envers ?",
+        "Dans l'organisateur, vous faites glisser, pivoter, dupliquer et supprimer les pages, vous insérez un autre PDF ou vous divisez le document en plusieurs parties."
+      ]
+    },
+    {
+      "id": "converter",
+      "titulo": "Créer et convertir des PDF",
+      "frases": [
+        "Besoin d'un nouveau PDF ? Rassemblez des images, des textes, des fichiers Office et même des pages web.",
+        "Et le chemin inverse existe aussi : exportez vers Word, Excel, PowerPoint, images ou HTML.",
+        "Et pour le conserver pendant des années, enregistrez-le en PDF/A."
+      ]
+    },
+    {
+      "id": "ocr",
+      "titulo": "OCR et numérisation",
+      "frases": [
+        "Un document numérisé n'est qu'une photo de texte… jusqu'à son passage par l'OCR.",
+        "L'application reconnaît le texte de la page.",
+        "Et le PDF devient interrogeable : cherchez soutien, et voilà, trouvé !"
+      ]
+    },
+    {
+      "id": "assinar",
+      "titulo": "Signatures numériques et formulaires",
+      "frases": [
+        "Un formulaire à remplir ? Tapez directement dans les champs.",
+        "Pour signer, dessinez, tapez ou utilisez une image de votre signature.",
+        "Et quand il faut prouver qui a signé, utilisez votre certificat numérique, en fichier ou sur token, avec horodatage."
+      ]
+    },
+    {
+      "id": "seguranca",
+      "titulo": "Sécurité et protection",
+      "frases": [
+        "Un numéro de sécurité sociale et des coordonnées bancaires au milieu du document ? Sélectionnez-les et caviardez-les.",
+        "Et ici, le caviardage est réel : le contenu quitte le fichier, il n'est pas juste caché derrière un rectangle noir.",
+        "Ensuite, ajoutez un mot de passe, limitez l'impression et la copie, et supprimez les métadonnées et les informations cachées."
+      ]
+    },
+    {
+      "id": "ia",
+      "titulo": "Intelligence artificielle",
+      "frases": [
+        "Et quand le rapport est long et que la réunion commence dans cinq minutes ? Demandez un résumé à l'intelligence artificielle.",
+        "Utilisez Claude, ChatGPT ou DeepSeek avec votre propre clé, ou un modèle local qui tourne sur votre ordinateur.",
+        "Chaque réponse cite la page, et un clic vous emmène directement au passage dans le PDF."
+      ]
+    },
+    {
+      "id": "nuvem",
+      "titulo": "Cloud et historique des versions",
+      "frases": [
+        "Vos fichiers sont sur OneDrive ou Dropbox ? Ouvrez-les et enregistrez-les directement là-bas, et si quelqu'un a modifié le fichier dans le cloud, rien n'est écrasé.",
+        "Et l'historique des versions garde chaque étape de votre travail, pour revenir en arrière quand vous voulez."
+      ]
+    },
+    {
+      "id": "fim",
+      "frases": [
+        "Meu Leitor e Editor de Arquivos PDF.",
+        "Votre PDF, vos outils, votre liberté.",
+        "Téléchargez-le gratuitement sur le site officiel."
+      ]
+    }
+  ],
+  "pronuncia": {},
+  "rotulos": {
+    "urgente": "POUR HIER !",
+    "respira": "Respirez.",
+    "selos": [
+      "Gratuit",
+      "Open source",
+      "Windows",
+      "Linux"
+    ],
+    "de": "{n} sur 8",
+    "corrigido": "Corrigé !",
+    "removido": "Supprimé du fichier",
+    "fichas_criar": [
+      "Images",
+      "Textes",
+      "Office",
+      "Pages web"
+    ],
+    "fichas_exportar": [
+      "Word",
+      "Excel",
+      "PowerPoint",
+      "Images",
+      "HTML"
+    ],
+    "fichas_nuvem": [
+      "OneDrive",
+      "Dropbox",
+      "Rien n'est écrasé"
+    ]
+  }
+}
