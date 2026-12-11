@@ -6,6 +6,7 @@ import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { api, type Tratamento } from "../api";
 import { t } from "../i18n";
 import { FILTRO_PDF, mensagemErro } from "../edicao/acoes";
+import InstalarTesseract from "./InstalarTesseract";
 import Aviso from "./Aviso";
 import Espera from "./Espera";
 
@@ -137,6 +138,7 @@ export default function DialogoCriar({ aoCriado, aoFechar }: Props) {
             {erro}
           </p>
         )}
+        {erro && <InstalarTesseract erro={erro} />}
       </div>
     </Aviso>
   );

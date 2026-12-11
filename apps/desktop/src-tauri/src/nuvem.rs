@@ -370,6 +370,9 @@ fn registrar_acesso(s: Servico, v: &Value) -> Result<String, Erro> {
 
 /// Token de acesso válido, renovando quando preciso.
 fn acesso(s: Servico) -> Result<String, Erro> {
+    static RENOVANDO: Mutex<()> = Mutex::new(());
+    // Listagens em paralelo esperam aqui e usam o acesso renovado pela primeira.
+    let _vez = RENOVANDO.lock().map_err(|e| erro("outro", e))?;
     if let Some((_, t, _)) = ACESSOS.lock().map_err(|e| erro("outro", e))?.iter().find(|(x, _, v)| *x == s && *v > Instant::now()) {
         return Ok(t.clone());
     }

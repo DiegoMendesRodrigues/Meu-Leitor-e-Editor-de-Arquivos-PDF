@@ -28,7 +28,16 @@ static BUNDLED: std::sync::RwLock<Vec<PathBuf>> = std::sync::RwLock::new(Vec::ne
 /// Define as pastas onde procurar primeiro os programas incluídos no aplicativo.
 pub fn set_bundled_dirs(dirs: Vec<PathBuf>) {
     if let Ok(mut b) = BUNDLED.write() {
-        *b = dirs;
+        *b = dirs.into_iter().map(sem_prefixo_longo).collect();
+    }
+}
+
+/// Tira o `\\?\` que o Windows põe nos caminhos: o Tesseract não abre os dados
+/// de idioma por um caminho assim. Caminhos de rede (`UNC`) ficam como estão.
+fn sem_prefixo_longo(p: PathBuf) -> PathBuf {
+    match p.to_str().and_then(|s| s.strip_prefix(r"\\?\")) {
+        Some(resto) if !resto.starts_with(r"UNC\") => PathBuf::from(resto),
+        _ => p,
     }
 }
 
@@ -441,5 +450,18 @@ mod tests {
         set_bundled_dirs(vec![pasta.0.clone()]);
         assert_eq!(find_program(&["programa-de-teste-mlp"], &[]), Some(pasta.0.join(nome)));
         set_bundled_dirs(Vec::new());
+    }
+}
+
+#[cfg(test)]
+mod testes_caminho {
+    use super::*;
+
+    #[test]
+    fn tira_o_prefixo_longo_do_windows() {
+        let limpo = |s: &str| sem_prefixo_longo(PathBuf::from(s)).to_string_lossy().into_owned();
+        assert_eq!(limpo(r"\\?\C:\app\tesseract"), r"C:\app\tesseract");
+        assert_eq!(limpo(r"\\?\UNC\servidor\pasta"), r"\\?\UNC\servidor\pasta");
+        assert_eq!(limpo("/usr/bin"), "/usr/bin");
     }
 }

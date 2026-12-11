@@ -3247,3 +3247,201 @@ textarea {
 .nuvem-feito {
   color: var(--ok);
 }
+
+/* Abrir da nuvem: janela ampla, árvore de pastas e lista de arquivos. */
+.modal.largo:has(.nuvem-abrir) {
+  width: 90vw;
+  height: 88vh;
+  max-height: 88vh;
+}
+
+.modal.largo:has(.nuvem-abrir) .modal-corpo {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  container-type: size;
+}
+
+.nuvem.nuvem-abrir {
+  display: block;
+}
+
+/* Pastas e arquivos ocupam a janela; sobra só a linha de "Contas conectadas",
+   que ao abrir faz o conteúdo rolar. */
+.nuvem-principal {
+  height: calc(100cqh - 34px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.nuvem-abrir > details {
+  margin-top: 10px;
+}
+
+.nuvem-abrir > details > summary {
+  cursor: pointer;
+  line-height: 24px;
+}
+
+.nuvem-abrir > details > .nuvem-contas {
+  margin-top: 8px;
+}
+
+.nuvem-explorador {
+  flex: 1;
+  min-height: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nuvem-barra {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nuvem-paineis {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(180px, 28%) 1fr;
+  grid-template-rows: minmax(0, 1fr);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.nuvem-arvore,
+.nuvem-arvore ul,
+.nuvem-arquivos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nuvem-arvore {
+  overflow: auto;
+  padding: 4px;
+  border-right: 1px solid var(--borda);
+}
+
+.nuvem-arvore ul {
+  padding-left: 14px;
+}
+
+.nuvem-no {
+  display: flex;
+  align-items: center;
+  border-radius: 6px;
+}
+
+.nuvem-no.ligado {
+  background: var(--destaque-suave);
+}
+
+.nuvem-seta,
+.nuvem-sem-seta {
+  flex: none;
+  width: 22px;
+  display: inline-flex;
+  justify-content: center;
+}
+
+.nuvem-seta,
+.nuvem-pasta,
+.nuvem-arquivos button {
+  border: 0;
+  background: transparent;
+  color: var(--texto);
+  cursor: pointer;
+}
+
+.nuvem-seta {
+  padding: 4px 0;
+}
+
+.nuvem-pasta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 2px;
+  text-align: left;
+}
+
+.nuvem-pasta svg,
+.nuvem-arquivos svg {
+  flex: none;
+}
+
+.nuvem-pasta span,
+.nuvem-arquivos .nome span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nuvem-pasta .nuvem-contagem,
+.nuvem-arquivos .nome .nuvem-contagem {
+  flex: none;
+  overflow: visible;
+  color: var(--destaque);
+}
+
+.nuvem-conteudo {
+  min-width: 0;
+  overflow: auto;
+}
+
+.nuvem-conteudo > p {
+  padding: 8px 10px;
+}
+
+.nuvem-colunas,
+.nuvem-arquivos button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 90px 150px;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--borda);
+}
+
+.nuvem-colunas {
+  position: sticky;
+  top: 0;
+  background: var(--superficie-2);
+  font-size: 12px;
+  color: var(--texto-3);
+}
+
+.nuvem-arquivos button {
+  border-radius: 0;
+  width: 100%;
+  text-align: left;
+}
+
+.nuvem-arquivos button:hover,
+.nuvem-pasta:hover {
+  background: var(--destaque-suave);
+}
+
+.nuvem-arquivos .nome {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nuvem-arquivos small {
+  color: var(--texto-3);
+}
+
+.instalar-ocr {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}

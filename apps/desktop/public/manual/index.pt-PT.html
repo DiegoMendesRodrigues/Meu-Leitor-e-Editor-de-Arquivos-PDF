@@ -78,6 +78,7 @@
     <li><strong>Barra lateral:</strong> <em>Abrir ficheiro</em>, <em>Criar PDF</em> (botão <kbd>+</kbd>), versão, site, <em>Suporte</em>, este <em>Manual do utilizador</em> e as opções de atualização.</li>
     <li><strong>Idioma e tema:</strong> também na barra lateral. Escolha o idioma da interface e o tema <em>Claro</em> ou <em>Escuro</em>; a escolha fica guardada.</li>
     <li>Entre as ferramentas rápidas estão <a href="#nuvem">Abrir da nuvem</a> e <a href="#relatorios">Relatórios por IA</a>.</li>
+    <li><strong>Política de Privacidade:</strong> a ligação na barra lateral abre a política no navegador, no idioma da interface. A aplicação abre com a janela maximizada.</li>
   </ul>
 </section>
 
@@ -99,8 +100,8 @@
   <table>
     <thead><tr><th>Aba</th><th>O que tem</th></tr></thead>
     <tbody>
-      <tr><td><strong>Início</strong></td><td>Abrir, Guardar, Guardar como, Nuvem, Imprimir, Desfazer, Refazer, Selecionar, Editar texto e imagens, Depalavra-passer, Propriedades do documento e Pesquisar.</td></tr>
-      <tr><td><strong>Comentar</strong></td><td>Realçar, Sublinhar, Tachar, cor das marcações (oito cores comuns e <em>Mais cores</em>), Comentário, Lista de comentários, Depalavra-passer, Retângulo e Elipse.</td></tr>
+      <tr><td><strong>Início</strong></td><td>Abrir, Abrir da nuvem, Guardar, Guardar como, Nuvem, Imprimir, Desfazer, Refazer, Selecionar, Editar texto e imagens, Desenhar, Propriedades do documento e Pesquisar.</td></tr>
+      <tr><td><strong>Comentar</strong></td><td>Realçar, Sublinhar, Tachar, cor das marcações (oito cores comuns e <em>Mais cores</em>), Comentário, Lista de comentários, Desenhar, Retângulo e Elipse.</td></tr>
       <tr><td><strong>Editar</strong></td><td>Editar texto e imagens, Adicionar texto, Imagem, Link, Cabeçalho e rodapé, Marca-d'água, Marcador, Criar campo, Preencher e Exportar dados.</td></tr>
       <tr><td><strong>Páginas</strong></td><td>Girar à esquerda e à direita, Organizar, Cortar e Eliminar página.</td></tr>
       <tr><td><strong>Converter</strong></td><td>Exportar, Reconhecer texto (OCR), PDF/X-4, PDF/X-1a, PDF/A-1b, PDF/A-2b, PDF/A-3b, Compactar e Criar PDF.</td></tr>
@@ -184,14 +185,15 @@
 </section>
 
 <section id="nuvem">
-  <h2>Nuvem: OneDrive, Google Drive e Dropbox</h2>
+  <h2>Nuvem: OneDrive e Dropbox</h2>
+  <p>A janela de abertura mostra as pastas e subpastas à esquerda e os ficheiros da pasta escolhida à direita, com tamanho e data. Ao lado do nome de cada pasta aparece, a azul, quantos PDF ela tem (sem contar as subpastas); o botão <strong>Atualizar</strong> lista a pasta e refaz a contagem. A linha <strong>Contas ligadas</strong>, no fim da janela, mostra as contas e permite desligar.</p>
   <ol>
-    <li>No ecrã inicial, clique em <strong>Abrir da nuvem</strong>. Para guardar um documento aberto, use <strong>Nuvem</strong> no separador <strong>Início</strong>.</li>
+    <li>No ecrã inicial, ou no separador <strong>Início</strong> com um documento aberto, clique em <strong>Abrir da nuvem</strong>. Para guardar um documento aberto, use <strong>Nuvem</strong> no separador <strong>Início</strong>.</li>
     <li>Clique em <strong>Conectar</strong> no serviço desejado. O site do serviço abre no navegador para autorizar; a aplicação nunca vê a sua palavra-passe. Ao terminar, volte à aplicação.</li>
     <li>Navegue pelas pastas e clique no PDF para abrir, ou escolha a pasta e clique em <strong>Enviar</strong> para guardar.</li>
   </ol>
   <p>O ficheiro aberto da nuvem fica <strong>ligado</strong> a ela: depois de guardar, <strong>Enviar alterações</strong> atualiza o ficheiro na nuvem. Se outra pessoa tiver alterado o ficheiro na nuvem entretanto, <strong>nada é sobrescrito</strong>: escolha <em>Guardar a minha versão como cópia</em>, <em>Comparar com a versão da nuvem</em> ou <em>Abrir a versão da nuvem</em>.</p>
-  <div class="dica">No Google Drive, a aplicação só vê os ficheiros que ele mesmo criou ou abriu. <strong>Desconectar</strong> apaga o acesso deste computador.</div>
+  <div class="dica"><strong>Desconectar</strong> apaga o acesso deste computador.</div>
 </section>
 
 <section id="comentar">
@@ -211,7 +213,7 @@
   </ol>
   <figure><img src="img/pt-PT/comentarios.webp" alt="Lista de comentários no painel lateral"><figcaption>Lista de comentários.</figcaption></figure>
   <h3>Desenhos e formas</h3>
-  <p><strong>Depalavra-passer</strong> faz traços à mão livre. <strong>Retângulo</strong> e <strong>Elipse</strong> depalavra-passem formas: clique e arraste na página. Clique de novo no botão para voltar à seleção.</p>
+  <p><strong>Desenhar</strong> faz traços à mão livre. <strong>Retângulo</strong> e <strong>Elipse</strong> desenham formas: clique e arraste na página. Clique de novo no botão para voltar à seleção.</p>
 </section>
 
 <section id="editar">
@@ -289,7 +291,7 @@
   <h2>PDF/A e PDF/X</h2>
   <p>O PDF/A é o formato para guardar documentos por muitos anos. No separador <strong>Converter</strong>, clique no nível desejado (<strong>PDF/A-1b</strong>, <strong>PDF/A-2b</strong> ou <strong>PDF/A-3b</strong>), clique em <strong>Guardar cópia</strong> e escolha onde guardar. As fontes são embutidas, scripts e ações automáticas são removidos e o ficheiro é ajustado à norma. Se o <a href="https://verapdf.org/">veraPDF</a> estiver instalado no computador, a cópia é validada no final e a aplicação informa se está em conformidade ou lista as regras não atendidas. Sem o veraPDF, a aplicação avisa que a cópia não foi validada.</p>
   <figure><img src="img/pt-PT/pdfa.webp" alt="Guardar como PDF/A"><figcaption>Guardar como PDF/A.</figcaption></figure>
-  <p>O <strong>PDF/X</strong> é o formato pedido pelas gráficas. Os botões <strong>PDF/X-4</strong> e <strong>PDF/X-1a</strong>, na mesma aba, gravam uma cópia com as cores convertidas para CMYK, as fontes embutidas e as anotações depalavra-passedas na página; no PDF/X-1a a transparência é achatada. No final, a aplicação confere os requisitos principais da cópia; para uma exigência formal, confira o resultado com o preflight da gráfica.</p>
+  <p>O <strong>PDF/X</strong> é o formato pedido pelas gráficas. Os botões <strong>PDF/X-4</strong> e <strong>PDF/X-1a</strong>, na mesma aba, gravam uma cópia com as cores convertidas para CMYK, as fontes embutidas e as anotações desenhadas na página; no PDF/X-1a a transparência é achatada. No final, a aplicação confere os requisitos principais da cópia; para uma exigência formal, confira o resultado com o preflight da gráfica.</p>
 </section>
 
 <section id="ocr">
@@ -356,7 +358,7 @@
   <h2>Assinatura simples</h2>
   <ol>
     <li>No separador <strong>Proteger</strong>, clique em <strong>Assinar</strong>.</li>
-    <li>Escolha <strong>Depalavra-passer</strong> (com o rato ou caneta), <strong>Digitar</strong> o nome ou usar uma <strong>Imagem</strong> da assinatura.</li>
+    <li>Escolha <strong>Desenhar</strong> (com o rato ou caneta), <strong>Digitar</strong> o nome ou usar uma <strong>Imagem</strong> da assinatura.</li>
     <li>Se quiser, guarde como modelo para usar outras vezes.</li>
     <li>Clique em <strong>Usar</strong> e depois clique ou arraste na página para posicionar a assinatura. Guarde.</li>
   </ol>
@@ -495,7 +497,7 @@
     <dt>A conversão de Word, Excel ou PowerPoint não funciona.</dt>
     <dd>Instale o LibreOffice (gratuito) ou, no Windows, o Microsoft Office.</dd>
     <dt>O OCR não está disponível no Linux.</dt>
-    <dd>Instale o Tesseract com os dados de português (pacotes <code>tesseract-ocr</code> e <code>tesseract-ocr-por</code>, ou <code>tesseract</code> e <code>tesseract-langpack-por</code> no Fedora).</dd>
+    <dd>Instale o Tesseract com os dados de português (pacotes <code>tesseract-ocr</code> e <code>tesseract-ocr-por</code>, ou <code>tesseract</code> e <code>tesseract-langpack-por</code> no Fedora). Se aparecer essa mensagem, clique em <strong>Instalar o Tesseract</strong> logo abaixo dela.</dd>
     <dt>O Assistente de IA mostra erro.</dt>
     <dd>Confira a conexão com a internet, a chave de API e o saldo da sua conta no serviço escolhido.</dd>
     <dt>O modelo local (Ollama) não responde.</dt>
@@ -505,7 +507,7 @@
 
 <section id="suporte">
   <h2>Suporte</h2>
-  <p>Dúvidas, sugestões ou problemas: escreva para <a href="mailto:suporte@meuleitoreeditordepdf.aplicaçãoia.online">suporte@meuleitoreeditordepdf.aplicaçãoia.online</a> ou visite <a href="https://meuleitoreeditordepdf.aplicaçãoia.online/" target="_blank" rel="noopener">meuleitoreeditordepdf.aplicaçãoia.online</a>.</p>
+  <p>Dúvidas, sugestões ou problemas: escreva para <a href="mailto:suporte@meuleitoreditordepdf.aplicativoia.online">suporte@meuleitoreditordepdf.aplicativoia.online</a> ou visite <a href="https://meuleitoreditordepdf.aplicativoia.online/" target="_blank" rel="noopener">meuleitoreditordepdf.aplicativoia.online</a>.</p>
   <p class="rodape">Meu Leitor e Editor de Arquivos PDF — software livre sob a licença GPL-3.0-or-later. Desenvolvido por Diego Mendes Rodrigues.</p>
 </section>
 

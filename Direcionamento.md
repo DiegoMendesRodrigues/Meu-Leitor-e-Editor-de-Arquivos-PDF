@@ -11,8 +11,8 @@ Durante a implantação desse projeto o Claude deve utilizar o modelo Opus como 
 Iremos criar o 'Meu Leitor e Editor de Arquivos PDF', sendo ele um software instalado no ambiente desktop.
 
 O desenvolvedor é 'Diego Mendes Rodrigues' e junto com o nome, colocar um link para 'https://www.linkedin.com/in/diegomendesrodrigues/'.
-O website do aplicativo será 'https://meuleitoreeditordepdf.aplicativoia.online/'.
-O e-mail do suporte será 'suporte@meuleitoreeditordepdf.aplicativoia.online'.
+O website do aplicativo será 'https://meuleitoreditordepdf.aplicativoia.online/'.
+O e-mail do suporte será 'suporte@meuleitoreditordepdf.aplicativoia.online'.
 
 Ele deve funcionar no Windows 11, e também, nas versões recentes de Linux nas distribuições do Debian, Ubunto, Mint e Fedora.
 Ele deve conseguir abrir e ler arquivos .pdf, .fdf, .xfdf, .xfdf, pdf/a-1b, pdf/a-2b, pdf/a-3b.

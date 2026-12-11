@@ -4,11 +4,11 @@ resolver = "3"
 members = ["apps/desktop/src-tauri", "crates/pdf-core"]
 
 [workspace.package]
-version = "1.0.0"
+version = "1.0.1"
 edition = "2024"
 license = "GPL-3.0-or-later"
 authors = ["Diego Mendes Rodrigues"]
-homepage = "https://meuleitoreeditordepdf.aplicativoia.online/"
+homepage = "https://meuleitoreditordepdf.aplicativoia.online/"
 
 [workspace.dependencies]
 # "pdfium_latest" = API do PDFium chromium/8179; o script scripts/obter-pdfium baixa essa versão.

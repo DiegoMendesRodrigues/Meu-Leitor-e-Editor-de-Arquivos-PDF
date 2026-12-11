@@ -77,6 +77,7 @@
     <li><strong>Barre latérale :</strong> <em>Ouvrir un fichier</em>, <em>Créer un PDF</em> (bouton <kbd>+</kbd>), version, site web, <em>Assistance</em>, ce <em>Manuel d'utilisation</em> et les options de mise à jour.</li>
     <li><strong>Langue et thème :</strong> également dans la barre latérale. Choisissez la langue de l'interface et le thème <em>Clair</em> ou <em>Sombre</em> ; le choix est mémorisé.</li>
     <li>Parmi les outils rapides figurent <a href="#nuvem">Ouvrir depuis le cloud</a> et <a href="#relatorios">Rapports par IA</a>.</li>
+    <li><strong>Politique de confidentialité :</strong> le lien de la barre latérale ouvre la politique dans le navigateur, dans la langue de l'interface. L'application s'ouvre avec la fenêtre agrandie.</li>
   </ul>
 </section>
 
@@ -98,7 +99,7 @@
   <table>
     <thead><tr><th>Onglet</th><th>Contenu</th></tr></thead>
     <tbody>
-      <tr><td><strong>Accueil</strong></td><td>Ouvrir, Enregistrer, Enregistrer sous, Cloud, Imprimer, Annuler, Rétablir, Sélectionner, Modifier le texte et les images, Dessiner, Propriétés du document et Rechercher.</td></tr>
+      <tr><td><strong>Accueil</strong></td><td>Ouvrir, Ouvrir depuis le cloud, Enregistrer, Enregistrer sous, Cloud, Imprimer, Annuler, Rétablir, Sélectionner, Modifier le texte et les images, Dessiner, Propriétés du document et Rechercher.</td></tr>
       <tr><td><strong>Commenter</strong></td><td>Surligner, Souligner, Barrer, couleur des annotations (huit couleurs courantes et <em>Plus de couleurs</em>), Commentaire, Liste des commentaires, Dessiner, Rectangle et Ellipse.</td></tr>
       <tr><td><strong>Modifier</strong></td><td>Modifier le texte et les images, Ajouter du texte, Image, Lien, En-tête et pied de page, Filigrane, Signet, Créer un champ, Remplir et Exporter les données.</td></tr>
       <tr><td><strong>Pages</strong></td><td>Pivoter à gauche et à droite, Organiser, Rogner et Supprimer la page.</td></tr>
@@ -183,14 +184,15 @@
 </section>
 
 <section id="nuvem">
-  <h2>Cloud : OneDrive, Google Drive et Dropbox</h2>
+  <h2>Cloud : OneDrive et Dropbox</h2>
+  <p>La fenêtre d'ouverture affiche les dossiers et sous-dossiers à gauche et les fichiers du dossier choisi à droite, avec la taille et la date. À côté du nom de chaque dossier figure, en bleu, le nombre de PDF qu'il contient (sans les sous-dossiers) ; le bouton <strong>Actualiser</strong> relit le dossier et refait le compte. La ligne <strong>Comptes connectés</strong>, en bas de la fenêtre, affiche les comptes et permet de les déconnecter.</p>
   <ol>
-    <li>Sur l'écran d'accueil, cliquez sur <strong>Ouvrir depuis le cloud</strong>. Pour enregistrer un document ouvert, utilisez <strong>Cloud</strong> dans l'onglet <strong>Accueil</strong>.</li>
+    <li>Sur l'écran d'accueil, ou dans l'onglet <strong>Accueil</strong> avec un document ouvert, cliquez sur <strong>Ouvrir depuis le cloud</strong>. Pour enregistrer un document ouvert, utilisez <strong>Cloud</strong> dans l'onglet <strong>Accueil</strong>.</li>
     <li>Cliquez sur <strong>Connecter</strong> pour le service voulu. Le site du service s'ouvre dans le navigateur pour que vous autorisiez l'accès ; l'application ne voit jamais votre mot de passe. Ensuite, revenez à l'application.</li>
     <li>Parcourez les dossiers et cliquez sur le PDF pour l'ouvrir, ou choisissez le dossier et cliquez sur <strong>Envoyer</strong> pour enregistrer.</li>
   </ol>
   <p>Le fichier ouvert depuis le cloud y reste <strong>lié</strong> : après l'enregistrement, <strong>Envoyer les modifications</strong> met à jour le fichier dans le cloud. Si quelqu'un d'autre a modifié le fichier dans le cloud entre-temps, <strong>rien n'est écrasé</strong> : choisissez <em>Enregistrer ma version comme copie</em>, <em>Comparer avec la version du cloud</em> ou <em>Ouvrir la version du cloud</em>.</p>
-  <div class="dica">Dans Google Drive, l'application ne voit que les fichiers qu'elle a elle-même créés ou ouverts. <strong>Déconnecter</strong> supprime l'accès de cet ordinateur.</div>
+  <div class="dica"><strong>Déconnecter</strong> supprime l'accès de cet ordinateur.</div>
 </section>
 
 <section id="comentar">
@@ -494,7 +496,7 @@
     <dt>La conversion de Word, Excel ou PowerPoint ne fonctionne pas.</dt>
     <dd>Installez LibreOffice (gratuit) ou, sous Windows, Microsoft Office.</dd>
     <dt>L'OCR n'est pas disponible sous Linux.</dt>
-    <dd>Installez Tesseract avec les données portugaises (paquets <code>tesseract-ocr</code> et <code>tesseract-ocr-por</code>, ou <code>tesseract</code> et <code>tesseract-langpack-por</code> sous Fedora).</dd>
+    <dd>Installez Tesseract avec les données portugaises (paquets <code>tesseract-ocr</code> et <code>tesseract-ocr-por</code>, ou <code>tesseract</code> et <code>tesseract-langpack-por</code> sous Fedora). Si ce message apparaît, cliquez sur <strong>Installer Tesseract</strong> juste en dessous.</dd>
     <dt>L'assistant IA affiche une erreur.</dt>
     <dd>Vérifiez la connexion Internet, la clé d'API et le solde de votre compte auprès du service choisi.</dd>
     <dt>Le modèle local (Ollama) ne répond pas.</dt>
@@ -504,7 +506,7 @@
 
 <section id="suporte">
   <h2>Assistance</h2>
-  <p>Questions, suggestions ou problèmes : écrivez à <a href="mailto:suporte@meuleitoreeditordepdf.aplicativoia.online">suporte@meuleitoreeditordepdf.aplicativoia.online</a> ou consultez <a href="https://meuleitoreeditordepdf.aplicativoia.online/" target="_blank" rel="noopener">meuleitoreeditordepdf.aplicativoia.online</a>.</p>
+  <p>Questions, suggestions ou problèmes : écrivez à <a href="mailto:suporte@meuleitoreditordepdf.aplicativoia.online">suporte@meuleitoreditordepdf.aplicativoia.online</a> ou consultez <a href="https://meuleitoreditordepdf.aplicativoia.online/" target="_blank" rel="noopener">meuleitoreditordepdf.aplicativoia.online</a>.</p>
   <p class="rodape">Meu Leitor e Editor de Arquivos PDF — logiciel libre sous licence GPL-3.0-or-later. Développé par Diego Mendes Rodrigues.</p>
 </section>
 

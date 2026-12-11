@@ -30,7 +30,7 @@ Este código vale em todos os espaços do projeto (repositório, issues, pull re
 
 ## Como denunciar
 
-Comportamentos inaceitáveis podem ser relatados por e-mail a <suporte@meuleitoreeditordepdf.aplicativoia.online>. Toda denúncia será analisada com rapidez e imparcialidade, e a privacidade de quem denuncia será respeitada.
+Comportamentos inaceitáveis podem ser relatados por e-mail a <suporte@meuleitoreditordepdf.aplicativoia.online>. Toda denúncia será analisada com rapidez e imparcialidade, e a privacidade de quem denuncia será respeitada.
 
 ## Consequências
 

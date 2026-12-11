@@ -32,7 +32,7 @@ O PDFium, as fontes embutidas, o modelo de layout usado na exportação para Wor
 
 **Windows 11**
 
-Dê dois cliques no `.msi` ou no `-setup.exe` e siga o assistente. O WebView2, necessário ao aplicativo, já faz parte do Windows 11. Os instaladores oficiais serão assinados pela SignPath Foundation; enquanto isso, o Windows SmartScreen pode pedir confirmação (*Mais informações* → *Executar assim mesmo*).
+Dê dois cliques no `.msi` ou no `-setup.exe` e siga o assistente. O WebView2, necessário ao aplicativo, já faz parte do Windows 11. Os instaladores baixados do GitHub não têm assinatura de código, por isso o Windows SmartScreen pode pedir confirmação (*Mais informações* → *Executar assim mesmo*).
 
 **Debian, Ubuntu e Linux Mint**
 
@@ -262,7 +262,7 @@ O fluxo `.github/workflows/release.yml` gera os instaladores, publica a versão 
 
 Quando a versão é publicada, `.github/workflows/winget.yml` envia os manifestos de `winget/` ao repositório `microsoft/winget-pkgs`. Ele exige o segredo `WINGET_TOKEN` (token clássico do GitHub com o escopo `public_repo`); sem o segredo, o envio é pulado. A primeira versão passa pela revisão da equipe do winget antes de aparecer.
 
-A assinatura de código dos instaladores do Windows foi decidida com a **SignPath Foundation** (gratuita para código aberto) e será feita dentro da integração contínua; nada será assinado a partir de compilação local. A etapa ainda não está no fluxo.
+No Windows, o aplicativo também será publicado na **Microsoft Store**, que assina o pacote MSIX. O empacotamento MSIX ainda não está no fluxo.
 
 ### 2.9 Nuvem: registro dos aplicativos
 

@@ -77,6 +77,7 @@
     <li><strong>Seitenleiste:</strong> <em>Datei öffnen</em>, <em>PDF erstellen</em> (Schaltfläche <kbd>+</kbd>), Version, Website, <em>Support</em>, dieses <em>Benutzerhandbuch</em> und die Update-Optionen.</li>
     <li><strong>Sprache und Design:</strong> ebenfalls in der Seitenleiste. Wählen Sie die Sprache der Oberfläche und das Design <em>Hell</em> oder <em>Dunkel</em>; die Wahl wird gespeichert.</li>
     <li>Zu den Schnellwerkzeugen gehören <a href="#nuvem">Aus der Cloud öffnen</a> und <a href="#relatorios">KI-Berichte</a>.</li>
+    <li><strong>Datenschutzerklärung:</strong> Der Link in der Seitenleiste öffnet die Erklärung im Browser, in der Sprache der Oberfläche. Die App öffnet sich mit maximiertem Fenster.</li>
   </ul>
 </section>
 
@@ -98,7 +99,7 @@
   <table>
     <thead><tr><th>Registerkarte</th><th>Inhalt</th></tr></thead>
     <tbody>
-      <tr><td><strong>Start</strong></td><td>Öffnen, Speichern, Speichern unter, Cloud, Drucken, Rückgängig, Wiederholen, Auswählen, Text und Bilder bearbeiten, Zeichnen, Dokumenteigenschaften und Suchen.</td></tr>
+      <tr><td><strong>Start</strong></td><td>Öffnen, Aus der Cloud öffnen, Speichern, Speichern unter, Cloud, Drucken, Rückgängig, Wiederholen, Auswählen, Text und Bilder bearbeiten, Zeichnen, Dokumenteigenschaften und Suchen.</td></tr>
       <tr><td><strong>Kommentieren</strong></td><td>Hervorheben, Unterstreichen, Durchstreichen, Markierungsfarbe (acht gängige Farben und <em>Weitere Farben</em>), Kommentar, Kommentarliste, Zeichnen, Rechteck und Ellipse.</td></tr>
       <tr><td><strong>Bearbeiten</strong></td><td>Text und Bilder bearbeiten, Text hinzufügen, Bild, Link, Kopf- und Fußzeile, Wasserzeichen, Lesezeichen, Feld erstellen, Ausfüllen und Daten exportieren.</td></tr>
       <tr><td><strong>Seiten</strong></td><td>Nach links und nach rechts drehen, Organisieren, Zuschneiden und Seite löschen.</td></tr>
@@ -183,14 +184,15 @@
 </section>
 
 <section id="nuvem">
-  <h2>Cloud: OneDrive, Google Drive und Dropbox</h2>
+  <h2>Cloud: OneDrive und Dropbox</h2>
+  <p>Das Fenster zum Öffnen zeigt links Ordner und Unterordner und rechts die Dateien des gewählten Ordners mit Größe und Datum. Neben jedem Ordnernamen steht in Blau, wie viele PDF-Dateien er enthält (ohne Unterordner); die Schaltfläche <strong>Aktualisieren</strong> liest den Ordner neu ein und zählt erneut. Die Zeile <strong>Verbundene Konten</strong> am unteren Rand des Fensters zeigt die Konten und erlaubt das Trennen.</p>
   <ol>
-    <li>Klicken Sie auf dem Startbildschirm auf <strong>Aus der Cloud öffnen</strong>. Um ein geöffnetes Dokument zu speichern, verwenden Sie <strong>Cloud</strong> in der Registerkarte <strong>Start</strong>.</li>
+    <li>Klicken Sie auf dem Startbildschirm, oder bei geöffnetem Dokument in der Registerkarte <strong>Start</strong>, auf <strong>Aus der Cloud öffnen</strong>. Um ein geöffnetes Dokument zu speichern, verwenden Sie <strong>Cloud</strong> in der Registerkarte <strong>Start</strong>.</li>
     <li>Klicken Sie beim gewünschten Dienst auf <strong>Verbinden</strong>. Die Website des Dienstes öffnet sich im Browser, damit Sie den Zugriff erlauben; die App sieht Ihr Passwort nie. Kehren Sie danach zur App zurück.</li>
     <li>Durchsuchen Sie die Ordner und klicken Sie auf das PDF, um es zu öffnen, oder wählen Sie den Ordner und klicken Sie auf <strong>Hochladen</strong>, um zu speichern.</li>
   </ol>
   <p>Eine aus der Cloud geöffnete Datei bleibt mit ihr <strong>verknüpft</strong>: Nach dem Speichern aktualisiert <strong>Änderungen hochladen</strong> die Datei in der Cloud. Hat jemand anderes die Datei in der Cloud inzwischen geändert, wird <strong>nichts überschrieben</strong>: Wählen Sie <em>Meine Version als Kopie speichern</em>, <em>Mit der Cloud-Version vergleichen</em> oder <em>Die Cloud-Version öffnen</em>.</p>
-  <div class="dica">In Google Drive sieht die App nur die Dateien, die sie selbst erstellt oder geöffnet hat. <strong>Trennen</strong> entfernt den Zugriff dieses Computers.</div>
+  <div class="dica"><strong>Trennen</strong> entfernt den Zugriff dieses Computers.</div>
 </section>
 
 <section id="comentar">
@@ -494,7 +496,7 @@
     <dt>Die Konvertierung von Word, Excel oder PowerPoint funktioniert nicht.</dt>
     <dd>Installieren Sie LibreOffice (kostenlos) oder unter Windows Microsoft Office.</dd>
     <dt>OCR ist unter Linux nicht verfügbar.</dt>
-    <dd>Installieren Sie Tesseract mit den portugiesischen Daten (Pakete <code>tesseract-ocr</code> und <code>tesseract-ocr-por</code>, oder <code>tesseract</code> und <code>tesseract-langpack-por</code> unter Fedora).</dd>
+    <dd>Installieren Sie Tesseract mit den portugiesischen Daten (Pakete <code>tesseract-ocr</code> und <code>tesseract-ocr-por</code>, oder <code>tesseract</code> und <code>tesseract-langpack-por</code> unter Fedora). Erscheint diese Meldung, klicken Sie direkt darunter auf <strong>Tesseract installieren</strong>.</dd>
     <dt>Der KI-Assistent zeigt einen Fehler.</dt>
     <dd>Prüfen Sie die Internetverbindung, den API-Schlüssel und das Guthaben Ihres Kontos beim gewählten Dienst.</dd>
     <dt>Das lokale Modell (Ollama) antwortet nicht.</dt>
@@ -504,7 +506,7 @@
 
 <section id="suporte">
   <h2>Support</h2>
-  <p>Fragen, Vorschläge oder Probleme: Schreiben Sie an <a href="mailto:suporte@meuleitoreeditordepdf.aplicativoia.online">suporte@meuleitoreeditordepdf.aplicativoia.online</a> oder besuchen Sie <a href="https://meuleitoreeditordepdf.aplicativoia.online/" target="_blank" rel="noopener">meuleitoreeditordepdf.aplicativoia.online</a>.</p>
+  <p>Fragen, Vorschläge oder Probleme: Schreiben Sie an <a href="mailto:suporte@meuleitoreditordepdf.aplicativoia.online">suporte@meuleitoreditordepdf.aplicativoia.online</a> oder besuchen Sie <a href="https://meuleitoreditordepdf.aplicativoia.online/" target="_blank" rel="noopener">meuleitoreditordepdf.aplicativoia.online</a>.</p>
   <p class="rodape">Meu Leitor e Editor de Arquivos PDF — freie Software unter der Lizenz GPL-3.0-or-later. Entwickelt von Diego Mendes Rodrigues.</p>
 </section>
 

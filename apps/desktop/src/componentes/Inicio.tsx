@@ -32,13 +32,23 @@ import { formatarData, idioma, IDIOMAS, mudarIdioma, t, type Chave, type Idioma 
 import { aoMudarTema, mudarTema, tema, type Tema } from "../tema";
 import type { Acao } from "../edicao/FaixaOpcoes";
 import Logo from "./Logo";
+import { pacoteDaLoja } from "../loja";
 import { abrirManual } from "../manual/abrirManual";
 import { definirProcuraAutomatica, procuraAutomatica, procurarAtualizacao } from "./Atualizacao";
 
 const DESENVOLVEDOR = "Diego Mendes Rodrigues";
 const LINKEDIN = "https://www.linkedin.com/in/diegomendesrodrigues/";
-const SITE = "https://meuleitoreeditordepdf.aplicativoia.online/";
-const SUPORTE = "suporte@meuleitoreeditordepdf.aplicativoia.online";
+const SITE = "https://meuleitoreditordepdf.aplicativoia.online/";
+const SUPORTE = "suporte@meuleitoreditordepdf.aplicativoia.online";
+// Endereço da Política de Privacidade do site, no idioma da interface.
+const PRIVACIDADE: Record<Idioma, string> = {
+  "pt-BR": "politica-de-privacidade/",
+  "pt-PT": "pt-pt/politica-de-privacidade/",
+  en: "en/privacy-policy/",
+  es: "es/politica-de-privacidad/",
+  fr: "fr/politique-de-confidentialite/",
+  de: "de/datenschutzerklaerung/",
+};
 
 interface Props {
   versao: string;
@@ -59,6 +69,8 @@ function pasta(caminho: string): string {
 
 export default function Inicio({ versao, aoEscolher, aoAbrirCaminho, aoFerramenta, aoJuntar, aoCriar, aoRelatorios, aoNuvem }: Props) {
   const [recentes, setRecentes] = useState<Recente[] | null>(null);
+  const [daLoja, setDaLoja] = useState(false);
+  useEffect(() => void pacoteDaLoja().then(setDaLoja), []);
   const [busca, setBusca] = useState("");
   const [automatica, setAutomatica] = useState(procuraAutomatica);
   const [temaAtual, setTemaAtual] = useState(tema);
@@ -154,24 +166,29 @@ export default function Inicio({ versao, aoEscolher, aoAbrirCaminho, aoFerrament
           </span>
           <span>{link(SITE, t("inicio.site"))}</span>
           <span title={SUPORTE}>{link(`mailto:${SUPORTE}`, t("inicio.suporte"))}</span>
+          <span>{link(SITE + PRIVACIDADE[idioma()], t("inicio.privacidade"))}</span>
           <button className="inicio-atualizar inicio-manual" onClick={() => void abrirManual()}>
             <BookOpen size={13} aria-hidden />
             {t("inicio.manual")}
           </button>
-          <button className="inicio-atualizar" onClick={procurarAtualizacao}>
-            {t("atualizacao.procurar")}
-          </button>
-          <label className="inicio-auto">
-            <input
-              type="checkbox"
-              checked={automatica}
-              onChange={(e) => {
-                definirProcuraAutomatica(e.target.checked);
-                setAutomatica(e.target.checked);
-              }}
-            />
-            {t("atualizacao.automatica")}
-          </label>
+          {!daLoja && (
+            <>
+              <button className="inicio-atualizar" onClick={procurarAtualizacao}>
+                {t("atualizacao.procurar")}
+              </button>
+              <label className="inicio-auto">
+                <input
+                  type="checkbox"
+                  checked={automatica}
+                  onChange={(e) => {
+                    definirProcuraAutomatica(e.target.checked);
+                    setAutomatica(e.target.checked);
+                  }}
+                />
+                {t("atualizacao.automatica")}
+              </label>
+            </>
+          )}
         </footer>
       </nav>
 

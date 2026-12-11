@@ -77,6 +77,7 @@
     <li><strong>Barra lateral:</strong> <em>Abrir archivo</em>, <em>Crear PDF</em> (botón <kbd>+</kbd>), versión, sitio web, <em>Soporte</em>, este <em>Manual del usuario</em> y las opciones de actualización.</li>
     <li><strong>Idioma y tema:</strong> también en la barra lateral. Elige el idioma de la interfaz y el tema <em>Claro</em> u <em>Oscuro</em>; la elección se guarda.</li>
     <li>Entre las herramientas rápidas están <a href="#nuvem">Abrir desde la nube</a> e <a href="#relatorios">Informes con IA</a>.</li>
+    <li><strong>Política de Privacidad:</strong> el enlace de la barra lateral abre la política en el navegador, en el idioma de la interfaz. La aplicación se abre con la ventana maximizada.</li>
   </ul>
 </section>
 
@@ -98,7 +99,7 @@
   <table>
     <thead><tr><th>Pestaña</th><th>Qué contiene</th></tr></thead>
     <tbody>
-      <tr><td><strong>Inicio</strong></td><td>Abrir, Guardar, Guardar como, Nube, Imprimir, Deshacer, Rehacer, Seleccionar, Editar texto e imágenes, Dibujar, Propiedades del documento y Buscar.</td></tr>
+      <tr><td><strong>Inicio</strong></td><td>Abrir, Abrir desde la nube, Guardar, Guardar como, Nube, Imprimir, Deshacer, Rehacer, Seleccionar, Editar texto e imágenes, Dibujar, Propiedades del documento y Buscar.</td></tr>
       <tr><td><strong>Comentar</strong></td><td>Resaltar, Subrayar, Tachar, color de las marcas (ocho colores comunes y <em>Más colores</em>), Comentario, Lista de comentarios, Dibujar, Rectángulo y Elipse.</td></tr>
       <tr><td><strong>Editar</strong></td><td>Editar texto e imágenes, Agregar texto, Imagen, Enlace, Encabezado y pie, Marca de agua, Marcador, Crear campo, Rellenar y Exportar datos.</td></tr>
       <tr><td><strong>Páginas</strong></td><td>Girar a la izquierda y a la derecha, Organizar, Recortar y Eliminar página.</td></tr>
@@ -183,14 +184,15 @@
 </section>
 
 <section id="nuvem">
-  <h2>Nube: OneDrive, Google Drive y Dropbox</h2>
+  <h2>Nube: OneDrive y Dropbox</h2>
+  <p>La ventana de apertura muestra las carpetas y subcarpetas a la izquierda y los archivos de la carpeta elegida a la derecha, con tamaño y fecha. Junto al nombre de cada carpeta aparece, en azul, el número de PDF que contiene (sin contar las subcarpetas); el botón <strong>Actualizar</strong> lista la carpeta y vuelve a contar. La línea <strong>Cuentas conectadas</strong>, al final de la ventana, muestra las cuentas y permite desconectarlas.</p>
   <ol>
-    <li>En la pantalla de inicio, haz clic en <strong>Abrir desde la nube</strong>. Para guardar un documento abierto, usa <strong>Nube</strong> en la pestaña <strong>Inicio</strong>.</li>
+    <li>En la pantalla de inicio, o en la pestaña <strong>Inicio</strong> con un documento abierto, haz clic en <strong>Abrir desde la nube</strong>. Para guardar un documento abierto, usa <strong>Nube</strong> en la pestaña <strong>Inicio</strong>.</li>
     <li>Haz clic en <strong>Conectar</strong> en el servicio deseado. El sitio del servicio se abre en el navegador para que autorices; la aplicación nunca ve tu contraseña. Al terminar, vuelve a la aplicación.</li>
     <li>Navega por las carpetas y haz clic en el PDF para abrirlo, o elige la carpeta y haz clic en <strong>Enviar</strong> para guardar.</li>
   </ol>
   <p>El archivo abierto desde la nube queda <strong>vinculado</strong> a ella: después de guardar, <strong>Enviar cambios</strong> actualiza el archivo en la nube. Si otra persona cambió el archivo en la nube mientras tanto, <strong>no se sobrescribe nada</strong>: elige <em>Guardar mi versión como copia</em>, <em>Comparar con la versión de la nube</em> o <em>Abrir la versión de la nube</em>.</p>
-  <div class="dica">En Google Drive, la aplicación solo ve los archivos que ella misma creó o abrió. <strong>Desconectar</strong> borra el acceso de este equipo.</div>
+  <div class="dica"><strong>Desconectar</strong> borra el acceso de este equipo.</div>
 </section>
 
 <section id="comentar">
@@ -494,7 +496,7 @@
     <dt>La conversión de Word, Excel o PowerPoint no funciona.</dt>
     <dd>Instala LibreOffice (gratuito) o, en Windows, Microsoft Office.</dd>
     <dt>El OCR no está disponible en Linux.</dt>
-    <dd>Instala Tesseract con los datos de portugués (paquetes <code>tesseract-ocr</code> y <code>tesseract-ocr-por</code>, o <code>tesseract</code> y <code>tesseract-langpack-por</code> en Fedora).</dd>
+    <dd>Instala Tesseract con los datos de portugués (paquetes <code>tesseract-ocr</code> y <code>tesseract-ocr-por</code>, o <code>tesseract</code> y <code>tesseract-langpack-por</code> en Fedora). Si aparece ese mensaje, haz clic en <strong>Instalar Tesseract</strong> justo debajo.</dd>
     <dt>El Asistente de IA muestra un error.</dt>
     <dd>Comprueba la conexión a internet, la clave de API y el saldo de tu cuenta en el servicio elegido.</dd>
     <dt>El modelo local (Ollama) no responde.</dt>
@@ -504,7 +506,7 @@
 
 <section id="suporte">
   <h2>Soporte</h2>
-  <p>Dudas, sugerencias o problemas: escribe a <a href="mailto:suporte@meuleitoreeditordepdf.aplicativoia.online">suporte@meuleitoreeditordepdf.aplicativoia.online</a> o visita <a href="https://meuleitoreeditordepdf.aplicativoia.online/" target="_blank" rel="noopener">meuleitoreeditordepdf.aplicativoia.online</a>.</p>
+  <p>Dudas, sugerencias o problemas: escribe a <a href="mailto:suporte@meuleitoreditordepdf.aplicativoia.online">suporte@meuleitoreditordepdf.aplicativoia.online</a> o visita <a href="https://meuleitoreditordepdf.aplicativoia.online/" target="_blank" rel="noopener">meuleitoreditordepdf.aplicativoia.online</a>.</p>
   <p class="rodape">Meu Leitor e Editor de Arquivos PDF — software libre con la licencia GPL-3.0-or-later. Desarrollado por Diego Mendes Rodrigues.</p>
 </section>
 

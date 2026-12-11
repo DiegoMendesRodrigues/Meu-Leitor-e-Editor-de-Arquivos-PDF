@@ -1,12 +1,31 @@
 # Meu Leitor e Editor de Arquivos PDF
 
+[![Tauri 2](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)](https://tauri.app/)
+[![Rust 2024](https://img.shields.io/badge/Rust-2024-000000?logo=rust&logoColor=white)](https://www.rust-lang.org/)
+[![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![TypeScript 7](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Vite 8](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
+[![PDFium](https://img.shields.io/badge/PDFium-4285F4?logo=googlechrome&logoColor=white)](https://pdfium.googlesource.com/pdfium/)
+[![SQLite FTS5](https://img.shields.io/badge/SQLite-FTS5-003B57?logo=sqlite&logoColor=white)](https://www.sqlite.org/)
+[![Tesseract OCR](https://img.shields.io/badge/Tesseract-OCR-5B6C7D)](https://github.com/tesseract-ocr/tesseract)
+[![Ghostscript](https://img.shields.io/badge/Ghostscript-6E4C13)](https://www.ghostscript.com/)
+[![qpdf](https://img.shields.io/badge/qpdf-4B5563)](https://qpdf.sourceforge.io/)
+[![ONNX Runtime](https://img.shields.io/badge/ONNX%20Runtime-005CED?logo=onnx&logoColor=white)](https://onnxruntime.ai/)
+[![Piper voz](https://img.shields.io/badge/Piper-voz-7C3AED)](https://github.com/rhasspy/piper)
+[![Claude API](https://img.shields.io/badge/Claude-API-D97757?logo=claude&logoColor=white)](https://docs.claude.com/)
+[![OpenAI API](https://img.shields.io/badge/OpenAI-API-412991)](https://platform.openai.com/docs)
+[![DeepSeek API](https://img.shields.io/badge/DeepSeek-API-4D6BFE)](https://api-docs.deepseek.com/)
+[![Ollama local](https://img.shields.io/badge/Ollama-local-000000?logo=ollama&logoColor=white)](https://ollama.com/)
+[![Vitest](https://img.shields.io/badge/Vitest-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev/)
+[![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)](https://github.com/features/actions)
+
 Leitor e editor de PDF para computador, de código aberto, em seis idiomas (português do Brasil e de Portugal, inglês, espanhol, francês e alemão). Abre, lê, organiza, edita, converte, protege e assina documentos PDF sem depender de servidor: tudo roda no seu computador. A inteligência artificial é opcional e usa a sua própria chave de API do Claude, do ChatGPT ou do DeepSeek, ou um modelo local (Ollama), sem internet.
 
-- **Site:** <https://meuleitoreeditordepdf.aplicativoia.online/>
-- **Suporte:** <suporte@meuleitoreeditordepdf.aplicativoia.online>
+- **Site:** <https://meuleitoreditordepdf.aplicativoia.online/>
+- **Suporte:** <suporte@meuleitoreditordepdf.aplicativoia.online>
 - **Desenvolvedor:** [Diego Mendes Rodrigues](https://www.linkedin.com/in/diegomendesrodrigues/)
 - **Licença:** [GPL-3.0-or-later](LICENSE)
-- **Versão atual:** 1.0.0 — baixe em [GitHub Releases](https://github.com/DiegoMendesRodrigues/Meu-Leitor-e-Editor-de-Arquivos-PDF/releases/latest) (Windows: também `winget install DiegoMendesRodrigues.MeuLeitorEditorPDF`)
+- **Versão atual:** 1.0.1 — baixe em [GitHub Releases](https://github.com/DiegoMendesRodrigues/Meu-Leitor-e-Editor-de-Arquivos-PDF/releases/latest) (Windows: também `winget install DiegoMendesRodrigues.MeuLeitorEditorPDF`)
 
 ## Propósito
 

@@ -293,6 +293,7 @@ export default function App() {
               pedido={pedido}
               paginaInicial={paginaInicial}
               aoAbrir={() => void escolherArquivo()}
+              aoAbrirNuvem={() => setAbrirNuvem(true)}
               aoFechar={() => void fecharDocumento(doc.id)}
               aoDocumento={atualizarDocumento}
               aoAbrirCaminho={(c) => void abrirCaminho(c)}
