@@ -34,9 +34,13 @@ interface: `pt-BR`, `pt-PT`, `en`, `es`, `fr` e `de`. Requer Python 3 com `pillo
    conferir. O que aparece em cada frase está em `cenas.py` (coordenadas das
    capturas em pt-BR; `AJUSTES` corrige o que muda de lugar em outro idioma).
    Os textos que aparecem na tela ficam em `rotulos`, no roteiro do idioma.
-5. **Publicação**: copie `apresentacao-<idioma>.mp4` e `.jpg` para
-   `website/public_html/assets/video/` (as legendas já vão na imagem; `.srt` e
-   `.vtt` servem para YouTube e afins). A página usa o vídeo do idioma do
+   Com `--sem-legendas`, a legenda não é desenhada na imagem e o resultado vai
+   para `saida/<idioma>/site/`: é a versão do site.
+5. **Publicação**: monte com `--sem-legendas` e copie `apresentacao-<idioma>.mp4`,
+   `.jpg` e `.vtt` de `saida/<idioma>/site/` para
+   `website/public_html/assets/video/`. A página usa o `.vtt` como faixa de
+   legendas, ligada de início, e o visitante a oculta ou exibe no botão
+   Legendas abaixo do vídeo ou no menu do player. A página usa o vídeo do idioma do
    visitante; se faltar, francês e alemão usam o vídeo em inglês e os demais,
    o de pt-BR, com um aviso.
 

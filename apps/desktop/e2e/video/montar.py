@@ -2,7 +2,8 @@
 # Monta o vídeo de apresentação: capturas do aplicativo numa janela animada,
 # títulos das funcionalidades, cursor, destaques, legendas embutidas, narração
 # (narrar.py) e trilha (musica.py). Gera também as legendas .srt e .vtt.
-# Uso: python montar.py [idioma] [--previa SEGUNDOS...] [--processos N]
+# Uso: python montar.py [idioma] [--previa SEGUNDOS...] [--processos N] [--sem-legendas]
+# Com --sem-legendas (versão do site, em saida/<idioma>/site/) a legenda fica só no .vtt.
 import argparse
 import json
 import math
@@ -625,16 +626,16 @@ class Pintor:
 CONTEXTO = {}
 
 
-def iniciar(idioma):
+def iniciar(idioma, embutir=True):
     rot, cenas, tomadas, audio, total = montar_linha(idioma)
     blocos = legendas(cenas)
-    CONTEXTO["pintor"] = Pintor(rot, cenas, tomadas, blocos)
+    CONTEXTO["pintor"] = Pintor(rot, cenas, tomadas, blocos if embutir else [])
 
 
 def render_trecho(args):
-    idioma, q0, q1, destino = args
+    idioma, embutir, q0, q1, destino = args
     if "pintor" not in CONTEXTO:
-        iniciar(idioma)
+        iniciar(idioma, embutir)
     p = CONTEXTO["pintor"]
     cmd = [FFMPEG, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
            "-c:v", "libx264", "-preset", "medium", "-crf", "16", "-pix_fmt", "yuv420p", destino]
@@ -684,13 +685,16 @@ def main():
     ap.add_argument("idioma", nargs="?", default="pt-BR")
     ap.add_argument("--previa", type=float, nargs="*")
     ap.add_argument("--processos", type=int, default=6)
+    # Para o site: a legenda vai só no .vtt, e o visitante a liga ou desliga no player.
+    ap.add_argument("--sem-legendas", action="store_true", help="não desenha as legendas na imagem")
     a = ap.parse_args()
+    embutir = not a.sem_legendas
     rot, cenas, tomadas, audio, total = montar_linha(a.idioma)
     blocos = legendas(cenas)
-    saida = os.path.join(AQUI, "saida", a.idioma)
+    saida = os.path.join(AQUI, "saida", a.idioma, *([] if embutir else ["site"]))
     os.makedirs(saida, exist_ok=True)
     if a.previa is not None:
-        p = Pintor(rot, cenas, tomadas, blocos)
+        p = Pintor(rot, cenas, tomadas, blocos if embutir else [])
         for t in a.previa:
             p.quadro(t).save(os.path.join(saida, f"previa-{t:06.2f}.png"))
         print("total", round(total, 1), "s")
@@ -702,7 +706,7 @@ def main():
     nq = int(total * FPS)
     partes = []
     passo = math.ceil(nq / a.processos)
-    tarefas = [(a.idioma, i, min(nq, i + passo), os.path.join(saida, f"parte{k:02d}.mp4")) for k, i in enumerate(range(0, nq, passo))]
+    tarefas = [(a.idioma, embutir, i, min(nq, i + passo), os.path.join(saida, f"parte{k:02d}.mp4")) for k, i in enumerate(range(0, nq, passo))]
     with ProcessPoolExecutor(a.processos) as ex:
         for d in ex.map(render_trecho, tarefas):
             partes.append(d)
@@ -716,7 +720,7 @@ def main():
                     "-movflags", "+faststart", "-metadata", f"title={rot['titulo']}", "-metadata:s:a:0", f"language={a.idioma[:2]}", video], check=True)
     # Capa (poster) para a página: o cartão com o logotipo.
     t_logo = cenas[0]["frases"][2]["inicio"] + 2.6
-    Pintor(rot, cenas, tomadas, blocos).quadro(t_logo).save(os.path.join(saida, nome + ".jpg"), quality=88)
+    Pintor(rot, cenas, tomadas, blocos if embutir else []).quadro(t_logo).save(os.path.join(saida, nome + ".jpg"), quality=88)
     for d in partes:
         os.remove(d)
     os.remove(lista)
