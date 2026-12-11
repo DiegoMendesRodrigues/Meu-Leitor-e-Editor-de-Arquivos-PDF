@@ -6,6 +6,7 @@ import { relaunch } from "@tauri-apps/plugin-process";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { formatarNumero, t } from "../i18n";
 import Aviso from "./Aviso";
+import { pacoteDaLoja } from "../loja";
 
 const PREFERENCIA = "atualizar-automaticamente";
 const EVENTO = "procurar-atualizacao";
@@ -37,6 +38,7 @@ export default function Atualizacao() {
     pedidoPeloUsuario.current = manual;
     if (manual) setEstado({ tipo: "procurando" });
     try {
+      if (await pacoteDaLoja()) return;
       const update = await check();
       if (update) setEstado({ tipo: "disponivel", update });
       else setEstado(manual ? { tipo: "sem-novidade" } : { tipo: "nada" });

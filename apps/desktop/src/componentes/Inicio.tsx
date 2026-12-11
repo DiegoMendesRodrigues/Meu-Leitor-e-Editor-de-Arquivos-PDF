@@ -32,6 +32,7 @@ import { formatarData, idioma, IDIOMAS, mudarIdioma, t, type Chave, type Idioma 
 import { aoMudarTema, mudarTema, tema, type Tema } from "../tema";
 import type { Acao } from "../edicao/FaixaOpcoes";
 import Logo from "./Logo";
+import { pacoteDaLoja } from "../loja";
 import { abrirManual } from "../manual/abrirManual";
 import { definirProcuraAutomatica, procuraAutomatica, procurarAtualizacao } from "./Atualizacao";
 
@@ -68,6 +69,8 @@ function pasta(caminho: string): string {
 
 export default function Inicio({ versao, aoEscolher, aoAbrirCaminho, aoFerramenta, aoJuntar, aoCriar, aoRelatorios, aoNuvem }: Props) {
   const [recentes, setRecentes] = useState<Recente[] | null>(null);
+  const [daLoja, setDaLoja] = useState(false);
+  useEffect(() => void pacoteDaLoja().then(setDaLoja), []);
   const [busca, setBusca] = useState("");
   const [automatica, setAutomatica] = useState(procuraAutomatica);
   const [temaAtual, setTemaAtual] = useState(tema);
@@ -168,20 +171,24 @@ export default function Inicio({ versao, aoEscolher, aoAbrirCaminho, aoFerrament
             <BookOpen size={13} aria-hidden />
             {t("inicio.manual")}
           </button>
-          <button className="inicio-atualizar" onClick={procurarAtualizacao}>
-            {t("atualizacao.procurar")}
-          </button>
-          <label className="inicio-auto">
-            <input
-              type="checkbox"
-              checked={automatica}
-              onChange={(e) => {
-                definirProcuraAutomatica(e.target.checked);
-                setAutomatica(e.target.checked);
-              }}
-            />
-            {t("atualizacao.automatica")}
-          </label>
+          {!daLoja && (
+            <>
+              <button className="inicio-atualizar" onClick={procurarAtualizacao}>
+                {t("atualizacao.procurar")}
+              </button>
+              <label className="inicio-auto">
+                <input
+                  type="checkbox"
+                  checked={automatica}
+                  onChange={(e) => {
+                    definirProcuraAutomatica(e.target.checked);
+                    setAutomatica(e.target.checked);
+                  }}
+                />
+                {t("atualizacao.automatica")}
+              </label>
+            </>
+          )}
         </footer>
       </nav>
 

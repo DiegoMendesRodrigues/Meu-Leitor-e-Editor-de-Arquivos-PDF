@@ -50,3 +50,6 @@ desktop.ini
 
 # Website do aplicativo (gerado localmente, não versionado)
 website/
+
+# Material de publicação na Microsoft Store (gerado localmente, não versionado)
+/loja-microsoft/

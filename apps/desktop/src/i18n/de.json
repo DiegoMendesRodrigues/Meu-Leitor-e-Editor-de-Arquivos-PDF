@@ -864,7 +864,7 @@
   "erro.traducaoResposta": "Die KI hat die Übersetzung nicht im erwarteten Format geliefert. Versuchen Sie es erneut oder verwenden Sie einen anderen Dienst.",
   "erro.cancelado": "Auf Wunsch abgebrochen.",
   "faixa.nuvem": "Cloud",
-  "rapida.nuvemTexto": "PDF aus OneDrive, Google Drive oder Dropbox",
+  "rapida.nuvemTexto": "PDF aus OneDrive oder Dropbox",
   "nuvem.abrirTitulo": "Aus der Cloud öffnen",
   "nuvem.colNome": "Name",
   "nuvem.colTamanho": "Größe",

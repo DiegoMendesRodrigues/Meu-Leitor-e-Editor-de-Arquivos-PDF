@@ -1037,6 +1037,34 @@ async fn ia_local_recomendar() -> Result<ollama::Recomendacao, ia::Erro> {
     ollama_em_segundo_plano(|| Ok(ollama::recomendar())).await
 }
 
+/// Instalado como pacote MSIX (Microsoft Store): a Store cuida das atualizações.
+#[tauri::command]
+fn pacote_da_loja() -> bool {
+    tem_identidade_de_pacote() || std::env::current_exe().is_ok_and(|e| na_pasta_de_pacotes(&e))
+}
+
+/// Vale também para o pacote registrado de uma pasta, em teste.
+#[cfg(windows)]
+fn tem_identidade_de_pacote() -> bool {
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetCurrentPackageFullName(tamanho: *mut u32, nome: *mut u16) -> i32;
+    }
+    const APPMODEL_ERROR_NO_PACKAGE: i32 = 15700;
+    let mut tamanho = 0;
+    // SAFETY: com tamanho zero e nome nulo, a função só informa o tamanho necessário.
+    unsafe { GetCurrentPackageFullName(&mut tamanho, std::ptr::null_mut()) != APPMODEL_ERROR_NO_PACKAGE }
+}
+
+#[cfg(not(windows))]
+fn tem_identidade_de_pacote() -> bool {
+    false
+}
+
+fn na_pasta_de_pacotes(executavel: &std::path::Path) -> bool {
+    cfg!(windows) && executavel.components().any(|c| c.as_os_str().eq_ignore_ascii_case("WindowsApps"))
+}
+
 #[tauri::command]
 fn ocr_instalar() -> Result<(), erro::Erro> {
     instalar_ocr::instalar()
@@ -1457,6 +1485,7 @@ pub fn run() {
             ia_local_recomendar,
             ia_local_instalar,
             ocr_instalar,
+            pacote_da_loja,
             ia_local_abrir,
             ia_local_baixar,
             ia_local_cancelar,
@@ -1534,5 +1563,16 @@ mod testes_argumentos {
         assert_eq!(lista.len(), 2);
         assert!(lista[0].ends_with("a.pdf") && lista[1].ends_with("b.pdf"));
         let _ = std::fs::remove_dir_all(&pasta);
+    }
+}
+
+#[cfg(all(test, windows))]
+mod testes_loja {
+    #[test]
+    fn reconhece_a_pasta_dos_pacotes_da_loja() {
+        let loja = std::path::Path::new(r"C:\Program Files\WindowsApps\App_1.0.1.0_x64__abc\meu-leitor-pdf.exe");
+        let comum = std::path::Path::new(r"C:\Program Files\Meu Leitor\meu-leitor-pdf.exe");
+        assert!(super::na_pasta_de_pacotes(loja));
+        assert!(!super::na_pasta_de_pacotes(comum));
     }
 }

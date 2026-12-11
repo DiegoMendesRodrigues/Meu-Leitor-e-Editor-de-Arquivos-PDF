@@ -864,7 +864,7 @@
   "erro.traducaoResposta": "A IA não devolveu a tradução no formato esperado. Tente de novo ou use outro serviço.",
   "erro.cancelado": "Interrompido a pedido.",
   "faixa.nuvem": "Nuvem",
-  "rapida.nuvemTexto": "PDFs do OneDrive, Google Drive ou Dropbox",
+  "rapida.nuvemTexto": "PDFs do OneDrive ou Dropbox",
   "nuvem.abrirTitulo": "Abrir da nuvem",
   "nuvem.colNome": "Nome",
   "nuvem.colTamanho": "Tamanho",

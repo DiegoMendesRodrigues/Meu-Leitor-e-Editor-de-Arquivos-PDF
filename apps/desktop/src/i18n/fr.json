@@ -864,7 +864,7 @@
   "erro.traducaoResposta": "L'IA n'a pas renvoyé la traduction dans le format attendu. Réessayez ou utilisez un autre service.",
   "erro.cancelado": "Interrompu à la demande.",
   "faixa.nuvem": "Cloud",
-  "rapida.nuvemTexto": "PDF de OneDrive, Google Drive ou Dropbox",
+  "rapida.nuvemTexto": "PDF de OneDrive ou Dropbox",
   "nuvem.abrirTitulo": "Ouvrir depuis le cloud",
   "nuvem.colNome": "Nom",
   "nuvem.colTamanho": "Taille",

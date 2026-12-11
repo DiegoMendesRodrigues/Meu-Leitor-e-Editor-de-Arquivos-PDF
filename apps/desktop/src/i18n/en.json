@@ -864,7 +864,7 @@
   "erro.traducaoResposta": "The AI did not return the translation in the expected format. Try again or use another service.",
   "erro.cancelado": "Stopped on request.",
   "faixa.nuvem": "Cloud",
-  "rapida.nuvemTexto": "PDFs from OneDrive, Google Drive or Dropbox",
+  "rapida.nuvemTexto": "PDFs from OneDrive or Dropbox",
   "nuvem.abrirTitulo": "Open from the cloud",
   "nuvem.colNome": "Name",
   "nuvem.colTamanho": "Size",

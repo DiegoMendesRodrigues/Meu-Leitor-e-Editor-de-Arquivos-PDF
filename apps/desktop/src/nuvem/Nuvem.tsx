@@ -12,7 +12,8 @@ import { ehErroPdf } from "../api";
 import { mensagemErro } from "../edicao/acoes";
 
 export type Servico = "onedrive" | "gdrive" | "dropbox";
-const SERVICOS: Servico[] = ["onedrive", "gdrive", "dropbox"];
+// O Google Drive fica fora da interface até o app dele ser verificado pelo Google.
+const SERVICOS: Servico[] = ["onedrive", "dropbox"];
 const NOME_SERVICO: Record<Servico, string> = { onedrive: "OneDrive", gdrive: "Google Drive", dropbox: "Dropbox" };
 
 interface Conta {
@@ -52,9 +53,14 @@ interface Progresso {
 const abrivel = (i: Item) =>
   /\.(pdf|fdf|xfdf)$/i.test(i.nome) || (!!i.mime?.startsWith("application/vnd.google-apps.") && !i.pasta);
 
+const servicoGuardado = (): Servico => SERVICOS.find((s) => s === localStorage.getItem("nuvem-servico")) ?? "onedrive";
+
 function useContas() {
   const [contas, setContas] = useState<Conta[]>([]);
-  const carregar = () => invoke<Conta[]>("nuvem_contas").then(setContas, () => setContas([]));
+  const carregar = () => invoke<Conta[]>("nuvem_contas").then(
+    (todas) => setContas(todas.filter((c) => SERVICOS.includes(c.servico))),
+    () => setContas([]),
+  );
   useEffect(() => void carregar(), []);
   return { contas, carregar };
 }
@@ -373,7 +379,7 @@ function EscolhaServico({ valor, aoMudar }: { valor: Servico; aoMudar: (s: Servi
 /** Abrir um PDF da nuvem (tela inicial). */
 export function DialogoAbrirNuvem({ aoFechar, aoAbrirCaminho }: { aoFechar: () => void; aoAbrirCaminho: (c: string) => void }) {
   const { contas, carregar } = useContas();
-  const [servico, setServico] = useState<Servico>(() => (localStorage.getItem("nuvem-servico") as Servico) || "onedrive");
+  const [servico, setServico] = useState<Servico>(servicoGuardado);
   const [progresso, setProgresso] = useState<Progresso | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const conta = contas.find((c) => c.servico === servico);
@@ -437,7 +443,7 @@ export function DialogoEnviarNuvem({
 }) {
   const { contas, carregar } = useContas();
   const [vinculo, setVinculo] = useState<Vinculo | null | undefined>(undefined);
-  const [servico, setServico] = useState<Servico>(() => (localStorage.getItem("nuvem-servico") as Servico) || "onedrive");
+  const [servico, setServico] = useState<Servico>(servicoGuardado);
   const [pasta, setPasta] = useState<{ id: string | null; nome: string } | null>(null);
   const [progresso, setProgresso] = useState<Progresso | null>(null);
   const [conflito, setConflito] = useState<Item | null>(null);
