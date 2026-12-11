@@ -233,6 +233,8 @@ APP=../../target/debug/meu-leitor-pdf pnpm manual:capturas
 
 Os testes de ponta a ponta e as capturas usam `MEU_LEITOR_PDF_TESTE=1`, que guarda os arquivos recentes só na memória.
 
+O vídeo de apresentação do site (capturas, narração com a API da OpenAI, legendas e montagem com ffmpeg) é gerado pelos scripts Python de `apps/desktop/e2e/video/`; o passo a passo está no `LEIA-ME.md` dessa pasta.
+
 `crates/pdf-core/tests/dados/teste.pfx` é um certificado autoassinado descartável, só para testes (senha `teste`).
 
 ### 2.7 Gerar os instaladores
